@@ -5,3 +5,4 @@ tools/out
 one-offs/out
 .DS_Store
 *.received.txt
+inputs
