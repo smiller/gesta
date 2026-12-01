@@ -21,3 +21,12 @@
 {"at":"2026-12-01T09:39","ev":"done","id":"U35"}
 {"at":"2026-12-01T09:39","ev":"start","id":"U36"}
 {"at":"2026-12-01T10:25","ev":"done","id":"U36"}
+{"at":"2026-12-01T10:38","ev":"start","id":"F10"}
+{"at":"2026-12-01T10:41","ev":"stop","id":"F10","note":"Paused: not reproduced in 6 plays of its two sections slowed 4x and 8x (tools/heliumThrottle.ts, STEPS='alerts and surfaces,a link to a line', 3 each; kept tools/out/f10-*.txt), both steps read as approved. The failing play followed one that read many sections short, a stalled machine rather than a slow CPU (inferred). Reactivates when: 'a focus's wait ran out' prints in a verdict."}
+{"at":"2026-12-01T10:41","ev":"add","id":"U37","list":"U","title":"Cicero, De Legibus (Keyes 1928, the Republic's volume)","detail":"Asked: 'there's definitely more Cicero to import', then 'Your order sounds fine': De Legibus first, then the philosophical works (De Officiis, De Senectute/De Amicitia). Why: the Republic's companion, same scans and pipeline. Done when: its import folder (introduction, Books 1–3, fragments) is imported and backed up."}
+{"at":"2026-12-01T10:41","ev":"start","id":"U37"}
+{"at":"2026-12-01T10:56","ev":"add","id":"U38","list":"U","title":"Chrétien de Troyes, Comfort's Arthurian Romances (1914), as an import","detail":"Asked: 'We're also quoting Chretien de Troyes in another window -- can we import that too?', with a pasted note: Guinevere's hair in Lancelot's comb scene, W. W. Comfort's 1914 Everyman translation, vv. 1369-1552, pp. 288-89, from the Dent scan on the Internet Archive; the other session will quote it from Gesta. Source found: Project Gutenberg 831 (Comfort's four romances: Erec et Enide, Cligés, Yvain, Lancelot, with his '(Vv. …)' headings and notes). Why: the other session quotes Chrétien. Done when: the import folder is imported and backed up."}
+{"at":"2026-12-01T11:02","ev":"start","id":"U38"}
+{"at":"2026-12-01T11:04","ev":"done","id":"U37"}
+{"at":"2026-12-01T11:04","ev":"done","id":"U38"}
+{"at":"2026-12-01T11:04","ev":"add","id":"U39","list":"U","title":"Cicero, De Officiis (Miller, Loeb 1913)","detail":"Asked: 'there's definitely more Cicero to import' and 'Your order sounds fine': after De Legibus, the philosophical works, De Officiis first, then De Senectute/De Amicitia/De Divinatione. Why: Miller's Latin beside his English, as the Republic and Laws. Done when: its import folder is imported and backed up."}
