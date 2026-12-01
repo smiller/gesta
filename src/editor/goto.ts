@@ -17,6 +17,7 @@ import { schema } from "../model/schema.ts";
 import { hasPages, pages, type Page } from "./pages.ts";
 import { PAGE_ONE, PAGE_ARABIC, PAGE_CHARS_RE } from "../model/grammar.ts";
 import { isStephanus, stephanusPage, askedStephanus, type StephanusSought } from "../model/stephanus.ts";
+import { isSectionNumber, askedSection, sectionSpans } from "../model/sectionNumbers.ts";
 import { pageLabel } from "../store/reference.ts";
 import type { Conventions } from "../store/conventions.ts";
 import { said, type Said } from "../model/alertText.ts";
@@ -182,6 +183,18 @@ function stephanusAnswer(doc: Node, typed: string, standing: Standing): Answer {
   return hit ? placed({ pos: hit.pos }, standing) : refused(stephanusRefusal(all, ask));
 }
 
+/* an entry holding sections asks for nothing else (pin: goto.test › an entry
+   holding sections asks for one in a single box) */
+const sectionsOf = (doc: Node): Page[] => pages(doc).filter((l) => isSectionNumber(l.label));
+function sectionAnswer(doc: Node, typed: string, standing: Standing): Answer {
+  const ask = askedSection(typed);
+  if (ask.kind === "nothing") return refused(said("typeNumber", { noun: "section" }));
+  if (ask.kind === "notANumber") return refused(said("notANumber", { typed: ask.typed, noun: "section" }));
+  const all = sectionsOf(doc);
+  const hit = all.find((l) => l.label === ask.label);
+  return hit ? placed({ pos: hit.pos }, standing) : refused(said("noSection", { section: ask.asked, runs: sectionSpans(all.map((l) => l.label)) }));
+}
+
 /* a stanza ask is `N` (stanza N, at its first line) or `N.M` (its line M).
    A stanza number names one place — the stanzas are numbered in the text,
    each once — so there is nothing to cycle (pin: goto.test › a stanza
@@ -234,7 +247,7 @@ const WORDS = {
 } as const;
 const wordsFor = (c: Asked) => WORDS[c.byBookChapterAndParagraph ? "paragraph" : c.byChapterAndVerse ? "verse" : c.proseByParagraphVerseByLine ? "proseAndVerse" : "line"];
 const lineLabel = (c: Asked): "Line" | "Verse" | "Paragraph" => wordsFor(c).label;
-type ToolbarLabels = { kind: AskKind; label: "Line" | "Verse" | "Paragraph" | "Verse Line"; pageLabel: "Page" | "Paragraph" | "Prose Paragraph" | "Go to passage" };
+type ToolbarLabels = { kind: AskKind; label: "Line" | "Verse" | "Paragraph" | "Verse Line"; pageLabel: "Page" | "Paragraph" | "Prose Paragraph" | "Go to passage" | "Go to section" };
 /* a work of prose by paragraph and verse by line asks its verse by line and
    its prose by paragraph, each box only where the entry holds that form, the
    form named only where both stand */
@@ -253,6 +266,7 @@ const findsOf = (doc: Node, c: Asked): Finds => (byForm(doc, c) ? { line: "numbe
 function boxesOf(doc: Node | null, c: Asked): ToolbarLabels {
   if (!doc) return { kind: "none", label: lineLabel(c), pageLabel: "Page" };
   if (stephanusOf(doc).length) return { kind: "page", label: lineLabel(c), pageLabel: "Go to passage" };
+  if (sectionsOf(doc).length) return { kind: "page", label: lineLabel(c), pageLabel: "Go to section" };
   return findsOf(doc, c).page === "paragraph" ? proseAndVerse(doc) : { kind: askKind(doc), label: lineLabel(c), pageLabel: "Page" };
 }
 /* the toolbar as this entry asks it: which boxes, their labels, what is said
@@ -334,6 +348,7 @@ export type Words = { line: string } | { page: string } | { stanza: string; line
 export function ask(doc: Node, c: Asked, words: Words, standing: Standing, from: "toolbar" | "link"): Answer {
   const finds = findsOf(doc, c);
   if ("page" in words && stephanusOf(doc).length) return stephanusAnswer(doc, words.page, standing);
+  if ("page" in words && sectionsOf(doc).length) return sectionAnswer(doc, words.page, standing);
   if ("page" in words) return finds.page === "paragraph" ? paragraphAnswer(doc, words.page, standing) : pageAnswer(doc, c, words.page, standing);
   if ("stanza" in words) return boxesAnswer(doc, words.stanza, words.line, standing);
   return finds.line === "stanza" ? stanzaAnswer(doc, words.line, standing) : lineAnswer(doc, c, words.line, standing, from);

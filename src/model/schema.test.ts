@@ -61,6 +61,13 @@ test("a page label says whether it is a Stephanus number, which the gutter draws
   expect(css).toMatch(/\.page\.paged \.page-label\[data-stephanus\]::after \{\s*content: attr\(data-page\);/);
 });
 
+test("a page label that is a section number carries its digits, which the gutter draws bare", async () => {
+  expect(schema.nodes.page_label.spec.toDOM!(schema.nodes.page_label.create({ label: "§9" }))).toEqual(["span", { class: "page-label", "data-page": "§9", "data-section": "9" }]);
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../editor/editor.css", import.meta.url), "utf8");
+  expect(css).toMatch(/\.page\.paged \.page-label\[data-section\]::after \{\s*content: attr\(data-section\);/);
+});
+
 test("a skipped line number is never selected, and stands only in verse", () => {
   expect(schema.nodes.skip.spec.selectable).toBe(false);
   expect(schema.nodes.verse.contentMatch.matchType(schema.nodes.skip)).not.toBeNull();

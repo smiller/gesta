@@ -38,9 +38,13 @@ export const PAGE_ROMAN_SRC = "[ivxlcdmIVXLCDM]";
    alone, so `8x` stays a mix (pin: grammar.test › a Stephanus number is a
    page label) */
 export const STEPHANUS_SRC = `${PAGE_ARABIC_SRC}+[a-e]`;
+/* A SECTION NUMBER: § and digits, the mark kept in the label so the row says
+   what it is wherever it goes (pin: grammar.test › a section number is a page
+   label) */
+export const SECTION_SRC = `§${PAGE_ARABIC_SRC}+`;
 /* non-capturing, so a splice that is not itself parenthesized cannot
    silently mean ^arabic OR roman$ */
-export const PAGE_NUM_SRC = `(?:${STEPHANUS_SRC}|${PAGE_ARABIC_SRC}+|${PAGE_ROMAN_SRC}+)`;
+export const PAGE_NUM_SRC = `(?:${STEPHANUS_SRC}|${SECTION_SRC}|${PAGE_ARABIC_SRC}+|${PAGE_ROMAN_SRC}+)`;
 export const PAGE_ONE = new RegExp(`^${PAGE_NUM_SRC}$`);
 export const PAGE_ARABIC = new RegExp(`^${PAGE_ARABIC_SRC}+$`);
 export const PAGE_CHARS_RE = new RegExp("^(?:" + PAGE_ARABIC_SRC + "|" + PAGE_ROMAN_SRC + ")+$");

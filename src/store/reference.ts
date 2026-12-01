@@ -1,6 +1,7 @@
 import { isDayKey, titlesRoots, nsOf, entryKey, dateLabel } from "./keys.ts";
 import { PAGE_ARABIC } from "../model/grammar.ts";
 import { isStephanus, stephanusRun } from "../model/stephanus.ts";
+import { isSectionNumber, sectionRun } from "../model/sectionNumbers.ts";
 import { conventionsOf, type Conventions, type Directives } from "./conventions.ts";
 
 /* WHAT STANDS BEFORE THE PIECES, three answers: a BOOK names its author as
@@ -193,10 +194,16 @@ function placePage(parts: Piece[], page: PageRange, books: boolean): Piece[] {
    referenceLabel: a passage stands in for every level below the work) (pin:
    reference.test › referenceLabel: a Stephanus number wins over the rows'
    count) */
+/* a section stands in for the rows' count (pin: reference.test ›
+   referenceLabel: a section stands in for the rows' count) */
+function placeOf(at: Locator): Place | null {
+  return at.page && isSectionNumber(at.page.from) ? { kind: "numbers", text: sectionRun(at.page.from, at.page.to) } : at.place;
+}
 function located(parts: Piece[], at: Locator, c: LabelCtx, numbered: string | undefined): Piece[] {
   if (!c.locates) return parts;
   if (at.page && isStephanus(at.page.from)) return placePage(parts, at.page, c.books);
-  if (at.place) { placeRange(parts, at.place); return parts; }
+  const place = placeOf(at);
+  if (place) { placeRange(parts, place); return parts; }
   const numberStands = c.books && numbered !== undefined;
   return at.page && !numberStands ? placePage(parts, at.page, c.books) : parts;
 }

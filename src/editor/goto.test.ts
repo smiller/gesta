@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import type { Node } from "prosemirror-model";
 import { parseMarkdown } from "../model/parse.ts";
 import { ask, toolbarFor, type Standing, type Answer } from "./goto.ts";
+import { pages } from "./pages.ts";
 import { alertWords } from "../model/alertText.ts";
 import horace from "../../fixtures/horace-odes-1.1.md?raw";
 import williams from "../../fixtures/williams-witchcraft-3.md?raw";
@@ -415,5 +416,32 @@ describe("passages", () => {
     expect(passageAt(EUTHYPHRO, " ")).toBe("type a passage number");
     expect(passageAt(EUTHYPHRO, "xiv")).toBe("xiv is not a passage number");
     expect(passageAt(EUTHYPHRO, "6f")).toBe("6f is not a passage number");
+  });
+});
+
+const SCIPIO = parseMarkdown("::: prose\n⟨§1⟩ I. . . . Totam igitur expectas | I. . . . What you look for\n⟨§2⟩ II. . . . Quod quidem | II. . . . This indeed\n⟨§8⟩ VIII. . . . Sed quamquam | VIII. *Scipio.* . . . But though\n⟨§9⟩ IX. *S.* Cum in Africam | IX. *Scipio.* I was military tribune\nQuem ut vidi, equidem vim lacrimarum profudi. ⟨§10⟩ X. atque ego | When I saw him I poured forth a flood of tears.\n:::");
+describe("sections", () => {
+  it("an entry holding sections asks for one in a single box, whatever its work's convention", () => {
+    for (const c of [LINES, PROSIMETRUM, PARAGRAPHS]) expect(toolbarFor(SCIPIO, c)).toMatchObject({ kind: "page", pageLabel: "Go to section" });
+  });
+  it("a section lands on its label, typed with its § or without", () => {
+    expect(passageAt(SCIPIO, "9")).toBe("§9");
+    expect(passageAt(SCIPIO, " 10 ")).toBe("§10");
+    expect(passageAt(SCIPIO, "§2")).toBe("§2");
+  });
+  it("a section not there is named back with the runs of sections the entry holds", () => {
+    expect(passageAt(SCIPIO, "30")).toBe("no section 30 — the sections here are 1–2, 8–10");
+    expect(passageAt(SCIPIO, "5")).toBe("no section 5 — the sections here are 1–2, 8–10");
+  });
+  it("a section labelled in both columns lands on its first label and is named once", () => {
+    const both = parseMarkdown("::: prose\n⟨§14⟩ XIV. Hic ego | ⟨§14⟩ XIV. Though I was\nQuem ut vidi. | When I saw him.\n⟨§15⟩ XV. atque ego | ⟨§15⟩ XV. As soon as\n:::");
+    const a = ask(both, LINES, { page: "15" }, FRESH, "toolbar");
+    expect("pos" in a && a.pos).toBe(pages(both).find((l) => l.label === "§15")!.pos);
+    expect(passageAt(both, "30")).toBe("no section 30 — the sections here are 14–15");
+  });
+  it("the box is a section's: empty, or given what is not a section, it says so", () => {
+    expect(passageAt(SCIPIO, " ")).toBe("type a section number");
+    expect(passageAt(SCIPIO, "xiv")).toBe("xiv is not a section number");
+    expect(passageAt(SCIPIO, "6.9")).toBe("6.9 is not a section number");
   });
 });

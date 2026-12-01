@@ -1,5 +1,11 @@
 import { Schema, type NodeSpec, type MarkSpec, type Node as PMNode } from "prosemirror-model";
 import { isStephanus } from "./stephanus.ts";
+import { isSectionNumber, sectionDigits } from "./sectionNumbers.ts";
+
+function labelKind(label: string): Record<string, string> {
+  if (isStephanus(label)) return { "data-stephanus": "" };
+  return isSectionNumber(label) ? { "data-section": sectionDigits(label) } : {};
+}
 
 /* THE MARK NESTING ORDER, outermost first, for marks covering the same
    run. Bold OUTSIDE italic, not CommonMark's em-outside: ***x*** must come
@@ -149,7 +155,7 @@ const nodes: Record<string, NodeSpec> = {
     inline: true, group: "inline",
     attrs: { label: {} },
     parseDOM: [{ tag: "span.page-label", getAttrs: (dom) => ({ label: dom.getAttribute("data-page") }) }],
-    toDOM: (n) => ["span", { class: "page-label", "data-page": n.attrs.label, ...(isStephanus(String(n.attrs.label)) ? { "data-stephanus": "" } : {}) }],
+    toDOM: (n) => ["span", { class: "page-label", "data-page": n.attrs.label, ...labelKind(String(n.attrs.label)) }],
   },
 };
 

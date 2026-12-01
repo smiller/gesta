@@ -460,3 +460,40 @@ section("passages", async () => {
   for (let i = 0; i < 20 && second === first; i++) { await rest(page); second = (await R.clipboardLines(page))[0]; }
   await log("⌃⌘R from 6c into 6d", { label: second });
 });
+
+section("sections", async () => {
+  /* the Dream's first row and section 14 into 15 of Keyes's Republic, Book 6, as the import folder has them, each section opening a row and labelled in both columns, and a note naming a section: ⌃⌘G's one box, a section drawn bare, none in a note, each named once in a refusal, and a reference by section dotted onto the book */
+  await writeAll({
+    "bookshelf/Cicero": "# Cicero\n\n- [Republic (De re publica)](#bookshelf/Cicero/Republic%20%28De%20re%20publica%29)",
+    "bookshelf/Cicero/Republic (De re publica)": "# Republic (*De re publica*)\n\n- [Book 6](#bookshelf/Cicero/Republic%20%28De%20re%20publica%29/Book%206)",
+    "bookshelf/Cicero/Republic (De re publica)/Book 6": "# Book 6\n\n::: prose\n⟨§9⟩ IX. *S.* Cum in Africam venissem M’. Manilio consuli ad quartam legionem tribunus, ut scitis, militum, nihil mihi fuit potius, quam ut Masinissam convenirem regem, familiae nostrae iustis de causis amicissimum. ad quem ut veni, conplexus me senex conlacrimavit aliquantoque post suspexit ad caelum et: Grates, inquit, tibi ago, summe Sol, vobisque, reliqui caelites, quod, ante quam ex hac vita migro, conspicio in meo regno et his tectis P. Cornelium Scipionem, cuius ego nomine ipso recreor; itaque numquam ex animo meo discedit illius optimi atque invictissimi viri memoria. deinde ego illum de suo regno, ille me de nostra re publica percontatus est, multisque verbis ultro citroque habitis ille nobis consumptus est dies. | ⟨§9⟩ IX. *Scipio.* I was military tribune in the Fourth Legion in Africa under the consul Manius Manilius, as you know. When I arrived in that country my greatest desire was to meet King Masinissa, who for excellent reasons was a very close friend of my family. When I came into his presence the aged man embraced me and wept copiously; after a short interval, turning his eyes up to heaven, he uttered these words: “I thank thee, O supreme Sun, and ye other heavenly beings, that, before I depart this life, I see within my kingdom and under my roof Publius Cornelius Scipio, by the mere sound of whose name I am refreshed; so little has the memory of that noble and invincible hero faded from my memory!” Then I questioned him about his kingdom, while he inquired of me about our commonwealth, and we spent the whole day in an extended discussion of both.\n⟨§14⟩ XIV. Hic ego, etsi eram perterritus non tam mortis metu quam insidiarum a meis, quaesivi tamen, viveretne ipse et Paulus pater et alii, quos nos extinctos arbitraremur. | ⟨§14⟩ XIV. Though I was then thoroughly terrified, more by the thought of treachery among my own kinsmen than by the fear of death, nevertheless I asked him whether he and my father Paulus and the others whom we think of as dead, were really still alive.\nImmo vero, inquit, hi vivunt, qui e corporum vinculis tamquam e carcere evolaverunt, vestra vero, quae dicitur, vita mors est. quin tu aspicis ad te venientem Paulum patrem? | “Surely all those are alive,” he said, “who have escaped from the bondage of the body as from a prison; but that life of yours, which men so call, is really death. Do you not see your father Paulus approaching you?”\nQuem ut vidi, equidem vim lacrimarum profudi, ille autem me complexus atque osculans flere prohibebat. | When I saw him I poured forth a flood of tears, but he embraced and kissed me, and forbade me to weep.\n⟨§15⟩ XV. atque ego ut primum fletu represso loqui posse coepi, Quaeso, inquam, pater sanctissime atque optime, quoniam haec est vita, ut Africanum audio dicere, quid moror in terris? quin huc ad vos venire propero? | ⟨§15⟩ XV. As soon as I had restrained my grief and was able to speak, I cried out: “O best and most blameless of fathers, since that is life, as I learn from Africanus, why should I remain longer on earth? Why not hasten thither to you?”\n:::\n\n::: note\nA note naming ⟨§30⟩, where no section begins.\n:::",
+  });
+  await go("bookshelf/Cicero/Republic (De re publica)/Book 6");
+  await settled(page);
+  await log("the gutter", await page.evaluate(() => [...document.querySelectorAll("#editor .page-label")].map((l) => getComputedStyle(l, "::after").content)));
+  const shown = () => page.evaluate(() => [...document.querySelectorAll(".goto-toolbar .ask:not([hidden]) label, .goto-toolbar .askor:not([hidden])")].map((l) => (l.textContent ?? "").trim()));
+  const landedOn = () => page.evaluate(() => document.querySelector("#editor .landed")?.getAttribute("data-page") ?? null);
+  await page.keyboard.press("Control+Meta+g");
+  await rest(page);
+  await log("⌃⌘G on Book 6", { boxes: await shown() });
+  const enter = async (typed: string) => { await page.fill("#pageinput", typed); await page.press("#pageinput", "Enter"); };
+  for (const typed of ["15", "§9", "14"]) {
+    await enter(typed);
+    await rest(page);
+    await log(`Go to section ${typed}, Enter`, { landed: await landedOn() });
+  }
+  for (const typed of ["30", "xiv"]) await log(`Go to section ${typed}, Enter`, { said: await R.cornerAfter(page, () => enter(typed), /section/) });
+  await page.keyboard.press("Escape");
+  await rest(page);
+  /* a row's translation, the row opening in 9; then the last row of 14 and the first of 15 */
+  await R.selectBetween(page, "I was military tribune", "Fourth Legion");
+  await R.waitToolbar(page);
+  await R.cornerAfter(page, () => page.keyboard.press("Control+Meta+r"), /copied|copy/);
+  const first = (await R.clipboardLines(page))[0];
+  await log("⌃⌘R on the Dream's first row", { label: first });
+  await R.selectBetween(page, "When I saw him", "hasten thither to you?");
+  await page.keyboard.press("Control+Meta+r");
+  let second = first;
+  for (let i = 0; i < 20 && second === first; i++) { await rest(page); second = (await R.clipboardLines(page))[0]; }
+  await log("⌃⌘R from 14 into 15", { label: second });
+});

@@ -132,6 +132,7 @@ Amber. Why an act just tried did nothing. It fades after ten seconds, or goes wh
 | `no page … here` | ⌃⌘G with a page not in the entry. |
 | `no passage … — page … runs …` | ⌃⌘G with a passage its page does not hold. |
 | `no passage … — the passages here are …` | ⌃⌘G with a passage on a page the entry does not hold. |
+| `no section … — the sections here are …` | ⌃⌘G with a section the entry does not hold. |
 | `type a … number` | Enter in the Go to toolbar with its box empty, or a link to a line that names no number. |
 | `use roman or arabic characters, not both` | A page typed with roman and arabic characters together. |
 | `… is not a … number` | A box of the Go to toolbar, or a link to a line, given what is not its kind of number. |

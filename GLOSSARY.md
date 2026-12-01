@@ -23,6 +23,15 @@ count.
 _Avoid_: section, Stephanus passage, Stephanus reference (a reference is
 what ⌃⌘R makes).
 
+**Section number**:
+Where a numbered section of a work begins, as the margin of Cicero's Loeb
+numbers them: § and digits, marked in the text by a page label, `⟨§9⟩`, which
+the gutter draws bare, `9`; the Go to toolbar's one box, Go to section, finds
+it; a reference names the sections its rows run through after the book,
+"6.9", "6.9-12", in place of their count.
+_Avoid_: page (a printed page), chapter (the roman numerals the Loeb prints
+beside them).
+
 **Reference**:
 What ⌃⌘R makes: a link to the entry, labelled with where the passage stands
 (its lines, stanzas, paragraphs or leaves), with the passage quoted under it.

@@ -219,6 +219,17 @@ test("a reference is named by the passages its rows run through, after the work'
   expect(platoLabel("Why have", "What!")).toBe("Plato, *Euthyphro*, 2a-3a");
 });
 
+const SCIPIO = parseMarkdown("# Book 6\n\n::: prose\n⟨§9⟩ IX. *S.* Cum in Africam venissem | IX. *Scipio.* I was military tribune\nQuem ut vidi, equidem vim lacrimarum profudi. ⟨§15⟩ XV. atque ego | When I saw him I poured forth a flood of tears.\n⟨§16⟩ Non est ita, inquit ille. | “Not so,” he replied.\n:::");
+const scipioLabel = (needle: string, end?: string): string => {
+  const out = referencePayload(state(SCIPIO, ...span(SCIPIO, needle, end)), { date: "bookshelf", tag: "Cicero/Republic/Book 6" }, journalOf({ "bookshelf/Cicero": "# Cicero" }));
+  return "refused" in out ? out.refused : out.label;
+};
+test("a reference is named by the sections its rows run through, dotted onto the book, in place of the rows' count", () => {
+  expect(scipioLabel("I was military")).toBe("Cicero, *Republic*, 6.9");
+  expect(scipioLabel("When I saw him")).toBe("Cicero, *Republic*, 6.9-15");
+  expect(scipioLabel("I was military", "Not so")).toBe("Cicero, *Republic*, 6.9-16");
+});
+
 test("selectionLink: the text and which occurrence it is", () => {
   const doc = parseMarkdown("the cat sat. the cat sat again.");
   const [a, b] = span(doc, "cat sat again");

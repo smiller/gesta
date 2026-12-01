@@ -21,6 +21,14 @@ test("a Stephanus number is a page label, its letter a to e and lower case", () 
   expect(PAGE_ONE.test("2A")).toBe(false);
 });
 
+test("a section number is a page label, § and digits", () => {
+  for (const label of ["§1", "§29", "§104"]) {
+    expect(PAGE_ONE.test(label)).toBe(true);
+    expect(PAGE_AT.exec(pageToken(label) + " rest")?.[1]).toBe(label);
+  }
+  for (const label of ["§", "§9a", "§ix", "9§"]) expect(PAGE_ONE.test(label)).toBe(false);
+});
+
 test("PAGE_CHARS_RE: the alphabet without the grammar — what a MIX still passes", () => {
   expect(PAGE_CHARS_RE.test("x8")).toBe(true);
   expect(PAGE_ONE.test("x8")).toBe(false);

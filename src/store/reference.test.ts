@@ -139,6 +139,12 @@ test("referenceLabel: a passage stands in for every level below the work, a numb
   expect(referenceLabel(NS_BOOK.key, "Milton, John/Paradise Lost/Book 1", { place: null, page: { from: "22", to: "22" } }, journal)).toBe("Milton, *Paradise Lost*, 1");
 });
 
+test("referenceLabel: a section stands in for the rows' count, dotted onto a numbered book, a run by its digits", () => {
+  expect(referenceLabel(NS_BOOK.key, "Cicero/Republic (De re publica)/Book 6", { place: { kind: "numbers", text: "1" }, page: { from: "§9", to: "§9" } }, journal)).toBe("Cicero, *Republic (De re publica)*, 6.9");
+  expect(referenceLabel(NS_BOOK.key, "Cicero/Republic (De re publica)/Book 6", { place: { kind: "numbers", text: "4-7" }, page: { from: "§14", to: "§15" } }, journal)).toBe("Cicero, *Republic (De re publica)*, 6.14-15");
+  expect(referenceLabel(NS_BOOK.key, "Cicero/Paradoxa Stoicorum", { place: null, page: { from: "§9", to: "§12" } }, journal)).toBe("Cicero, *Paradoxa Stoicorum*, 9-12");
+});
+
 test("referenceLabel: a Stephanus number wins over the rows' count handed beside it", () => {
   expect(referenceLabel(NS_BOOK.key, "Plato/Euthyphro", { place: { kind: "numbers", text: "1-4" }, page: { from: "2a", to: "2c" } }, journal)).toBe("Plato, *Euthyphro*, 2a-c");
   expect(referenceLabel(NS_BOOK.key, "Milton, John/Paradise Lost/Book 1", { place: { kind: "numbers", text: "3" }, page: { from: "9", to: "9" } }, journal)).toBe("Milton, *Paradise Lost*, 1.3");

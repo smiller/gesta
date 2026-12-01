@@ -230,9 +230,12 @@ main { max-width: 760px; margin: 0 auto; padding: 0 24px 24px; }
 .page.paged .page-label[data-stephanus]::after {
   content: attr(data-page);
 }
-/* the Stephanus rule above outweighs a plain note rule, so a note's Stephanus number is named again here (pin: passages › the gutter) */
+.page.paged .page-label[data-section]::after {
+  content: attr(data-section);
+}
+/* the Stephanus and section rules above outweigh a plain note rule, so a note's numbers are named again here (pin: passages › the gutter) (pin: sections › the gutter) */
 .page :is(div.note, div.margin-note) .page-label::before, .page :is(div.note, div.margin-note) .page-label::after,
-.page.paged :is(div.note, div.margin-note) .page-label[data-stephanus]::after { content: none; }
+.page.paged :is(div.note, div.margin-note) .page-label:is([data-stephanus], [data-section])::after { content: none; }
 
 /* ---------- the verse block: a run of lines, paired or not ---------- */
 .page .verse { margin-top: 1.2em; margin-bottom: 1.2em; }
