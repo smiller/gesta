@@ -21,3 +21,10 @@ A margin-note in a card.
 The card on the right.
 :::
 :::
+
+::: prose
+::: margin-note
+A margin-note in a prose block.
+:::
+The Latin of the row it heads. | The English of the row it heads.
+:::

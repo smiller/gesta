@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { marginWidth, marginShift, pushes } from "./margins.ts";
+import { heldInText, marginWidth, marginShift, pushes } from "./margins.ts";
 
 test("the margin form's width from the room left of its block: 15em, narrowing to 10em, then the text", () => {
   /* the room 1500, 1300, 1150 and 900px windows leave at 18px text, MEASURED in Helium */
@@ -27,4 +27,12 @@ test("a margin-note that would overlap the one above is pushed below it; one cle
 
 test("a note not drawn, inside a folded section, neither moves nor moves the next", () => {
   expect(pushes([{ top: 0, height: 0 }, { top: -300, height: 20 }, { top: -290, height: 20 }])).toEqual([0, 0, 14]);
+});
+
+test("a margin-note in a prose block or a grid's card stays in the text; one in verse or between paragraphs can stand in the margin", () => {
+  const within = (...classes: string[]) => ({ closest: (sel: string) => sel.split(", ").some((s) => classes.includes(s.slice(1))) || null });
+  expect(heldInText(within("prose"))).toBe(true);
+  expect(heldInText(within("card-light-green", "grid"))).toBe(true);
+  expect(heldInText(within("verse"))).toBe(false);
+  expect(heldInText(within())).toBe(false);
 });

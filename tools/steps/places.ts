@@ -259,7 +259,7 @@ async function copyWithClipboardRefused(): Promise<void> {
   await blocked.close();
 }
 section("margin-note", async () => {
-  /* a margin-note set in the left margin beside the line after it: 15em in a 1500px window, pushed below a two-line margin-note a line above it, back in the text at the tools' 1000px; the caret typed into it at both widths */
+  /* a margin-note set in the left margin beside the line after it: 15em in a 1500px window, pushed below a two-line margin-note a line above it, back in the text at the tools' 1000px, and in a grid's card or a prose block at any width; the caret typed into it at both widths */
   await seed(MARGIN_SEEDS);
   await page.setViewportSize({ width: 1500, height: 900 });
   await go("bookshelf/Donne%2C%20John/Anniversaries/The%20First%20Anniversarie");
@@ -277,7 +277,7 @@ section("margin-note", async () => {
   await page.setViewportSize({ width: 1500, height: 900 });
   await go("commonplace/Margins");
   await R.settle(page);
-  await log("margin-notes between paragraphs and in a grid at 1500px", await laid(R.margins));
+  await log("margin-notes between paragraphs, in a grid and in prose at 1500px", await laid(R.margins));
   await page.setViewportSize({ width: 1000, height: 600 });
 });
 section("footnote marks", async () => {

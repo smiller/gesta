@@ -54,10 +54,12 @@ function measureHost(el: HTMLElement): Host {
   const cs = getComputedStyle(el);
   return { left: el.getBoundingClientRect().left, font: parseFloat(cs.fontSize), inset: parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth) };
 }
-/* a card in a grid can have a neighbour to its left (pin: margin-note ›
-   margin-notes between paragraphs and in a grid at 1500px) */
+/* a card in a grid can have a neighbour to its left; a prose block's note
+   reads above its row, its two columns leaving no line to stand level with
+   (pin: margin-note › margin-notes between paragraphs, in a grid and in prose at 1500px) */
+export const heldInText = (n: { closest(sel: string): unknown }): boolean => !!n.closest(".grid, .prose");
 function noteForm(n: HTMLElement, hostOf: (el: HTMLElement) => Host): Form | null {
-  if (n.closest(".grid")) return null;
+  if (heldInText(n)) return null;
   const host = hostOf(n.parentElement!), noteFont = parseFloat(getComputedStyle(n).fontSize);
   const w = marginWidth(host.left - menuAreaWidth(), host.font, noteFont);
   return w == null ? null : { w: w + "em", x: marginShift(w, host.font, noteFont, host.inset) + "px" };
