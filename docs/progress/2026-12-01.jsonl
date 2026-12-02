@@ -46,3 +46,6 @@
 {"at":"2026-12-01T20:20","ev":"add","id":"U42","list":"U","title":"A note's mark stands in the text where the print sets it (Loebs and Chrétien)","detail":"Asked: 'I see footnotes labelled 29 and 30 here, but no indication in the text where the 29 and 30 are footnoted from'; scope '(c)' (Republic, Laws, Duties, Falconer's three, Chrétien); form 'superscript is fine' (a space and the note's number in superscript after the word, Gesta's footnote-mark form). Why: every import took the marks out. Done when: each work rebuilt with its marks, placements checked, imported."}
 {"at":"2026-12-01T20:20","ev":"start","id":"U42"}
 {"at":"2026-12-01T21:50","ev":"done","id":"U42"}
+{"at":"2026-12-01T21:57","ev":"add","id":"U43","list":"U","title":"Falconer: the verse slash where prose resumes, everywhere","detail":"Asked: (a), keep the ' / ' after a verse line where prose resumes, uniform across the Falconer pages. Why: Divination Book 2's last part (d2c) dropped it in Latin and English. Done when: d2c rebuilt with the slashes, every other line of the page unchanged, imported."}
+{"at":"2026-12-01T21:57","ev":"start","id":"U43"}
+{"at":"2026-12-01T22:00","ev":"done","id":"U43"}
