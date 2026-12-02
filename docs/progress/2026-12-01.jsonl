@@ -36,3 +36,6 @@
 {"at":"2026-12-01T18:05","ev":"done","id":"U39.1"}
 {"at":"2026-12-01T19:17","ev":"done","id":"U39"}
 {"at":"2026-12-01T19:17","ev":"start","id":"U40"}
+{"at":"2026-12-01T19:18","ev":"add","id":"U39.2","list":"U","title":"De Officiis: each Book page shows its book's title","parent":"U39","detail":"Asked: 'If we've got the book titles on the index page, we should probably have them on the Book pages too.' Why: the work page lists Book 1: Moral Goodness etc.; the Book pages say only Book 1. Done when: the reader picks a form from the mock (tools/out/officiis/titles/titles.html), the folder is rebuilt with it, and it is imported."}
+{"at":"2026-12-01T19:23","ev":"done","id":"U39.2"}
+{"at":"2026-12-01T19:25","ev":"done","id":"U40"}
