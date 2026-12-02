@@ -49,3 +49,7 @@
 {"at":"2026-12-01T21:57","ev":"add","id":"U43","list":"U","title":"Falconer: the verse slash where prose resumes, everywhere","detail":"Asked: (a), keep the ' / ' after a verse line where prose resumes, uniform across the Falconer pages. Why: Divination Book 2's last part (d2c) dropped it in Latin and English. Done when: d2c rebuilt with the slashes, every other line of the page unchanged, imported."}
 {"at":"2026-12-01T21:57","ev":"start","id":"U43"}
 {"at":"2026-12-01T22:00","ev":"done","id":"U43"}
+{"at":"2026-12-01T22:02","ev":"add","id":"U44","list":"U","title":"Cicero: De finibus (Rackham) and Tusculan Disputations (King)","detail":"Asked: (a) and (b), straight on to the full import. Why: more Cicero on the shelf, Loebs in the public domain. Done when: both works imported, Latin beside English with notes and marks, round trip and corpus clean."}
+{"at":"2026-12-01T22:02","ev":"start","id":"U44"}
+{"at":"2026-12-01T23:30","ev":"add","id":"U45","list":"U","title":"Cicero: Letters to Atticus (Winstedt), a page a letter","detail":"Asked: continue with Cicero's letters after the Tusculans (user to bed). Why: more Cicero on the shelf. Done when: the 16 books imported, a page per letter with date, salutation, rows and notes; round trip and corpus clean."}
+{"at":"2026-12-01T23:30","ev":"start","id":"U45"}
