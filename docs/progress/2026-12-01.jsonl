@@ -39,3 +39,7 @@
 {"at":"2026-12-01T19:18","ev":"add","id":"U39.2","list":"U","title":"De Officiis: each Book page shows its book's title","parent":"U39","detail":"Asked: 'If we've got the book titles on the index page, we should probably have them on the Book pages too.' Why: the work page lists Book 1: Moral Goodness etc.; the Book pages say only Book 1. Done when: the reader picks a form from the mock (tools/out/officiis/titles/titles.html), the folder is rebuilt with it, and it is imported."}
 {"at":"2026-12-01T19:23","ev":"done","id":"U39.2"}
 {"at":"2026-12-01T19:25","ev":"done","id":"U40"}
+{"at":"2026-12-01T19:27","ev":"add","id":"U41","list":"U","title":"Cicero, De Senectute, De Amicitia, De Divinatione (Falconer, Loeb 1923)","detail":"Asked: the Cicero order ('Your order sounds fine'), then 'yes please' after U40. Why: more Cicero on the bookshelf, Latin beside English as Republic, Laws and Duties. Done when: the three works are imported under Cicero, each checked, the reader has looked."}
+{"at":"2026-12-01T19:27","ev":"start","id":"U41"}
+{"at":"2026-12-01T20:05","ev":"detail","id":"U41","text":"Asked: the Cicero order, then 'yes please'. Why: more Cicero, Latin beside English. Built: Falconer's three works from Perseus (his text and notes on the text) + scan A's English, 10 readers + intros; folder gesta-falconer (11 files, import and round trip clean). Done when: imported and looked at."}
+{"at":"2026-12-01T20:17","ev":"done","id":"U41"}
