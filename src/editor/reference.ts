@@ -114,6 +114,20 @@ function chapterAt(doc: Node, at: number): string | null {
   });
   return found;
 }
+const VERSES = /^Vv\.\s+(\d+)[–-](\d+)$/;
+function versesAt(doc: Node, at: number): string[] | null {
+  let found: string[] | null = null;
+  doc.forEach((n, pos) => {
+    if (pos < at && isChapterHeading(n)) found = VERSES.exec(n.textContent.trim())?.slice(1) ?? null;
+  });
+  return found;
+}
+/* a run through two headings of verses is one range, the first's start to
+   the last's end (pin: reference.test › prose under a heading of verses) */
+function versesSpan({ doc, from, to }: Passage): Place | null {
+  const a = versesAt(doc, from), b = versesAt(doc, to) ?? a;
+  return a && b ? placed("words", "vv. " + a[0] + "–" + b[1]) : null;
+}
 function paragraphRange(doc: Node, lines: Unit[]): string {
   const a = paragraphOf(doc, lines[0]), b = paragraphOf(doc, lines[lines.length - 1]);
   return a === b ? "para " + a : "paras " + elideRange(a, b);
@@ -198,7 +212,7 @@ export function referencePayload(state: EditorState, at: EntryAt, journal: Journ
 function rangeOver(p: Passage, said: Conventions): Place | null {
   if (said.byBookChapterAndParagraph) return byBookChapterParagraphRange(p);
   if (said.proseByParagraphVerseByLine) return prosimetrumRange(p);
-  return placed("numbers", stanzaRange(p) || referenceRange(p, { halves: said.byHalfLine }));
+  return placed("numbers", stanzaRange(p) || referenceRange(p, { halves: said.byHalfLine })) ?? versesSpan(p);
 }
 const facingRange = (p: Passage): string => (hasFacing(p.doc) ? referenceRange(p, { side: "right" }) : "");
 function payloadOver(p: Passage, at: EntryAt, journal: Journal, all: boolean): Payload | { refused: Refusal } {

@@ -615,3 +615,16 @@ test("a prosimetrum names a poem by its first numbered line: a direction before 
     expect(vnLabel(doc, "37", ["oscuraron"])).toBe("Dante, *Vita Nuova*, 37, " + name + " lagrimar, 2");
   }
 });
+
+const LANCELOT = parseMarkdown("# Lancelot\n\nBefore any heading.\n\n## Vv. 1369–1552\n\nThe comb passage.\n\nStill here.\n\n## Vv. 1553–1570\n\nThe next part.\n\n## Chapter 3\n\nUnder a chapter.");
+const lancelotLabel = (needle: string, end?: string) => {
+  const [a, b] = span(LANCELOT, needle, end);
+  const p = referencePayload(state(LANCELOT, a, b), { date: "bookshelf", tag: "Chrétien de Troyes/Lancelot" }, journalOf({}));
+  return "label" in p && p.label;
+};
+test("prose under a heading of verses refers by them, a run through two by one range from the first to the last; prose above the first, or under a heading of another kind, by none", () => {
+  expect(lancelotLabel("comb passage", "Still here")).toBe("Chrétien de Troyes, *Lancelot*, vv. 1369–1552");
+  expect(lancelotLabel("Still here", "next part")).toBe("Chrétien de Troyes, *Lancelot*, vv. 1369–1570");
+  expect(lancelotLabel("Before any")).toBe("Chrétien de Troyes, *Lancelot*");
+  expect(lancelotLabel("Under a chapter")).toBe("Chrétien de Troyes, *Lancelot*");
+});
