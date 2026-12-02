@@ -43,3 +43,6 @@
 {"at":"2026-12-01T19:27","ev":"start","id":"U41"}
 {"at":"2026-12-01T20:05","ev":"detail","id":"U41","text":"Asked: the Cicero order, then 'yes please'. Why: more Cicero, Latin beside English. Built: Falconer's three works from Perseus (his text and notes on the text) + scan A's English, 10 readers + intros; folder gesta-falconer (11 files, import and round trip clean). Done when: imported and looked at."}
 {"at":"2026-12-01T20:17","ev":"done","id":"U41"}
+{"at":"2026-12-01T20:20","ev":"add","id":"U42","list":"U","title":"A note's mark stands in the text where the print sets it (Loebs and Chrétien)","detail":"Asked: 'I see footnotes labelled 29 and 30 here, but no indication in the text where the 29 and 30 are footnoted from'; scope '(c)' (Republic, Laws, Duties, Falconer's three, Chrétien); form 'superscript is fine' (a space and the note's number in superscript after the word, Gesta's footnote-mark form). Why: every import took the marks out. Done when: each work rebuilt with its marks, placements checked, imported."}
+{"at":"2026-12-01T20:20","ev":"start","id":"U42"}
+{"at":"2026-12-01T21:50","ev":"done","id":"U42"}
