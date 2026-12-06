@@ -64,6 +64,11 @@ Verdour. The paper icon lists them; "New commonplace…" makes one, and
 "+ sub-entry" one beneath it. Its address is `#commonplace/Name`.
 _Avoid_: page (the printed page's word), note (a block in an entry).
 
+**Page label**:
+`⟨…⟩` in a book's text, of one of three kinds: a page `⟨138⟩`, a Stephanus
+number `⟨6d⟩`, a section number `⟨§9⟩`; a reference names a run of one kind.
+_Avoid_: label alone (a link's text), marker.
+
 **Page**:
 A printed page of a book, begun in its text by a page label, `⟨138⟩`.
 ⌃⌘G's Page box finds one; a reference names the pages a passage is on,

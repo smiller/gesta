@@ -16,9 +16,7 @@ import { lineUnits, blocksOf, paintsLines, blockUnits, paragraphAt, type Unit } 
 import { schema } from "../model/schema.ts";
 import { hasPages, pages, type Page } from "./pages.ts";
 import { PAGE_ONE, PAGE_ARABIC, PAGE_CHARS_RE } from "../model/grammar.ts";
-import { isStephanus, stephanusPage, askedStephanus, type StephanusSought } from "../model/stephanus.ts";
-import { isSectionNumber, askedSection, sectionSpans } from "../model/sectionNumbers.ts";
-import { pageLabel } from "../store/reference.ts";
+import { stephanusPage, askedStephanus, askedSection, sectionSpans, runOf, runName, aloneKind, type StephanusSought, type AloneKind } from "../model/pageLabels.ts";
 import type { Conventions } from "../store/conventions.ts";
 import { said, type Said } from "../model/alertText.ts";
 type Asked = Pick<Conventions, "byBookChapterAndParagraph" | "byChapterAndVerse" | "proseByParagraphVerseByLine">;
@@ -167,8 +165,8 @@ function askCheck(ask: string, kind: "line" | "page", lineNoun = "line"): Said |
    alone too, landing on the page's first passage (pin: goto.test › an entry
    holding passages asks for one in a single box) (pin: goto.test › a passage
    lands on its label) */
-const stephanusOf = (doc: Node): Page[] => pages(doc).filter((l) => isStephanus(l.label));
-const runs = (list: Page[]): string => pageLabel(list[0].label, list[list.length - 1].label);
+const stephanusOf = (doc: Node): Page[] => pages(doc).filter((l) => l.kind === "stephanus");
+const runs = (list: Page[]): string => runName(runOf(list[0].label, list[list.length - 1].label));
 const finds = (ask: StephanusSought, label: string): boolean => (ask.kind === "number" ? label === ask.asked : stephanusPage(label) === ask.page);
 function stephanusRefusal(all: Page[], ask: StephanusSought): Said {
   const onPage = all.filter((l) => stephanusPage(l.label) === ask.page);
@@ -185,7 +183,7 @@ function stephanusAnswer(doc: Node, typed: string, standing: Standing): Answer {
 
 /* an entry holding sections asks for nothing else (pin: goto.test › an entry
    holding sections asks for one in a single box) */
-const sectionsOf = (doc: Node): Page[] => pages(doc).filter((l) => isSectionNumber(l.label));
+const sectionsOf = (doc: Node): Page[] => pages(doc).filter((l) => l.kind === "section");
 function sectionAnswer(doc: Node, typed: string, standing: Standing): Answer {
   const ask = askedSection(typed);
   if (ask.kind === "nothing") return refused(said("typeNumber", { noun: "section" }));
@@ -194,6 +192,9 @@ function sectionAnswer(doc: Node, typed: string, standing: Standing): Answer {
   const hit = all.find((l) => l.label === ask.label);
   return hit ? placed({ pos: hit.pos }, standing) : refused(said("noSection", { section: ask.asked, runs: sectionSpans(all.map((l) => l.label)) }));
 }
+
+const aloneOf = (doc: Node) => aloneKind(pages(doc).map((l) => l.label));
+const ALONE_ANSWERS: Record<AloneKind, (doc: Node, typed: string, standing: Standing) => Answer> = { stephanus: stephanusAnswer, section: sectionAnswer };
 
 /* a stanza ask is `N` (stanza N, at its first line) or `N.M` (its line M).
    A stanza number names one place — the stanzas are numbered in the text,
@@ -265,8 +266,8 @@ const byForm = (doc: Node, c: Asked): boolean => c.proseByParagraphVerseByLine &
 const findsOf = (doc: Node, c: Asked): Finds => (byForm(doc, c) ? { line: "number", page: "paragraph" } : { line: hasStanzas(doc) ? "stanza" : "number", page: "page" });
 function boxesOf(doc: Node | null, c: Asked): ToolbarLabels {
   if (!doc) return { kind: "none", label: lineLabel(c), pageLabel: "Page" };
-  if (stephanusOf(doc).length) return { kind: "page", label: lineLabel(c), pageLabel: "Go to passage" };
-  if (sectionsOf(doc).length) return { kind: "page", label: lineLabel(c), pageLabel: "Go to section" };
+  const alone = aloneOf(doc);
+  if (alone) return { kind: "page", label: lineLabel(c), pageLabel: alone.box };
   return findsOf(doc, c).page === "paragraph" ? proseAndVerse(doc) : { kind: askKind(doc), label: lineLabel(c), pageLabel: "Page" };
 }
 /* the toolbar as this entry asks it: which boxes, their labels, what is said
@@ -347,8 +348,8 @@ function lineAnswer(doc: Node, c: Asked, typed: string, standing: Standing, from
 export type Words = { line: string } | { page: string } | { stanza: string; line: string };
 export function ask(doc: Node, c: Asked, words: Words, standing: Standing, from: "toolbar" | "link"): Answer {
   const finds = findsOf(doc, c);
-  if ("page" in words && stephanusOf(doc).length) return stephanusAnswer(doc, words.page, standing);
-  if ("page" in words && sectionsOf(doc).length) return sectionAnswer(doc, words.page, standing);
+  const alone = "page" in words ? aloneOf(doc) : null;
+  if (alone && "page" in words) return ALONE_ANSWERS[alone.kind](doc, words.page, standing);
   if ("page" in words) return finds.page === "paragraph" ? paragraphAnswer(doc, words.page, standing) : pageAnswer(doc, c, words.page, standing);
   if ("stanza" in words) return boxesAnswer(doc, words.stanza, words.line, standing);
   return finds.line === "stanza" ? stanzaAnswer(doc, words.line, standing) : lineAnswer(doc, c, words.line, standing, from);

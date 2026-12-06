@@ -1,9 +1,10 @@
 import { test, expect } from "vitest";
 import {
   REFERENCE_DATED, REFERENCE_TOKEN, REFERENCE_DIVISION, referenceNumeral,
-  referenceAbsorbs, elideRange, pageLabel, referenceAuthor, referenceLabel, mdLabel, type Journal,
+  referenceAbsorbs, referenceAuthor, referenceLabel, mdLabel, type Journal,
 } from "./reference.ts";
 import { NS_BOOK, NS_COMMONPLACE } from "./keys.ts";
+import { runOf } from "../model/pageLabels.ts";
 import { journalOf, firstHeading } from "./headings.ts";
 
 
@@ -33,46 +34,6 @@ test("referenceAbsorbs: a numeral spelling its parent's does not repeat it", () 
   expect(referenceAbsorbs("2", "2")).toBe(false);
   expect(referenceAbsorbs("1", "11m2")).toBe(false);
   expect(referenceAbsorbs("", "3m9")).toBe(false);
-});
-
-test("elideRange: Chicago 9.61's bands, the last one narrowed", () => {
-  expect(elideRange(7, 7)).toBe("7");
-  expect(elideRange(3, 10)).toBe("3-10");
-  expect(elideRange(96, 101)).toBe("96-101");
-  expect(elideRange(100, 104)).toBe("100-104");
-  expect(elideRange(100, 199)).toBe("100-199");
-  expect(elideRange(1000, 1001)).toBe("1000-1001");
-  expect(elideRange(101, 108)).toBe("101-8");
-  expect(elideRange(604, 606)).toBe("604-6");
-  expect(elideRange(1104, 1105)).toBe("1104-5");
-  expect(elideRange(254, 255)).toBe("254-55");
-  expect(elideRange(254, 267)).toBe("254-67");
-  expect(elideRange(151, 199)).toBe("151-99");
-  expect(elideRange(249, 250)).toBe("249-50");
-  expect(elideRange(1110, 1119)).toBe("1110-19");
-  expect(elideRange(321, 328)).toBe("321-28");
-  expect(elideRange(498, 532)).toBe("498-532");
-  expect(elideRange(1087, 1136)).toBe("1087-1136");
-  expect(elideRange(999, 1000)).toBe("999-1000");
-  expect(elideRange(100, 101)).toBe("100-101");
-  expect(elideRange(11564, 11615)).toBe("11564-11615");
-});
-
-test("pageLabel: a passage is named bare, a range on one page by its letters, across pages whole", () => {
-  expect(pageLabel("2a")).toBe("2a");
-  expect(pageLabel("2a", "2a")).toBe("2a");
-  expect(pageLabel("2a", "2c")).toBe("2a-c");
-  expect(pageLabel("2d", "3a")).toBe("2d-3a");
-  expect(pageLabel("509d", "510b")).toBe("509d-510b");
-});
-
-test("pageLabel: arabic elides, roman and zero-padded never", () => {
-  expect(pageLabel("8")).toBe("p. 8");
-  expect(pageLabel("8", "8")).toBe("p. 8");
-  expect(pageLabel("254", "255")).toBe("pp. 254-55");
-  expect(pageLabel("xii", "xv")).toBe("pp. xii-xv");
-  expect(pageLabel("022")).toBe("p. 022");
-  expect(pageLabel("007", "009")).toBe("pp. 007-009");
 });
 
 test("referenceAuthor: a book's surname off the key, Gesta for a day, nothing for a commonplace", () => {
@@ -143,40 +104,34 @@ test("referenceLabel: the corpus table, author then pieces", () => {
 });
 
 test("referenceLabel: a passage stands in for every level below the work, a numbered book's too", () => {
-  expect(referenceLabel(NS_BOOK.key, "Plato/Republic/Book 6", { place: null, page: { from: "509d", to: "511e" } }, journal)).toBe("Plato, *Republic*, 509d-511e");
-  expect(referenceLabel(NS_BOOK.key, "Milton, John/Paradise Lost/Book 1", { place: null, page: { from: "22", to: "22" } }, journal)).toBe("Milton, *Paradise Lost*, 1");
+  expect(referenceLabel(NS_BOOK.key, "Plato/Republic/Book 6", { place: null, page: runOf("509d", "511e") }, journal)).toBe("Plato, *Republic*, 509d-511e");
+  expect(referenceLabel(NS_BOOK.key, "Milton, John/Paradise Lost/Book 1", { place: null, page: runOf("22", "22") }, journal)).toBe("Milton, *Paradise Lost*, 1");
 });
 
 test("referenceLabel: a section stands in for the rows' count, dotted onto a numbered book, a run by its digits", () => {
-  expect(referenceLabel(NS_BOOK.key, "Cicero/Republic (De re publica)/Book 6", { place: { kind: "numbers", text: "1" }, page: { from: "§9", to: "§9" } }, journal)).toBe("Cicero, *Republic (De re publica)*, 6.9");
-  expect(referenceLabel(NS_BOOK.key, "Cicero/Republic (De re publica)/Book 6", { place: { kind: "numbers", text: "4-7" }, page: { from: "§14", to: "§15" } }, journal)).toBe("Cicero, *Republic (De re publica)*, 6.14-15");
-  expect(referenceLabel(NS_BOOK.key, "Cicero/Paradoxa Stoicorum", { place: null, page: { from: "§9", to: "§12" } }, journal)).toBe("Cicero, *Paradoxa Stoicorum*, 9-12");
-});
-test("referenceLabel: a range ending on a label of another kind than its start ends at its start", () => {
-  const book6 = "Cicero/Republic (De re publica)/Book 6";
-  expect(referenceLabel(NS_BOOK.key, book6, { place: { kind: "numbers", text: "4-7" }, page: { from: "§9", to: "23" } }, journal)).toBe("Cicero, *Republic (De re publica)*, 6.9");
-  expect(referenceLabel(NS_BOOK.key, "Lewis, C. S/The Screwtape Letters", { place: null, page: { from: "23", to: "§9" } }, journal)).toBe("Lewis, *The Screwtape Letters*, p. 23");
-  expect(referenceLabel(NS_BOOK.key, "Plato/Euthyphro", { place: null, page: { from: "2a", to: "23" } }, journal)).toBe("Plato, *Euthyphro*, 2a");
+  expect(referenceLabel(NS_BOOK.key, "Cicero/Republic (De re publica)/Book 6", { place: { kind: "numbers", text: "1" }, page: runOf("§9", "§9") }, journal)).toBe("Cicero, *Republic (De re publica)*, 6.9");
+  expect(referenceLabel(NS_BOOK.key, "Cicero/Republic (De re publica)/Book 6", { place: { kind: "numbers", text: "4-7" }, page: runOf("§14", "§15") }, journal)).toBe("Cicero, *Republic (De re publica)*, 6.14-15");
+  expect(referenceLabel(NS_BOOK.key, "Cicero/Paradoxa Stoicorum", { place: null, page: runOf("§9", "§12") }, journal)).toBe("Cicero, *Paradoxa Stoicorum*, 9-12");
 });
 test("referenceLabel: under a work headed with its translation, a section names no facing rows", () => {
   const keyes = "Cicero/Republic (with Keyes’s translation)/Book 6";
-  expect(referenceLabel(NS_BOOK.key, keyes, { place: { kind: "numbers", text: "2" }, page: { from: "§9", to: "§15" }, facing: "2" }, journal)).toBe("Cicero, *Republic*, 6.9-15 (Keyes)");
+  expect(referenceLabel(NS_BOOK.key, keyes, { place: { kind: "numbers", text: "2" }, page: runOf("§9", "§15"), facing: "2" }, journal)).toBe("Cicero, *Republic*, 6.9-15 (Keyes)");
 });
 
 test("referenceLabel: a Stephanus number wins over the rows' count handed beside it", () => {
-  expect(referenceLabel(NS_BOOK.key, "Plato/Euthyphro", { place: { kind: "numbers", text: "1-4" }, page: { from: "2a", to: "2c" } }, journal)).toBe("Plato, *Euthyphro*, 2a-c");
-  expect(referenceLabel(NS_BOOK.key, "Milton, John/Paradise Lost/Book 1", { place: { kind: "numbers", text: "3" }, page: { from: "9", to: "9" } }, journal)).toBe("Milton, *Paradise Lost*, 1.3");
+  expect(referenceLabel(NS_BOOK.key, "Plato/Euthyphro", { place: { kind: "numbers", text: "1-4" }, page: runOf("2a", "2c") }, journal)).toBe("Plato, *Euthyphro*, 2a-c");
+  expect(referenceLabel(NS_BOOK.key, "Milton, John/Paradise Lost/Book 1", { place: { kind: "numbers", text: "3" }, page: runOf("9", "9") }, journal)).toBe("Milton, *Paradise Lost*, 1.3");
 });
 
 test("referenceLabel: the line range dots onto a numeral run and commas after a title; a page stands in only for a titled division", () => {
   expect(referenceLabel(NS_BOOK.key, "Milton, John/Paradise Lost/Book 1", { place: { kind: "numbers", text: "254-55" } }, journal)).toBe("Milton, *Paradise Lost*, 1.254-55");
   expect(referenceLabel(NS_BOOK.key, "Blake, William/Songs of Innocence/A Cradle Song", { place: { kind: "numbers", text: "1-4" } }, journal)).toBe("Blake, *Songs of Innocence*, *A Cradle Song*, 1-4");
   // a numbered division stands and the page drops (Screwtape)
-  expect(referenceLabel(NS_BOOK.key, "Lewis, C. S/The Screwtape Letters/Letter 12", { place: null, page: { from: "60", to: "62" } }, journal)).toBe("Lewis, *The Screwtape Letters*, 12");
+  expect(referenceLabel(NS_BOOK.key, "Lewis, C. S/The Screwtape Letters/Letter 12", { place: null, page: runOf("60", "62") }, journal)).toBe("Lewis, *The Screwtape Letters*, 12");
   // a titled division drops, with any numbered level above it, and the leaf stands in
-  expect(referenceLabel(NS_BOOK.key, "Blake, William/Songs of Innocence/A Cradle Song", { place: null, page: { from: "22", to: "25" } }, journal)).toBe("Blake, *Songs of Innocence*, pp. 22-25");
+  expect(referenceLabel(NS_BOOK.key, "Blake, William/Songs of Innocence/A Cradle Song", { place: null, page: runOf("22", "25") }, journal)).toBe("Blake, *Songs of Innocence*, pp. 22-25");
   // a line range wins over a leaf one
-  expect(referenceLabel(NS_BOOK.key, "Milton, John/Paradise Lost/Book 1", { place: { kind: "numbers", text: "3" }, page: { from: "9", to: "9" } }, journal)).toBe("Milton, *Paradise Lost*, 1.3");
+  expect(referenceLabel(NS_BOOK.key, "Milton, John/Paradise Lost/Book 1", { place: { kind: "numbers", text: "3" }, page: runOf("9", "9") }, journal)).toBe("Milton, *Paradise Lost*, 1.3");
 });
 
 test("referenceLabel: under by innermost title alone, a work saying by this title and the part's keeps its title before the innermost", () => {
@@ -196,7 +151,7 @@ test("referenceLabel: by innermost title alone, a day, a commonplace", () => {
   expect(referenceLabel(NS_COMMONPLACE.key, "Sean's Books/1", { place: null }, journal)).toBe("*Sean's Books*, 1: *The Figure of Beatrice*");
   expect(referenceLabel(NS_COMMONPLACE.key, "Sean's Books/2", { place: null }, journal)).toBe("*Sean's Books*, 2: *Witchcraft*");
   expect(referenceLabel(NS_COMMONPLACE.key, "Notes", { place: null }, journal)).toBe("*Notes*");
-  expect(referenceLabel(NS_COMMONPLACE.key, "Notes", { place: null, page: { from: "3", to: "4" } }, journal)).toBe("*Notes*");
+  expect(referenceLabel(NS_COMMONPLACE.key, "Notes", { place: null, page: runOf("3", "4") }, journal)).toBe("*Notes*");
 });
 
 test("referenceLabel: a root whose page says by title alone is named in no reference; the root itself stands on its title", () => {
@@ -204,7 +159,7 @@ test("referenceLabel: a root whose page says by title alone is named in no refer
   expect(referenceLabel(NS_BOOK.key, "Old English/Beowulf", { place: null }, journal)).toBe("*Beowulf*");
   expect(referenceLabel(NS_BOOK.key, "Old English", { place: null }, journal)).toBe("*Old English*");
   expect(referenceLabel(NS_BOOK.key, "Old English", { place: { kind: "numbers", text: "1-3" } }, journal)).toBe("*Old English*, 1-3");
-  expect(referenceLabel(NS_BOOK.key, "Old English", { place: null, page: { from: "3", to: "3" } }, journal)).toBe("*Old English*, p. 3");
+  expect(referenceLabel(NS_BOOK.key, "Old English", { place: null, page: runOf("3", "3") }, journal)).toBe("*Old English*, p. 3");
 });
 
 test("headings: the first level-one heading is the title; a ## is a section; the directive is top-level only", () => {
@@ -282,7 +237,7 @@ test("referenceLabel by book, chapter, and paragraph over other pages: the divis
   expect(referenceLabel(NS_BOOK.key, "A/W/Book 2/Chapter 40", { place: { kind: "paragraphs", text: "para 60" } }, works)).toBe("A, *W*, book 2, chapter 40 (para 60)");
 });
 test("referenceLabel by book, chapter, and paragraph: a numbered book stands and the page drops; a translator's locator keeps its book", () => {
-  expect(referenceLabel(NS_BOOK.key, "A/W/Book 2", { place: null, page: { from: "14", to: "14" } }, works)).toBe("A, *W*, book 2");
+  expect(referenceLabel(NS_BOOK.key, "A/W/Book 2", { place: null, page: runOf("14", "14") }, works)).toBe("A, *W*, book 2");
   expect(referenceLabel(NS_BOOK.key, "A/Y (with Shaw’s translation)/Book 2", { place: { kind: "numbers", text: "5" }, facing: "7" }, works)).toBe("A, *Y*, book 2.5 (Shaw, 2.7)");
 });
 

@@ -48,3 +48,9 @@ Idyls and Other Poems* from *Ulysses*.
   Findings 2 and 3 reach no entry in the backup: 609 entries hold
   sections, none a plain page label too, none under a translated work.
 - 17:31 Hand-checked in Helium; accepted.
+- 17:37 The architecture run (A42.2) over tools/out/arch-files.txt: four
+  candidates (a page label's kind decided once, Strong; the passage's
+  place on one side of the reference seam, and Go to and ⌃⌘R's two
+  numbering decisions, worth exploring; one walk per label kind in the
+  steps, speculative); 133,906 tokens (2 input, 2,344 cache creation,
+  123,834 cache read, 7,726 output).

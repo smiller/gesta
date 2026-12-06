@@ -1,10 +1,10 @@
 import type { Node } from "prosemirror-model";
 import type { EditorState } from "prosemirror-state";
 import { schema } from "../model/schema.ts";
-import { isStephanus } from "../model/stephanus.ts";
-import { isSectionNumber } from "../model/sectionNumbers.ts";
+import { runOf, type PageLabelRun } from "../model/pageLabels.ts";
+import { elideRange } from "../model/elision.ts";
 import { blockUnits, paragraphAt, paragraphOf, hasFacing, type Unit, type Side } from "./numbering.ts";
-import { elideRange, referenceLabel, mdLabel, type Journal, type PageRange, type Place } from "../store/reference.ts";
+import { referenceLabel, mdLabel, type Journal, type Place } from "../store/reference.ts";
 import { conventionsOf, type Conventions } from "../store/conventions.ts";
 import { entryHash, type Highlight } from "../store/keys.ts";
 import { passageAt, quotation, inkBetween, type Passage, type Refusal } from "./passage.ts";
@@ -153,21 +153,21 @@ function throughPage(doc: Node, pageList: Page[], from: number, to: number): Pag
    than any label inside it: the last page at or before the start, or the
    next one when nothing but whitespace stands between; and the last page
    the selection reaches ink past */
-function pageRange({ doc, from, to }: Pick<Passage, "doc" | "from" | "to">): PageRange | null {
+function pageRange({ doc, from, to }: Pick<Passage, "doc" | "from" | "to">): PageLabelRun | null {
   const pageList = pages(doc), at = startPage(doc, pageList, from, to);
   if (!at) return null;
-  return { from: at.label, to: (throughPage(doc, pageList, from, to) || at).label };
+  return runOf(at.label, (throughPage(doc, pageList, from, to) || at).label);
 }
 /* STEPHANUS AND SECTION NUMBERS ARE READ OVER THE ROWS the reference quotes,
    whole and in both columns: read over the words selected, the translation
    of a row opening in one passage was named by the next (pin: reference.test
    › a reference is named by the passages its rows run through) */
-function numbersOver(p: Passage): PageRange | null {
+function numbersOver(p: Passage): PageLabelRun | null {
   const rows = p.lines();
   if (!rows.length) return null;
   const last = rows[rows.length - 1];
   const range = pageRange({ doc: p.doc, from: Math.min(p.from, rows[0].pos), to: Math.max(p.to, last.pos + last.node.nodeSize) });
-  return range && (isStephanus(range.from) || isSectionNumber(range.from)) ? range : null;
+  return range && range.kind !== "page" ? range : null;
 }
 /* counted as a literal substring (pin: reference.test › selectionLink) */
 export function selectionLink(doc: Node, from: number, to: number): Highlight | null {

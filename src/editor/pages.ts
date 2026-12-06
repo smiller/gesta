@@ -1,8 +1,9 @@
 import type { Node } from "prosemirror-model";
 import { schema, isNote } from "../model/schema.ts";
+import { pageLabelKind, type LabelKind } from "../model/pageLabels.ts";
 
 const N = schema.nodes;
-export interface Page { pos: number; label: string; at: number | null }
+export interface Page { pos: number; label: string; kind: LabelKind; at: number | null }
 
 /* stops at the first page: read on every editor state */
 export function hasPages(doc: Node): boolean {
@@ -23,7 +24,7 @@ export function pages(doc: Node): Page[] {
   let waiting: Page[] = [];
   doc.descendants((n, pos) => {
     if (isNote(n)) return false;
-    if (n.type === N.page_label) { const page = { pos, label: String(n.attrs.label), at: null }; out.push(page); waiting.push(page); return false; }
+    if (n.type === N.page_label) { const label = String(n.attrs.label), page = { pos, label, kind: pageLabelKind(label), at: null }; out.push(page); waiting.push(page); return false; }
     if (n.isText && waiting.length) {
       const i = n.text!.search(/\S/);
       if (i >= 0) { for (const page of waiting) page.at = pos + i; waiting = []; }

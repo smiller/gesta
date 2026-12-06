@@ -6,11 +6,12 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
 
 - `src/model/` — the document model, no DOM: `schema.ts` (nodes, marks,
   `MARK_ORDER`), `grammar.ts` (the line regexes, a page label's
-  grammar, and the pure string transforms both arms share), `stephanus.ts`
-  (a Stephanus number: whether a label is one, its page, what a typed ask
-  is, how a run is named), `sectionNumbers.ts` (a section number, `§9`:
-  whether a label is one, its digits, what a typed ask is, how a run and the
-  entry's sections are named), `table.ts` (a markdown table's lines: where one
+  grammar, and the pure string transforms both arms share), `pageLabels.ts`
+  (a page label's three kinds, Stephanus number, section number and page, in
+  one table whose order is their precedence: a label's kind, a run of one
+  kind and its name, the gutter's attributes, the kind an entry's Go to box
+  asks for alone, and the Stephanus and section asks), `elision.ts` (a
+  range of numbers elided to Chicago 9.61), `table.ts` (a markdown table's lines: where one
   starts, its cells read and written), `parse.ts`, `serialize.ts`, `tokens.ts`
   (syntax highlighting's tokenizer), `fenceRefusals.ts` (the `:::` lines a
   parse left as paragraphs, with their reasons), `trim.ts` (a name or what was typed, cut at a cap),

@@ -1,7 +1,5 @@
 import { isDayKey, titlesRoots, nsOf, entryKey, dateLabel } from "./keys.ts";
-import { PAGE_ARABIC } from "../model/grammar.ts";
-import { isStephanus, stephanusRun } from "../model/stephanus.ts";
-import { isSectionNumber, sectionRun } from "../model/sectionNumbers.ts";
+import { runName, type PageLabelRun } from "../model/pageLabels.ts";
 import { conventionsOf, type Conventions, type Directives } from "./conventions.ts";
 
 /* WHAT STANDS BEFORE THE PIECES, three answers: a BOOK names its author as
@@ -41,32 +39,6 @@ export function referenceNumeral(seg: string, divisions: boolean): string | null
 export function referenceAbsorbs(prev: string, next: string): boolean {
   if (!prev || !next.startsWith(prev)) return false;
   return next.length > prev.length && !/^\d/.test(next.charAt(prev.length));
-}
-/* THE LINE RANGE, ELIDED TO CHICAGO 9.61: under 100 or a multiple of 100,
-   every digit; a zero in the tens, the changed part alone; else two digits,
-   or all when the digits above them differ. The minimal elision shipped
-   first and produced ranges read backwards (151-99, 100-1). The last band
-   is narrowed to all digits: a five-figure line number cannot arise (pin:
-   reference.test › elideRange: Chicago 9.61's bands) */
-function changedPart(a: string, b: string): string {
-  let i = 0;
-  while (i < b.length - 1 && a.charAt(i) === b.charAt(i)) i++;
-  return a + "-" + b.slice(i);
-}
-const unelided = (a: string, b: string, from: number): boolean => a.length !== b.length || from < 100 || from % 100 === 0;
-export function elideRange(from: number, to: number): string {
-  if (from === to) return String(from);
-  const a = String(from), b = String(to), whole = a + "-" + b;
-  if (unelided(a, b, from)) return whole;
-  if (Math.floor(from / 10) % 10 === 0) return changedPart(a, b);
-  return a.slice(0, -2) === b.slice(0, -2) ? a + "-" + b.slice(-2) : whole;
-}
-const plainArabic = (s: string): boolean => PAGE_ARABIC.test(s) && String(+s) === s;
-/* a Stephanus number never takes "p." (pin: reference.test › pageLabel: a passage is named bare) */
-export function pageLabel(from: string, to?: string | null): string {
-  if (isStephanus(from)) return stephanusRun(from, to);
-  if (!to || from === to) return "p. " + from;
-  return "pp. " + ([from, to].every(plainArabic) ? elideRange(+from, +to) : from + "-" + to);
 }
 
 export interface Journal extends Directives {
@@ -138,7 +110,6 @@ export function referenceParts(date: string, tag: string | null, journal: Journa
   for (let i = titlesRoots(date) ? 1 : 0; i < c.segs.length; i++) addPiece(parts, c, i);
   return parts;
 }
-export interface PageRange { from: string; to: string }
 /* the whole label: author, the pieces, and the locator — a line range or a
    leaf range, never both. The LINE range joins with a DOT onto a trailing
    numeral run and with a COMMA after a title; a LEAF range is always
@@ -152,7 +123,7 @@ export interface PageRange { from: string; to: string }
    paragraphs stand as a field or in brackets after a chapter, words stand
    as a field */
 export interface Place { kind: "numbers" | "paragraphs" | "words"; text: string }
-export interface Locator { place: Place | null; page?: PageRange | null; facing?: string }
+export interface Locator { place: Place | null; page?: PageLabelRun | null; facing?: string }
 interface LabelCtx { date: string; tag: string | null; root: string; books: boolean; locates: boolean; journal: Journal; said: Conventions }
 function labelParts(c: LabelCtx): Piece[] {
   /* (pin: reference.test › referenceLabel by book, chapter, and paragraph) */
@@ -189,31 +160,24 @@ function placeRange(parts: Piece[], { kind, text }: Place): void {
   else if (deepest?.n !== undefined) deepest.n += "." + text;
   else parts.push({ n: text });
 }
-function placePage(parts: Piece[], page: PageRange, books: boolean): Piece[] {
+function placePage(parts: Piece[], page: PageLabelRun, books: boolean): Piece[] {
   const out = books ? parts.slice(0, 1) : parts;
-  out.push({ plain: pageLabel(page.from, page.to) });
+  out.push({ plain: runName(page) });
   return out;
 }
 /* a section stands in for the rows' count (pin: reference.test ›
    referenceLabel: a section stands in for the rows' count) */
 function placeOf(at: Locator): Place | null {
-  return at.page && isSectionNumber(at.page.from) ? { kind: "numbers", text: sectionRun(at.page.from, at.page.to) } : at.place;
-}
-const labelKind = (label: string): string => (isStephanus(label) ? "stephanus" : isSectionNumber(label) ? "section" : "page");
-/* (pin: reference.test › referenceLabel: a range ending on a label of another kind) */
-function oneKind(page: PageRange | null | undefined): PageRange | null {
-  if (!page) return null;
-  return labelKind(page.to) === labelKind(page.from) ? page : { from: page.from, to: page.from };
+  return at.page?.kind === "section" ? { kind: "numbers", text: runName(at.page) } : at.place;
 }
 /* A STEPHANUS NUMBER STANDS IN FOR EVERY OTHER LOCATOR: the rows' count and
    every level below the work, a numbered book's too (pin: reference.test ›
    referenceLabel: a passage stands in for every level below the work) (pin:
    reference.test › referenceLabel: a Stephanus number wins over the rows'
    count) */
-function located(parts: Piece[], given: Locator, c: LabelCtx, numbered: string | undefined): Piece[] {
+function located(parts: Piece[], at: Locator, c: LabelCtx, numbered: string | undefined): Piece[] {
   if (!c.locates) return parts;
-  const at = { ...given, page: oneKind(given.page) };
-  if (at.page && isStephanus(at.page.from)) return placePage(parts, at.page, c.books);
+  if (at.page?.kind === "stephanus") return placePage(parts, at.page, c.books);
   const place = placeOf(at);
   if (place) { placeRange(parts, place); return parts; }
   const numberStands = c.books && numbered !== undefined;
@@ -265,7 +229,7 @@ export function referenceLabel(date: string, tag: string | null, at: Locator, jo
   const numbered = numberedDeepest(parts);
   const label = joinParts(withFirst(located(parts, { ...at, place }, c, numbered), c), c.said.byChapterAndVerse);
   /* (pin: reference.test › referenceLabel: under a work headed with its translation, a section names no facing rows) */
-  const facingNamed = at.page && isSectionNumber(at.page.from) ? "" : facing;
+  const facingNamed = at.page?.kind === "section" ? "" : facing;
   return translator ? label + translatorNote(c, translator, facingNamed, numbered) : label;
 }
 export function mdLabel(text: string, fallback: string): string {
