@@ -45,7 +45,9 @@ A line in a `::: reference` block standing at the top level of a root's or
 a work's page, inside no other block, naming a convention its references follow, the whole of its line. On a
 root's page: `by chapter and verse`, `by title alone`, `by innermost title
 alone`; on a work's page, for the entries below it: `prose by paragraph,
-verse by line`, `by book, chapter, and paragraph`, `part titles in roman`;
+verse by line`, `by book, chapter, and paragraph`, `part titles in roman`,
+`by this title and the part's` (under a root's `by innermost title
+alone`, the work's title kept before the innermost);
 `by half-line` on any page, for it and every page below.
 _Avoid_: setting, option, flag.
 

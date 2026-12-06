@@ -168,6 +168,11 @@ function fromLastTitle(parts: Piece[]): Piece[] {
   parts.forEach((p, i) => { if (p.t !== undefined) at = i; });
   return at >= 0 ? parts.slice(at) : parts;
 }
+/* (pin: reference.test › referenceLabel: under by innermost title alone, a work saying by this title and the part's) */
+function withWorkTitle(parts: Piece[]): Piece[] {
+  const tail = fromLastTitle(parts);
+  return tail[0] === parts[0] ? tail : [parts[0], ...tail];
+}
 function numberedDeepest(parts: Piece[]): string | undefined {
   const deepest = parts[parts.length - 1];
   return deepest?.n ?? deepest?.division;
@@ -232,7 +237,8 @@ const labelCtx = (date: string, tag: string | null, journal: Journal): LabelCtx 
   ({ date, tag, root: (tag || "").split("/")[0], books: titlesRoots(date), locates: !!nsOf(date)?.refersWithLocator, journal, said: conventionsOf(date, tag, journal) });
 function framed(parts: Piece[], c: LabelCtx): Piece[] {
   if (isDayKey(c.date)) parts.unshift({ plain: dateLabel(c.date) });
-  return c.said.byInnermostTitleAlone ? fromLastTitle(parts) : parts;
+  if (!c.said.byInnermostTitleAlone) return parts;
+  return c.said.byThisTitleAndThePart ? withWorkTitle(parts) : fromLastTitle(parts);
 }
 function translatorNote(c: LabelCtx, translator: string, facing: string, numbered: string | undefined): string {
   const division = numbered !== undefined ? numbered + "." : "";

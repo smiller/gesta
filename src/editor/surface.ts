@@ -6,7 +6,7 @@ import type { Flat } from "../model/flatten.ts";
 import { parseMarkdown } from "../model/parse.ts";
 import { fenceRefusals } from "../model/fenceRefusals.ts";
 import { said, type ErrorOwner } from "../model/alertText.ts";
-import { directivesIn, directiveTrouble } from "../store/conventions.ts";
+import { directivesIn, directiveTrouble, type Directives } from "../store/conventions.ts";
 import { splitKey } from "../store/keys.ts";
 import { countBefore, positionAt, arrivingCount, carriedCount, crossViewOffset, type Hold } from "./viewCarets.ts";
 
@@ -78,6 +78,8 @@ export interface SurfaceOptions {
   places: PlacePort;
   /* the entry's own error: a fence refused, a directive's trouble, an entry that cannot render */
   fenceError: ErrorOwner;
+  /* the pages above the entry, whose directives its own are told against */
+  directives: Directives;
   onView: (md: boolean) => void;
   switched: () => void;
 }
@@ -121,7 +123,7 @@ export function surfaces(opts: SurfaceOptions): Surfaces {
      open goes beneath) */
   function raiseTold(doc: Node, opening: boolean): void {
     const refused = fenceRefusals(doc);
-    const trouble = directiveTrouble(...splitKey(ekey), directivesIn(doc));
+    const trouble = directiveTrouble(...splitKey(ekey), directivesIn(doc), opts.directives);
     if (refused.length || trouble.length) opts.fenceError.raise(said("toldOnOpen", { refused, trouble }), { beneath: opening });
   }
   /* whether the show is of another entry than the one on screen, the view

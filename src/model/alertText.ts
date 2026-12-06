@@ -67,6 +67,7 @@ export const PHRASES = {
   readOnAuthorPage: (p: { line: string }) => "“" + p.line + "” is read on an author’s page",
   readOnWorkPage: (p: { line: string }) => "“" + p.line + "” is read on a work’s page",
   readOnAnyPage: (p: { line: string }) => "“" + p.line + "” is read on any page",
+  doesNothingAlone: (p: { line: string }) => "“" + p.line + "” does nothing unless the author’s page says “by innermost title alone”",
   filenameClash: (p: { name: string; keys: string[] }) => "two entries would write one file — " + p.name + " is claimed by " + p.keys.join(" and ") + ". Rename one of them.",
 };
 

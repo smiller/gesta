@@ -235,4 +235,5 @@ Words that stand inside the alerts above, never alone: which of several blocks a
 | `“…” is read on an author’s page` | `readOnAuthorPage` |
 | `“…” is read on a work’s page` | `readOnWorkPage` |
 | `“…” is read on any page` | `readOnAnyPage` |
+| `“…” does nothing unless the author’s page says “by innermost title alone”` | `doesNothingAlone` |
 | `two entries would write one file — … is claimed by …. Rename one of them.` | `filenameClash` |

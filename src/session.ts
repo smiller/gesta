@@ -193,6 +193,7 @@ export function startSession(opts: SessionOptions): Session {
     window: viewport,
     places: keeper,
     fenceError: fenced,
+    directives: journal,
     onView: (md) => opts.onView?.(md),
     switched: () => { save.edited(); show(); },
   });

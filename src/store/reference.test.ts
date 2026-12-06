@@ -98,6 +98,12 @@ const journal: Journal = journalOf({
   "bookshelf/Blake, William/Songs of Innocence": "# Songs of Innocence",
   "bookshelf/Dante": "# Dante\n\n::: reference\nby innermost title alone\n:::",
   "bookshelf/Dante/Commedia": "# Commedia",
+  "bookshelf/Tennyson, Alfred": "# Alfred, Lord Tennyson\n\n::: reference\nby innermost title alone\n:::",
+  "bookshelf/Tennyson, Alfred/Idylls of the King": "# Idylls of the King\n\n::: reference\nby this title and the part's\n:::",
+  "bookshelf/Tennyson, Alfred/Idylls of the King/Gareth and Lynette": "# Gareth and Lynette",
+  "bookshelf/Tennyson, Alfred/Idylls of the King/Gareth and Lynette/A Song": "# A Song",
+  "bookshelf/Tennyson, Alfred/English Idyls and Other Poems": "# English Idyls and Other Poems",
+  "bookshelf/Tennyson, Alfred/English Idyls and Other Poems/Ulysses": "# Ulysses",
   "bookshelf/Old English": "# Old English\n\n::: reference\nby title alone\n:::",
   "bookshelf/Old English/Beowulf": "# Beowulf",
   "bookshelf/Dante/Commedia/Inferno": "# Inferno",
@@ -159,6 +165,14 @@ test("referenceLabel: the line range dots onto a numeral run and commas after a 
   expect(referenceLabel(NS_BOOK.key, "Blake, William/Songs of Innocence/A Cradle Song", { place: null, page: { from: "22", to: "25" } }, journal)).toBe("Blake, *Songs of Innocence*, pp. 22-25");
   // a line range wins over a leaf one
   expect(referenceLabel(NS_BOOK.key, "Milton, John/Paradise Lost/Book 1", { place: { kind: "numbers", text: "3" }, page: { from: "9", to: "9" } }, journal)).toBe("Milton, *Paradise Lost*, 1.3");
+});
+
+test("referenceLabel: under by innermost title alone, a work saying by this title and the part's keeps its title before the innermost", () => {
+  const at = { place: { kind: "numbers" as const, text: "254-58" } };
+  expect(referenceLabel(NS_BOOK.key, "Tennyson, Alfred/Idylls of the King/Gareth and Lynette", at, journal)).toBe("Tennyson, *Idylls of the King*, *Gareth and Lynette*, 254-58");
+  expect(referenceLabel(NS_BOOK.key, "Tennyson, Alfred/Idylls of the King/Gareth and Lynette/A Song", at, journal)).toBe("Tennyson, *Idylls of the King*, *A Song*, 254-58");
+  expect(referenceLabel(NS_BOOK.key, "Tennyson, Alfred/Idylls of the King", at, journal)).toBe("Tennyson, *Idylls of the King*, 254-58");
+  expect(referenceLabel(NS_BOOK.key, "Tennyson, Alfred/English Idyls and Other Poems/Ulysses", at, journal)).toBe("Tennyson, *Ulysses*, 254-58");
 });
 
 test("referenceLabel: by innermost title alone, a day, a commonplace", () => {

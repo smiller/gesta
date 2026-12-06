@@ -9,13 +9,14 @@ import { flattenDoc, flattenText } from "../model/flatten.ts";
 import { fenceRefusals } from "../model/fenceRefusals.ts";
 import { alertWords, asSaid, said, type ErrorOwner, type OwnerOpts, type FenceRefusal } from "../model/alertText.ts";
 import { directiveTrouble } from "../store/conventions.ts";
+import { journalOf } from "../store/headings.ts";
 
-const told = (): string => directiveTrouble("bookshelf", "Chaucer, Geoffrey", ["roman book and canto"]).join("\n");
+const told = (): string => directiveTrouble("bookshelf", "Chaucer, Geoffrey", ["roman book and canto"], journalOf({})).join("\n");
 const opened = (refused: FenceRefusal[], trouble: string): string => alertWords(said("toldOnOpen", { refused, trouble: trouble ? trouble.split("\n") : [] }));
 
 interface Fake extends Surface { caretAt: number; seen: boolean; top: number | null; text: string }
 
-function world(y = 0) {
+function world(y = 0, pages: Record<string, string> = {}) {
   const log: string[] = [];
   const built: Fake[] = [];
   const errors: string[] = [], released: number[] = [], beneath: string[] = [];
@@ -57,6 +58,7 @@ function world(y = 0) {
       release: () => { log.push("release"); },
     },
     fenceError,
+    directives: journalOf(pages),
     onView: (md) => { log.push("view " + md); },
     switched: () => { log.push("switched"); },
   });
@@ -241,6 +243,16 @@ describe("a text the model refuses", () => {
     w.s.show("fine", "commonplace/B");
     expect(w.released).toEqual([1]);
     expect(w.errors).toHaveLength(1);
+  });
+  it("a work's directive that needs its author's is told against the author's page as it stands", () => {
+    const idylls = "# Idylls of the King\n\n::: reference\nby this title and the part's\n:::";
+    const root = "bookshelf/Tennyson, Alfred";
+    const bare = world(0, { [root]: "# Alfred, Lord Tennyson" });
+    bare.s.show(idylls, root + "/Idylls of the King");
+    expect(bare.errors).toEqual([opened([], "“by this title and the part's” does nothing unless the author’s page says “by innermost title alone”")]);
+    const said = world(0, { [root]: "# Alfred, Lord Tennyson\n\n::: reference\nby innermost title alone\n:::" });
+    said.s.show(idylls, root + "/Idylls of the King");
+    expect(said.errors).toEqual([]);
   });
   it("the error on open goes beneath an error already standing; on the switch back it goes on top", () => {
     const w = world();

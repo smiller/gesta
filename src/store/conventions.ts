@@ -12,6 +12,7 @@ export interface Conventions {
   proseByParagraphVerseByLine: boolean;
   byBookChapterAndParagraph: boolean;
   byHalfLine: boolean;
+  byThisTitleAndThePart: boolean;
 }
 export interface Directives {
   directives(ekey: string): string[];
@@ -45,12 +46,13 @@ const work: Level = { pages: (segs) => (segs.length >= 3 ? [segs[0] + "/" + segs
 const ownOrAbove: Level = { pages: (segs) => segs.map((_, i) => segs.slice(0, i + 1).join("/")), at: () => true, where: "any" };
 /* the whole line: a name matched inside a longer line was read, and the
    rest of the line ignored without a word (pin: conventions.test › a
-   directive is the whole of its line) */
-const line = (words: string) => (l: string): boolean => l.trim().toLowerCase() === words;
+   directive is the whole of its line); an apostrophe straight or curled */
+const line = (words: string) => (l: string): boolean => l.trim().toLowerCase().replace(/'/g, "’") === words;
 /* EVERY DIRECTIVE, its words and its level written once: what is read and
    what is reported cannot disagree (pin: conventions.test › a line no
    directive reads is named) */
-const DIRECTIVES: { key: keyof Conventions; said: (l: string) => boolean; level: Level }[] = [
+interface Directive { key: keyof Conventions; said: (l: string) => boolean; level: Level; under?: keyof Conventions }
+const DIRECTIVES: Directive[] = [
   { key: "byInnermostTitleAlone", said: line("by innermost title alone"), level: root },
   { key: "byTitleAlone", said: line("by title alone"), level: root },
   { key: "byChapterAndVerse", said: line("by chapter and verse"), level: root },
@@ -58,6 +60,7 @@ const DIRECTIVES: { key: keyof Conventions; said: (l: string) => boolean; level:
   { key: "proseByParagraphVerseByLine", said: line("prose by paragraph, verse by line"), level: work },
   { key: "byBookChapterAndParagraph", said: line("by book, chapter, and paragraph"), level: work },
   { key: "byHalfLine", said: line("by half-line"), level: ownOrAbove },
+  { key: "byThisTitleAndThePart", said: line("by this title and the part’s"), level: work, under: "byInnermostTitleAlone" },
 ];
 
 export function conventionsOf(date: string, tag: string | null, journal: Directives): Conventions {
@@ -67,14 +70,16 @@ export function conventionsOf(date: string, tag: string | null, journal: Directi
     out[d.key] = d.level.pages(segs).some((t) => journal.directives(entryKey(date, t)).some(d.said));
   return out;
 }
-export function directiveTrouble(date: string, tag: string | null, lines: string[]): string[] {
+/* (pin: conventions.test › by this title and the part's is named on a work) */
+function troubleOf(l: string, depth: number, held: Conventions): string | null {
+  const d = DIRECTIVES.find((x) => x.said(l));
+  if (!d) return PHRASES.notADirective({ line: l });
+  if (!d.level.at(depth)) return PHRASES[READ_ON[d.level.where]]({ line: l });
+  return d.under && !held[d.under] ? PHRASES.doesNothingAlone({ line: l }) : null;
+}
+export function directiveTrouble(date: string, tag: string | null, lines: string[], journal: Directives): string[] {
   const segs = tag ? tag.split("/") : [];
   if (!titlesRoots(date) || !segs.length) return [];
-  const out: string[] = [];
-  for (const l of lines.map((x) => x.trim()).filter(Boolean)) {
-    const d = DIRECTIVES.find((x) => x.said(l));
-    if (!d) out.push(PHRASES.notADirective({ line: l }));
-    else if (!d.level.at(segs.length)) out.push(PHRASES[READ_ON[d.level.where]]({ line: l }));
-  }
-  return out;
+  const held = conventionsOf(date, tag, journal);
+  return lines.map((x) => x.trim()).filter(Boolean).flatMap((l) => troubleOf(l, segs.length, held) ?? []);
 }
