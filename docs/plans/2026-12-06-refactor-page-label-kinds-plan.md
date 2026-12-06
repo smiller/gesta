@@ -35,3 +35,6 @@ source modules for one new kind. Grilled over two rounds; built.
   hold a `kindOf` of their own. Verify green again; Helium replayed, as
   approved.
 - 18:46 Accepted.
+- 18:48 The run's other candidates (asked): 2 kept on W; the rest of 3 (one
+  module saying how an entry is numbered) and 4 (one walk per label kind
+  in the Helium steps) not built now.
