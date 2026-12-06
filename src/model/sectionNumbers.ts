@@ -12,7 +12,8 @@ export function askedSection(typed: string): SectionAsk {
   const t = typed.trim();
   if (!t) return { kind: "nothing" };
   const m = ASK.exec(t);
-  return m ? { kind: "section", label: "§" + m[1], asked: m[1] } : { kind: "notANumber", typed: t };
+  const digits = m && String(+m[1]);
+  return digits ? { kind: "section", label: "§" + digits, asked: digits } : { kind: "notANumber", typed: t };
 }
 
 export function sectionRun(from: string, to?: string | null): string {
@@ -21,7 +22,7 @@ export function sectionRun(from: string, to?: string | null): string {
 }
 
 export function sectionSpans(labels: string[]): string {
-  const ns = [...new Set(labels.map((l) => +sectionDigits(l)))];
+  const ns = [...new Set(labels.map((l) => +sectionDigits(l)))].sort((a, b) => a - b);
   const spans: string[] = [];
   let start = 0;
   for (let i = 1; i <= ns.length; i++) {

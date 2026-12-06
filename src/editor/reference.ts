@@ -123,9 +123,10 @@ function versesAt(doc: Node, at: number): string[] | null {
   return found;
 }
 /* a run through two headings of verses is one range, the first's start to
-   the last's end (pin: reference.test › prose under a heading of verses) */
+   the last's end; a run into a heading of another kind names none (pin:
+   reference.test › prose under a heading of verses) */
 function versesSpan({ doc, from, to }: Passage): Place | null {
-  const a = versesAt(doc, from), b = versesAt(doc, to) ?? a;
+  const a = versesAt(doc, from), b = versesAt(doc, to);
   return a && b ? placed("words", "vv. " + a[0] + "–" + b[1]) : null;
 }
 function paragraphRange(doc: Node, lines: Unit[]): string {

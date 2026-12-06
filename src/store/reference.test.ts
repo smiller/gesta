@@ -114,6 +114,8 @@ const journal: Journal = journalOf({
   "commonplace/Sean's Books/2": "# 2: Witchcraft\n",
   "commonplace/Notes": "no heading here",
   "bookshelf/Ovid/Metamorphoses": "# Metamorphoses",
+  "bookshelf/Cicero/Republic (with Keyes’s translation)": "# *Republic* (with Keyes’s translation)",
+  "bookshelf/Cicero/Republic (with Keyes’s translation)/Book 6": "# Book 6",
   "bookshelf/Ovid/Metamorphoses (with Golding’s translation)": "# *Metamorphoses* (with Golding’s translation)",
   "bookshelf/Ovid/Metamorphoses (with Golding’s translation)/Book 7": "# Book 7",
 });
@@ -149,6 +151,16 @@ test("referenceLabel: a section stands in for the rows' count, dotted onto a num
   expect(referenceLabel(NS_BOOK.key, "Cicero/Republic (De re publica)/Book 6", { place: { kind: "numbers", text: "1" }, page: { from: "§9", to: "§9" } }, journal)).toBe("Cicero, *Republic (De re publica)*, 6.9");
   expect(referenceLabel(NS_BOOK.key, "Cicero/Republic (De re publica)/Book 6", { place: { kind: "numbers", text: "4-7" }, page: { from: "§14", to: "§15" } }, journal)).toBe("Cicero, *Republic (De re publica)*, 6.14-15");
   expect(referenceLabel(NS_BOOK.key, "Cicero/Paradoxa Stoicorum", { place: null, page: { from: "§9", to: "§12" } }, journal)).toBe("Cicero, *Paradoxa Stoicorum*, 9-12");
+});
+test("referenceLabel: a range ending on a label of another kind than its start ends at its start", () => {
+  const book6 = "Cicero/Republic (De re publica)/Book 6";
+  expect(referenceLabel(NS_BOOK.key, book6, { place: { kind: "numbers", text: "4-7" }, page: { from: "§9", to: "23" } }, journal)).toBe("Cicero, *Republic (De re publica)*, 6.9");
+  expect(referenceLabel(NS_BOOK.key, "Lewis, C. S/The Screwtape Letters", { place: null, page: { from: "23", to: "§9" } }, journal)).toBe("Lewis, *The Screwtape Letters*, p. 23");
+  expect(referenceLabel(NS_BOOK.key, "Plato/Euthyphro", { place: null, page: { from: "2a", to: "23" } }, journal)).toBe("Plato, *Euthyphro*, 2a");
+});
+test("referenceLabel: under a work headed with its translation, a section names no facing rows", () => {
+  const keyes = "Cicero/Republic (with Keyes’s translation)/Book 6";
+  expect(referenceLabel(NS_BOOK.key, keyes, { place: { kind: "numbers", text: "2" }, page: { from: "§9", to: "§15" }, facing: "2" }, journal)).toBe("Cicero, *Republic*, 6.9-15 (Keyes)");
 });
 
 test("referenceLabel: a Stephanus number wins over the rows' count handed beside it", () => {

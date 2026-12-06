@@ -686,9 +686,14 @@ Prose Paragraph 1, Enter: {"landed":"Ora, tornando al proposito, ","cursor":"on 
 Verse Line 2, Enter: {"landed":"e con lui vade a madonna dav","boxes":{"line":"2","paragraph":""},"cursor":"on input","screen":"bookshelf/Dante/Vita Nuova/12 · sel none · toolbar off · opened none · rows goto-toolbar · html · corner [whatever stood]"}
 ⌃⌘R on the poem's second line: {"label":"[Dante, *Vita Nuova*, 12, Ballata, i’ voi che tu ritrovi Amore, 2](…):","cursor":"selected 33","screen":"bookshelf/Dante/Vita Nuova/12 · sel 33 chars · toolbar on · opened none · rows none · html · corner [whatever stood]"}
 ⌃⌘R on the prose: {"label":"[Dante, *Vita Nuova*, 12, para 1](…):","cursor":"selected 26","screen":"bookshelf/Dante/Vita Nuova/12 · sel 26 chars · toolbar on · opened none · rows none · html · corner [whatever stood]"}
+== passages gutter
+passages gutter: arrived at bookshelf/Plato/Euthyphro: {"cursor":"at a line's start"}
+the gutter: {"value":["\"2a\"","\"2b\"","\"6c\"","\"6d\"","none"],"cursor":"at a line's start","screen":"bookshelf/Plato/Euthyphro · sel none · toolbar off · opened none · rows none · html · corner [whatever stood]"}
+== sections gutter
+sections gutter: arrived at bookshelf/Cicero/Republic (De re publica)/Book 6: {"cursor":"at a line's start"}
+the gutter: {"value":["\"9\"","\"9\"","\"14\"","\"14\"","\"15\"","\"15\"","none"],"cursor":"at a line's start","screen":"bookshelf/Cicero/Republic (De re publica)/Book 6 · sel none · toolbar off · opened none · rows none · html · corner [whatever stood]"}
 == passages
 passages: arrived at bookshelf/Plato/Euthyphro: {"cursor":"at a line's start"}
-the gutter: {"value":["\"2a\"","\"2b\"","\"6c\"","\"6d\"","none"],"cursor":"at a line's start","screen":"bookshelf/Plato/Euthyphro · sel none · toolbar off · opened none · rows none · html · corner [whatever stood]"}
 ⌃⌘G on the Euthyphro: {"boxes":["Go to passage"],"cursor":"on input","screen":"bookshelf/Plato/Euthyphro · sel none · toolbar off · opened none · rows goto-toolbar · html · corner [whatever stood]"}
 Go to passage 6d, Enter: {"landed":"6d","cursor":"on input","screen":"bookshelf/Plato/Euthyphro · sel none · toolbar off · opened none · rows goto-toolbar · html · corner [whatever stood]"}
 Go to passage 6, Enter: {"landed":"6c","cursor":"on input","screen":"bookshelf/Plato/Euthyphro · sel none · toolbar off · opened none · rows goto-toolbar · html · corner [whatever stood]"}
@@ -697,10 +702,9 @@ Go to passage 6e, Enter: {"said":"no passage 6e — page 6 runs 6c-d","cursor":"
 Go to passage 9, Enter: {"said":"no passage 9 — the passages here are 2a-6d","cursor":"on input","screen":"bookshelf/Plato/Euthyphro · sel none · toolbar off · opened none · rows goto-toolbar · html · corner [whatever stood]"}
 Go to passage 6f, Enter: {"said":"6f is not a passage number","cursor":"on input","screen":"bookshelf/Plato/Euthyphro · sel none · toolbar off · opened none · rows goto-toolbar · html · corner [whatever stood]"}
 ⌃⌘R on Socrates’ first reply: {"label":"[Plato, *Euthyphro*, 2a](…):","cursor":"selected 74","screen":"bookshelf/Plato/Euthyphro · sel 74 chars · toolbar on · opened none · rows none · html · corner [whatever stood]"}
-⌃⌘R from 6c into 6d: {"label":"[Plato, *Euthyphro*, 6c-d](…):","cursor":"selected 754","screen":"bookshelf/Plato/Euthyphro · sel 754 chars · toolbar on · opened none · rows none · html · corner [whatever stood]"}
+⌃⌘R from 6c into 6d: {"said":"Reference copied to clipboard","label":"[Plato, *Euthyphro*, 6c-d](…):","cursor":"selected 754","screen":"bookshelf/Plato/Euthyphro · sel 754 chars · toolbar on · opened none · rows none · html · corner [whatever stood]"}
 == sections
 sections: arrived at bookshelf/Cicero/Republic (De re publica)/Book 6: {"cursor":"at a line's start"}
-the gutter: {"value":["\"9\"","\"9\"","\"14\"","\"14\"","\"15\"","\"15\"","none"],"cursor":"at a line's start","screen":"bookshelf/Cicero/Republic (De re publica)/Book 6 · sel none · toolbar off · opened none · rows none · html · corner [whatever stood]"}
 ⌃⌘G on Book 6: {"boxes":["Go to section"],"cursor":"on input","screen":"bookshelf/Cicero/Republic (De re publica)/Book 6 · sel none · toolbar off · opened none · rows goto-toolbar · html · corner [whatever stood]"}
 Go to section 15, Enter: {"landed":"§15","cursor":"on input","screen":"bookshelf/Cicero/Republic (De re publica)/Book 6 · sel none · toolbar off · opened none · rows goto-toolbar · html · corner [whatever stood]"}
 Go to section §9, Enter: {"landed":"§9","cursor":"on input","screen":"bookshelf/Cicero/Republic (De re publica)/Book 6 · sel none · toolbar off · opened none · rows goto-toolbar · html · corner [whatever stood]"}
@@ -708,7 +712,7 @@ Go to section 14, Enter: {"landed":"§14","cursor":"on input","screen":"bookshel
 Go to section 30, Enter: {"said":"no section 30 — the sections here are 9, 14–15","cursor":"on input","screen":"bookshelf/Cicero/Republic (De re publica)/Book 6 · sel none · toolbar off · opened none · rows goto-toolbar · html · corner [whatever stood]"}
 Go to section xiv, Enter: {"said":"xiv is not a section number","cursor":"on input","screen":"bookshelf/Cicero/Republic (De re publica)/Book 6 · sel none · toolbar off · opened none · rows goto-toolbar · html · corner [whatever stood]"}
 ⌃⌘R on the Dream's first row: {"label":"[Cicero, *Republic (De re publica)*, 6.9](…):","cursor":"selected 43","screen":"bookshelf/Cicero/Republic (De re publica)/Book 6 · sel 43 chars · toolbar on · opened none · rows none · html · corner [whatever stood]"}
-⌃⌘R from 14 into 15: {"label":"[Cicero, *Republic (De re publica)*, 6.14-15](…):","cursor":"selected 545","screen":"bookshelf/Cicero/Republic (De re publica)/Book 6 · sel 545 chars · toolbar on · opened none · rows none · html · corner [whatever stood]"}
+⌃⌘R from 14 into 15: {"said":"Reference copied to clipboard","label":"[Cicero, *Republic (De re publica)*, 6.14-15](…):","cursor":"selected 545","screen":"bookshelf/Cicero/Republic (De re publica)/Book 6 · sel 545 chars · toolbar on · opened none · rows none · html · corner [whatever stood]"}
 == a link to a line
 a link to a line, clicked: {"landed":"three","selected":"","address":"line=3","said":"","cursor":"at a line's start","screen":"bookshelf/Statius/Book 1 · sel none · toolbar off · opened none · rows none · html · corner [whatever stood]"}
 a link to a line, the next click: {"landed":null,"selected":"","address":"line=3","said":"","cursor":"at a line's start","screen":"bookshelf/Statius/Book 1 · sel none · toolbar off · opened none · rows none · html · corner [whatever stood]"}

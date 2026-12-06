@@ -622,9 +622,10 @@ const lancelotLabel = (needle: string, end?: string) => {
   const p = referencePayload(state(LANCELOT, a, b), { date: "bookshelf", tag: "Chrétien de Troyes/Lancelot" }, journalOf({}));
   return "label" in p && p.label;
 };
-test("prose under a heading of verses refers by them, a run through two by one range from the first to the last; prose above the first, or under a heading of another kind, by none", () => {
+test("prose under a heading of verses refers by them, a run through two by one range from the first to the last; prose above the first, or under a heading of another kind, or a run into it, by none", () => {
   expect(lancelotLabel("comb passage", "Still here")).toBe("Chrétien de Troyes, *Lancelot*, vv. 1369–1552");
   expect(lancelotLabel("Still here", "next part")).toBe("Chrétien de Troyes, *Lancelot*, vv. 1369–1570");
   expect(lancelotLabel("Before any")).toBe("Chrétien de Troyes, *Lancelot*");
   expect(lancelotLabel("Under a chapter")).toBe("Chrétien de Troyes, *Lancelot*");
+  expect(lancelotLabel("next part", "Under a chapter")).toBe("Chrétien de Troyes, *Lancelot*");
 });

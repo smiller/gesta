@@ -424,15 +424,36 @@ section("prose and verse paired", async () => {
   await log("⌃⌘R on the prose", { label: proseLabel });
 });
 
-section("passages", async () => {
-  /* the Euthyphro's opening and its 6c-d, as the backup has them, and a note naming a passage: ⌃⌘G's one box, a passage drawn bare, none in a note, and a reference by passage */
-  await writeAll({
+const EUTHYPHRO = {
     "bookshelf/Plato": "# Plato\n\n- [Euthyphro](#bookshelf/Plato/Euthyphro)",
     "bookshelf/Plato/Euthyphro": "# Euthyphro\n\n::: prose\n⟨2a⟩ ΕΥΘ. τί νεώτερον, ὦ Σώκρατες, γέγονεν, ὅτι σὺ τὰς ἐν Λυκείῳ καταλιπὼν διατριβὰς ἐνθάδε νῦν διατρίβεις περὶ τὴν τοῦ βασιλέως στοάν; οὐ γάρ που καὶ σοί γε δίκη τις οὖσα τυγχάνει πρὸς τὸν βασιλέα ὥσπερ ἐμοί. | *Euthyphro.* Why have you left the Lyceum, Socrates? and what are you doing in the Porch of the King Archon? Surely you cannot be concerned in a suit before the King, like myself?\nΣΩ. οὔτοι δὴ Ἀθηναῖοί γε, ὦ Εὐθύφρων, δίκην αὐτὴν καλοῦσιν ἀλλὰ γραφήν. | *Socrates.* Not in a suit, Euthyphro; impeachment is the word which the Athenians use.\n⟨2b⟩ ΕΥΘ. τί φῄς; γραφὴν σέ τις, ὡς ἔοικε, γέγραπται· οὐ γὰρ ἐκεῖνό γε καταγνώσομαι, ὡς σὺ ἕτερον. | *Euth.* What! I suppose that some one has been prosecuting you, for I cannot believe that you are the prosecutor of another.\nΣΩ. καὶ πόλεμον ἆρα ἡγῇ σὺ εἶναι τῷ ὄντι ἐν τοῖς θεοῖς πρὸς ἀλλήλους, καὶ ἔχθρας γε δεινὰς καὶ μάχας καὶ ἄλλα τοιαῦτα πολλά, οἷα λέγεταί τε ὑπὸ τῶν ποιητῶν, καὶ ὑπὸ τῶν ⟨6c⟩ ἀγαθῶν γραφέων τά τε ἄλλα ἱερὰ ἡμῖν καταπεποίκιλται, καὶ δὴ καὶ τοῖς μεγάλοις Παναθηναίοις ὁ πέπλος μεστὸς τῶν τοιούτων ποικιλμάτων ἀνάγεται εἰς τὴν ἀκρόπολιν; ταῦτα ἀληθῆ φῶμεν εἶναι, ὦ Εὐθύφρων; | *Soc.* And do you really believe that the gods fought with one another, and had dire quarrels, battles, and the like, as the poets say, and as you may see represented in the works of great artists? The temples are full of them; and notably the robe of Athene, which is carried up to the Acropolis at the great Panathenaea, is embroidered with them. Are all these tales of the gods true, Euthyphro?\nΕΥΘ. μὴ μόνον γε, ὦ Σώκρατες, ἀλλʼ ὅπερ ἄρτι εἶπον, καὶ ἄλλα σοι ἐγὼ πολλά, ἐάνπερ βούλῃ, περὶ τῶν θείων διηγήσομαι, ἃ σὺ ἀκούων εὖ οἶδʼ ὅτι ἐκπλαγήσῃ. | *Euth.* Yes, Socrates; and, as I was saying, I can tell you, if you would like to hear them, many other things about the gods which would quite amaze you.\nΣΩ. οὐκ ἂν θαυμάζοιμι. ἀλλὰ ταῦτα μέν μοι εἰς αὖθις ἐπὶ σχολῆς διηγήσῃ· νυνὶ δὲ ὅπερ ἄρτι σε ἠρόμην πειρῶ ⟨6d⟩ σαφέστερον εἰπεῖν. οὐ γάρ με, ὦ ἑταῖρε, τὸ πρότερον ἱκανῶς ἐδίδαξας ἐρωτήσαντα τὸ ὅσιον ὅτι ποτʼ εἴη, ἀλλά μοι εἶπες ὅτι τοῦτο τυγχάνει ὅσιον ὂν ὃ σὺ νῦν ποιεῖς, φόνου ἐπεξιὼν τῷ πατρί. | *Soc.* I dare say; and you shall tell me them at some other time when I have leisure. But just at present I would rather hear from you a more precise answer, which you have not as yet given, my friend, to the question, What is ‘piety’? When asked, you only replied, Doing as you do, charging your father with murder.\n:::\n\n::: note\nA note naming ⟨7a⟩, where no page begins.\n:::",
-  });
+};
+const BOOK_6 = {
+    "bookshelf/Cicero": "# Cicero\n\n- [Republic (De re publica)](#bookshelf/Cicero/Republic%20%28De%20re%20publica%29)",
+    "bookshelf/Cicero/Republic (De re publica)": "# Republic (*De re publica*)\n\n- [Book 6](#bookshelf/Cicero/Republic%20%28De%20re%20publica%29/Book%206)",
+    "bookshelf/Cicero/Republic (De re publica)/Book 6": "# Book 6\n\n::: prose\n⟨§9⟩ IX. *S.* Cum in Africam venissem M’. Manilio consuli ad quartam legionem tribunus, ut scitis, militum, nihil mihi fuit potius, quam ut Masinissam convenirem regem, familiae nostrae iustis de causis amicissimum. ad quem ut veni, conplexus me senex conlacrimavit aliquantoque post suspexit ad caelum et: Grates, inquit, tibi ago, summe Sol, vobisque, reliqui caelites, quod, ante quam ex hac vita migro, conspicio in meo regno et his tectis P. Cornelium Scipionem, cuius ego nomine ipso recreor; itaque numquam ex animo meo discedit illius optimi atque invictissimi viri memoria. deinde ego illum de suo regno, ille me de nostra re publica percontatus est, multisque verbis ultro citroque habitis ille nobis consumptus est dies. | ⟨§9⟩ IX. *Scipio.* I was military tribune in the Fourth Legion in Africa under the consul Manius Manilius, as you know. When I arrived in that country my greatest desire was to meet King Masinissa, who for excellent reasons was a very close friend of my family. When I came into his presence the aged man embraced me and wept copiously; after a short interval, turning his eyes up to heaven, he uttered these words: “I thank thee, O supreme Sun, and ye other heavenly beings, that, before I depart this life, I see within my kingdom and under my roof Publius Cornelius Scipio, by the mere sound of whose name I am refreshed; so little has the memory of that noble and invincible hero faded from my memory!” Then I questioned him about his kingdom, while he inquired of me about our commonwealth, and we spent the whole day in an extended discussion of both.\n⟨§14⟩ XIV. Hic ego, etsi eram perterritus non tam mortis metu quam insidiarum a meis, quaesivi tamen, viveretne ipse et Paulus pater et alii, quos nos extinctos arbitraremur. | ⟨§14⟩ XIV. Though I was then thoroughly terrified, more by the thought of treachery among my own kinsmen than by the fear of death, nevertheless I asked him whether he and my father Paulus and the others whom we think of as dead, were really still alive.\nImmo vero, inquit, hi vivunt, qui e corporum vinculis tamquam e carcere evolaverunt, vestra vero, quae dicitur, vita mors est. quin tu aspicis ad te venientem Paulum patrem? | “Surely all those are alive,” he said, “who have escaped from the bondage of the body as from a prison; but that life of yours, which men so call, is really death. Do you not see your father Paulus approaching you?”\nQuem ut vidi, equidem vim lacrimarum profudi, ille autem me complexus atque osculans flere prohibebat. | When I saw him I poured forth a flood of tears, but he embraced and kissed me, and forbade me to weep.\n⟨§15⟩ XV. atque ego ut primum fletu represso loqui posse coepi, Quaeso, inquam, pater sanctissime atque optime, quoniam haec est vita, ut Africanum audio dicere, quid moror in terris? quin huc ad vos venire propero? | ⟨§15⟩ XV. As soon as I had restrained my grief and was able to speak, I cried out: “O best and most blameless of fathers, since that is life, as I learn from Africanus, why should I remain longer on earth? Why not hasten thither to you?”\n:::\n\n::: note\nA note naming ⟨§30⟩, where no section begins.\n:::",
+};
+/* the gutter as drawn: no attribute says whether a note's numbers show */
+const drawnGutter = () => page.evaluate(() => [...document.querySelectorAll("#editor .page-label")].map((l) => getComputedStyle(l, "::after").content));
+async function openedFresh(entries: Record<string, string>, key: string): Promise<void> {
+  await writeAll(entries);
+  await go(key);
+  await settled(page);
+}
+section("passages gutter", async () => {
+  await openedFresh(EUTHYPHRO, "bookshelf/Plato/Euthyphro");
+  await log("the gutter", await drawnGutter());
+});
+section("sections gutter", async () => {
+  await openedFresh(BOOK_6, "bookshelf/Cicero/Republic (De re publica)/Book 6");
+  await log("the gutter", await drawnGutter());
+});
+
+section("passages", async () => {
+  /* the Euthyphro's opening and its 6c-d, as the backup has them, and a note naming a passage: ⌃⌘G's one box and a reference by passage */
+  await writeAll(EUTHYPHRO);
   await go("bookshelf/Plato/Euthyphro");
   await settled(page);
-  await log("the gutter", await page.evaluate(() => [...document.querySelectorAll("#editor .page-label")].map((l) => getComputedStyle(l, "::after").content)));
   const shown = () => page.evaluate(() => [...document.querySelectorAll(".goto-toolbar .ask:not([hidden]) label, .goto-toolbar .askor:not([hidden])")].map((l) => (l.textContent ?? "").trim()));
   const landedOn = () => page.evaluate(() => document.querySelector("#editor .landed")?.getAttribute("data-page") ?? null);
   await page.keyboard.press("Control+Meta+g");
@@ -455,22 +476,15 @@ section("passages", async () => {
   const first = (await R.clipboardLines(page))[0];
   await log("⌃⌘R on Socrates’ first reply", { label: first });
   await R.selectBetween(page, "Yes, Socrates; and, as I was saying", "murder.");
-  await page.keyboard.press("Control+Meta+r");
-  let second = first;
-  for (let i = 0; i < 20 && second === first; i++) { await rest(page); second = (await R.clipboardLines(page))[0]; }
-  await log("⌃⌘R from 6c into 6d", { label: second });
+  const said = await R.cornerAfter(page, () => page.keyboard.press("Control+Meta+r"), /copied|copy/);
+  await log("⌃⌘R from 6c into 6d", { said, label: (await R.clipboardLines(page))[0] });
 });
 
 section("sections", async () => {
-  /* the Dream's first row and section 14 into 15 of Keyes's Republic, Book 6, as the import folder has them, each section opening a row and labelled in both columns, and a note naming a section: ⌃⌘G's one box, a section drawn bare, none in a note, each named once in a refusal, and a reference by section dotted onto the book */
-  await writeAll({
-    "bookshelf/Cicero": "# Cicero\n\n- [Republic (De re publica)](#bookshelf/Cicero/Republic%20%28De%20re%20publica%29)",
-    "bookshelf/Cicero/Republic (De re publica)": "# Republic (*De re publica*)\n\n- [Book 6](#bookshelf/Cicero/Republic%20%28De%20re%20publica%29/Book%206)",
-    "bookshelf/Cicero/Republic (De re publica)/Book 6": "# Book 6\n\n::: prose\n⟨§9⟩ IX. *S.* Cum in Africam venissem M’. Manilio consuli ad quartam legionem tribunus, ut scitis, militum, nihil mihi fuit potius, quam ut Masinissam convenirem regem, familiae nostrae iustis de causis amicissimum. ad quem ut veni, conplexus me senex conlacrimavit aliquantoque post suspexit ad caelum et: Grates, inquit, tibi ago, summe Sol, vobisque, reliqui caelites, quod, ante quam ex hac vita migro, conspicio in meo regno et his tectis P. Cornelium Scipionem, cuius ego nomine ipso recreor; itaque numquam ex animo meo discedit illius optimi atque invictissimi viri memoria. deinde ego illum de suo regno, ille me de nostra re publica percontatus est, multisque verbis ultro citroque habitis ille nobis consumptus est dies. | ⟨§9⟩ IX. *Scipio.* I was military tribune in the Fourth Legion in Africa under the consul Manius Manilius, as you know. When I arrived in that country my greatest desire was to meet King Masinissa, who for excellent reasons was a very close friend of my family. When I came into his presence the aged man embraced me and wept copiously; after a short interval, turning his eyes up to heaven, he uttered these words: “I thank thee, O supreme Sun, and ye other heavenly beings, that, before I depart this life, I see within my kingdom and under my roof Publius Cornelius Scipio, by the mere sound of whose name I am refreshed; so little has the memory of that noble and invincible hero faded from my memory!” Then I questioned him about his kingdom, while he inquired of me about our commonwealth, and we spent the whole day in an extended discussion of both.\n⟨§14⟩ XIV. Hic ego, etsi eram perterritus non tam mortis metu quam insidiarum a meis, quaesivi tamen, viveretne ipse et Paulus pater et alii, quos nos extinctos arbitraremur. | ⟨§14⟩ XIV. Though I was then thoroughly terrified, more by the thought of treachery among my own kinsmen than by the fear of death, nevertheless I asked him whether he and my father Paulus and the others whom we think of as dead, were really still alive.\nImmo vero, inquit, hi vivunt, qui e corporum vinculis tamquam e carcere evolaverunt, vestra vero, quae dicitur, vita mors est. quin tu aspicis ad te venientem Paulum patrem? | “Surely all those are alive,” he said, “who have escaped from the bondage of the body as from a prison; but that life of yours, which men so call, is really death. Do you not see your father Paulus approaching you?”\nQuem ut vidi, equidem vim lacrimarum profudi, ille autem me complexus atque osculans flere prohibebat. | When I saw him I poured forth a flood of tears, but he embraced and kissed me, and forbade me to weep.\n⟨§15⟩ XV. atque ego ut primum fletu represso loqui posse coepi, Quaeso, inquam, pater sanctissime atque optime, quoniam haec est vita, ut Africanum audio dicere, quid moror in terris? quin huc ad vos venire propero? | ⟨§15⟩ XV. As soon as I had restrained my grief and was able to speak, I cried out: “O best and most blameless of fathers, since that is life, as I learn from Africanus, why should I remain longer on earth? Why not hasten thither to you?”\n:::\n\n::: note\nA note naming ⟨§30⟩, where no section begins.\n:::",
-  });
+  /* the Dream's first row and section 14 into 15 of Keyes's Republic, Book 6, as the import folder has them, each section opening a row and labelled in both columns, and a note naming a section: ⌃⌘G's one box, each named once in a refusal, and a reference by section dotted onto the book */
+  await writeAll(BOOK_6);
   await go("bookshelf/Cicero/Republic (De re publica)/Book 6");
   await settled(page);
-  await log("the gutter", await page.evaluate(() => [...document.querySelectorAll("#editor .page-label")].map((l) => getComputedStyle(l, "::after").content)));
   const shown = () => page.evaluate(() => [...document.querySelectorAll(".goto-toolbar .ask:not([hidden]) label, .goto-toolbar .askor:not([hidden])")].map((l) => (l.textContent ?? "").trim()));
   const landedOn = () => page.evaluate(() => document.querySelector("#editor .landed")?.getAttribute("data-page") ?? null);
   await page.keyboard.press("Control+Meta+g");
@@ -492,8 +506,6 @@ section("sections", async () => {
   const first = (await R.clipboardLines(page))[0];
   await log("⌃⌘R on the Dream's first row", { label: first });
   await R.selectBetween(page, "When I saw him", "hasten thither to you?");
-  await page.keyboard.press("Control+Meta+r");
-  let second = first;
-  for (let i = 0; i < 20 && second === first; i++) { await rest(page); second = (await R.clipboardLines(page))[0]; }
-  await log("⌃⌘R from 14 into 15", { label: second });
+  const said = await R.cornerAfter(page, () => page.keyboard.press("Control+Meta+r"), /copied|copy/);
+  await log("⌃⌘R from 14 into 15", { said, label: (await R.clipboardLines(page))[0] });
 });

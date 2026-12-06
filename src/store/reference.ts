@@ -194,18 +194,25 @@ function placePage(parts: Piece[], page: PageRange, books: boolean): Piece[] {
   out.push({ plain: pageLabel(page.from, page.to) });
   return out;
 }
-/* A STEPHANUS NUMBER STANDS IN FOR EVERY OTHER LOCATOR: the rows' count and
-   every level below the work, a numbered book's too (pin: reference.test ›
-   referenceLabel: a passage stands in for every level below the work) (pin:
-   reference.test › referenceLabel: a Stephanus number wins over the rows'
-   count) */
 /* a section stands in for the rows' count (pin: reference.test ›
    referenceLabel: a section stands in for the rows' count) */
 function placeOf(at: Locator): Place | null {
   return at.page && isSectionNumber(at.page.from) ? { kind: "numbers", text: sectionRun(at.page.from, at.page.to) } : at.place;
 }
-function located(parts: Piece[], at: Locator, c: LabelCtx, numbered: string | undefined): Piece[] {
+const labelKind = (label: string): string => (isStephanus(label) ? "stephanus" : isSectionNumber(label) ? "section" : "page");
+/* (pin: reference.test › referenceLabel: a range ending on a label of another kind) */
+function oneKind(page: PageRange | null | undefined): PageRange | null {
+  if (!page) return null;
+  return labelKind(page.to) === labelKind(page.from) ? page : { from: page.from, to: page.from };
+}
+/* A STEPHANUS NUMBER STANDS IN FOR EVERY OTHER LOCATOR: the rows' count and
+   every level below the work, a numbered book's too (pin: reference.test ›
+   referenceLabel: a passage stands in for every level below the work) (pin:
+   reference.test › referenceLabel: a Stephanus number wins over the rows'
+   count) */
+function located(parts: Piece[], given: Locator, c: LabelCtx, numbered: string | undefined): Piece[] {
   if (!c.locates) return parts;
+  const at = { ...given, page: oneKind(given.page) };
   if (at.page && isStephanus(at.page.from)) return placePage(parts, at.page, c.books);
   const place = placeOf(at);
   if (place) { placeRange(parts, place); return parts; }
@@ -257,7 +264,9 @@ export function referenceLabel(date: string, tag: string | null, at: Locator, jo
   const parts = framed(pieces, c);
   const numbered = numberedDeepest(parts);
   const label = joinParts(withFirst(located(parts, { ...at, place }, c, numbered), c), c.said.byChapterAndVerse);
-  return translator ? label + translatorNote(c, translator, facing, numbered) : label;
+  /* (pin: reference.test › referenceLabel: under a work headed with its translation, a section names no facing rows) */
+  const facingNamed = at.page && isSectionNumber(at.page.from) ? "" : facing;
+  return translator ? label + translatorNote(c, translator, facingNamed, numbered) : label;
 }
 export function mdLabel(text: string, fallback: string): string {
   /* a bracket closing one opened here stays, the link reads past it, 16.[379]; any

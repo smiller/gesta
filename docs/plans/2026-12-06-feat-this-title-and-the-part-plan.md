@@ -33,3 +33,18 @@ Idyls and Other Poems* from *Ulysses*.
   block does not curl what is typed in it.
 - 16:48 Verify green; the whole Helium verdict ok (corner, order, bridge, reader).
 - 17:04 Hand-checked in Helium; accepted.
+- 17:15 The batch review (A42), `/code-review high 78470ee..HEAD`, over
+  S36, U39.1, U40 and U71: ten findings, 115,703 tokens (2 input, 563
+  cache creation, 110,711 cache read, 4,427 output).
+- 17:23 Fixed test-first, each failing first as the review said: a run of
+  verses into a heading of another kind names none; a range ending on a
+  label of another kind ends at its start; a section under a translated
+  work names no facing rows; a section asked with a leading zero is found;
+  the sections a refusal names are in order; the Stephanus comment back
+  on `located`. The gutter's drawn text read in sections of its own
+  (`passages gutter`, `sections gutter`), and each second ⌃⌘R waits on
+  its corner. Not changed: Go to section as the only box (decided, S36,
+  asked); "no page §9 here" in a book without sections (true as said).
+  Findings 2 and 3 reach no entry in the backup: 609 entries hold
+  sections, none a plain page label too, none under a translated work.
+- 17:31 Hand-checked in Helium; accepted.

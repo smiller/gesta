@@ -233,7 +233,7 @@ main { max-width: 760px; margin: 0 auto; padding: 0 24px 24px; }
 .page.paged .page-label[data-section]::after {
   content: attr(data-section);
 }
-/* the Stephanus and section rules above outweigh a plain note rule, so a note's numbers are named again here (pin: passages › the gutter) (pin: sections › the gutter) */
+/* the Stephanus and section rules above outweigh a plain note rule, so a note's numbers are named again here (pin: passages gutter › the gutter) (pin: sections gutter › the gutter) */
 .page :is(div.note, div.margin-note) .page-label::before, .page :is(div.note, div.margin-note) .page-label::after,
 .page.paged :is(div.note, div.margin-note) .page-label:is([data-stephanus], [data-section])::after { content: none; }
 
