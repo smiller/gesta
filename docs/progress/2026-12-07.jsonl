@@ -19,3 +19,4 @@
 {"at":"2026-12-07T09:46","ev":"done","id":"U72"}
 {"at":"2026-12-07T12:23","ev":"add","id":"U73","list":"U","title":"A title search from an author page","detail":"Asked (2026-12-06): 'You can't get Remembrance of the Daleks from the Doctor Who author page either. We might want a search-for-title.' (2026-12-07): find Silver Nemesis from Doctor Who, Ulysses from Tennyson, The Convent Threshold from Christina Rossetti. Why: a work inside a book can't be reached from its author's page; hand-made shortcuts (U70) don't scale. Done when: a design is mocked on the real page and picked, then built test-first, verified, and read in Helium."}
 {"at":"2026-12-07T14:18","ev":"start","id":"U73"}
+{"at":"2026-12-07T15:57","ev":"done","id":"U73"}
