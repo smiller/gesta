@@ -23,3 +23,4 @@
 {"at":"2026-12-07T17:13","ev":"drop","id":"U70","note":"closed (asked): U73's Title box and ⌃⌘O find a title from its author's page; the shortcut pages are not imported"}
 {"at":"2026-12-07T17:14","ev":"add","id":"A43","list":"A","title":"The batch review: /code-review at HIGH over 2d34eb6..HEAD","detail":"Asked: /code-review high 2d34eb6..HEAD, typed at 17:14. Why: CLAUDE.md's batch review, owed when a batch touches a DOM seam or closes a phase. Done when: its findings land in one fix commit and its cost is recorded in the plan."}
 {"at":"2026-12-07T17:14","ev":"start","id":"A43"}
+{"at":"2026-12-07T17:37","ev":"done","id":"A43","commits":["db78796"]}
