@@ -53,3 +53,5 @@
 {"at":"2026-12-06T18:48","ev":"add","id":"W7","list":"W","title":"The passage's place decided on one side of the reference seam (architecture candidate 2)","detail":"Asked: kept on W after the A42.2 architecture run ('sounds good'). Why: src/store/reference.ts still picks among what src/editor/reference.ts hands it by four rules (a Stephanus run stands in for the levels below the work, a section for the rows' count, no facing rows under a section, a numbered book drops the page), now reading the run's kind; three of A42's ten findings sat in this precedence. Open: the cut between document-side facts (the editor) and key-side facts (translator, numbered division, refersWithLocator). Done when: one resolved place crosses the seam, each rule tested at the depth its facts live, no behaviour change."}
 {"at":"2026-12-06T18:48","ev":"done","id":"A42.2","commits":["62be882"]}
 {"at":"2026-12-06T19:15","ev":"start","id":"U69"}
+{"at":"2026-12-06T20:22","ev":"done","id":"U69"}
+{"at":"2026-12-06T20:41","ev":"start","id":"U67"}
