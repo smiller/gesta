@@ -7,6 +7,10 @@ export interface SaidLog { n: number; recent: { n: number; kind: Kind; text: str
 /* the search row: open, the query its rows answer (null until a scan,
    the load or the index answers it), how many rows, the explanatory line */
 export interface SearchShown { open: boolean; answered: string | null; rows: number; empty: string }
+/* the Go to row's Title box: what it searches under, what is typed, how
+   many titles match and the first of them, which is active, the line
+   when none does */
+export interface TitleBoxShown { under: string; query: string; rows: number; titles: string[]; active: number; none: string }
 /* the page's state published on the root, each value under its own
    attribute, for the headless tools to read without waiting on what is
    drawn */
@@ -16,6 +20,7 @@ export interface Published {
   alerts: LiveAlerts;
   saidLog: SaidLog;
   search: SearchShown | null;
+  titleBox: TitleBoxShown | null;
   menuSel: string | null;
   menuArea: number;
   /* how many entries the store holds, or why it could not be read */
@@ -31,7 +36,7 @@ export type PublishedName = keyof Published;
 export function decoded<K extends PublishedName>(name: K, raw: string | undefined): Published[K] {
   const json = (s: string): unknown => JSON.parse(s), text = (s: string): string => s;
   const [none, read] = ({
-    entry: [null, text], savesPending: [0, Number], alerts: [{}, json], saidLog: [{ n: 0, recent: [] }, json], search: [null, json],
+    entry: [null, text], savesPending: [0, Number], alerts: [{}, json], saidLog: [{ n: 0, recent: [] }, json], search: [null, json], titleBox: [null, json],
     menuSel: [null, text], menuArea: [0, Number], store: [null, text], probe: ["", text],
   } as Record<PublishedName, [unknown, (s: string) => unknown]>)[name];
   return (raw === undefined ? none : read(raw)) as Published[K];

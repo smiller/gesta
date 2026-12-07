@@ -1,4 +1,4 @@
-import { section, laid, settled, page, A, R, S, log, go, write, winY, saidText, wheelTo, setAnswer, STANZA_SEEDS, searchFor, searchAnswered, rest, openGotoRow, seed, landed } from "./kit.ts";
+import { section, laid, settled, page, A, R, S, log, go, write, winY, saidText, wheelTo, setAnswer, STANZA_SEEDS, searchFor, searchAnswered, rest, openGotoRow, seed, landed, writeAll } from "./kit.ts";
 import { waitShown, waitState } from "../adapters/waits.ts";
 
 section("markdown mode", async () => {
@@ -107,6 +107,85 @@ section("go to", async () => {
   await log("Journal picked from the book", (await R.goto(page)).selects);
   await page.keyboard.press("Escape");
   await log("Escape", await R.goto(page));
+});
+/* an author of 24 titles: three Doctors and the stories under them */
+const DOCTORS: Record<string, string[]> = {
+  "Seventh Doctor": ["25-1 Remembrance of the Daleks", "25-3 Silver Nemesis", "26-4 Survival"],
+  "Ninth Doctor": ["27-6 Dalek"],
+  "Eleventh Doctor": ["33-11 Nightmare in Silver", ...Array.from({ length: 16 }, (_, i) => "34-" + (i + 1) + " Story " + (i + 1))],
+};
+const titled = (name: string): string => "# " + name.replace(/^[\d-]+ /, "") + "\n\ntext\n";
+const linkTo = (path: string, names: string[]): string => names.map((n) => "- [" + n + "](#bookshelf/" + encodeURI(path + "/" + n) + ")").join("\n");
+const AUTHOR_SEEDS: Record<string, string> = {
+  "bookshelf/Doctor Who": "# Doctor Who\n\n" + linkTo("Doctor Who", Object.keys(DOCTORS)) + "\n",
+  ...Object.fromEntries(Object.entries(DOCTORS).map(([d, ss]) => ["bookshelf/Doctor Who/" + d, "# " + d + "\n\n" + linkTo("Doctor Who/" + d, ss) + "\n"])),
+  ...Object.fromEntries(Object.entries(DOCTORS).flatMap(([d, ss]) => ss.map((s) => ["bookshelf/Doctor Who/" + d + "/" + s, titled(s)]))),
+};
+const titleBox = () => page.evaluate(() => ({ box: window.__published("titleBox"), focus: document.activeElement?.getAttribute("aria-label") ?? null, open: !!document.querySelector(".page-goto")?.open }));
+section("title box", async () => {
+  /* the Go to row's Title box: ⌃⌘O and ⌃⌘J's third press into it on an
+     author of more than twenty titles, the matches, the keys, a narrowed
+     book page, a changed Destination, a click outside, and none on a
+     commonplace */
+  await writeAll(AUTHOR_SEEDS);
+  await go("bookshelf/Doctor%20Who");
+  await page.keyboard.press("Control+Meta+o");
+  await rest(page);
+  await log("⌃⌘O on the author", await titleBox());
+  await page.keyboard.press("Escape");
+  await rest(page);
+  await openGotoRow(page);
+  await rest(page);
+  await log("⌃⌘J three times on the author", await titleBox());
+  await page.keyboard.type("sil");
+  await rest(page);
+  await log("sil typed", await titleBox());
+  await page.keyboard.press("ArrowDown");
+  await rest(page);
+  await log("↓", await titleBox());
+  await page.keyboard.press("ArrowDown");
+  await rest(page);
+  await log("↓ again, round to the first", await titleBox());
+  await page.keyboard.press("Enter");
+  await A.waitEntry(page, "bookshelf/Doctor Who/Seventh Doctor/25-3 Silver Nemesis", 5000);
+  await log("Enter", { entry: await A.entry(page), ...(await titleBox()) });
+  await go("bookshelf/Doctor%20Who/Seventh%20Doctor");
+  await openGotoRow(page);
+  await rest(page);
+  await page.keyboard.type("dal");
+  await rest(page);
+  await log("dal on the Seventh Doctor's page", await titleBox());
+  await page.click(S.editor);
+  await rest(page);
+  await log("a click outside the row", await titleBox());
+  await page.keyboard.press("Control+Meta+o");
+  await rest(page);
+  await log("⌃⌘O with the row open", await titleBox());
+  await page.keyboard.press("Escape");
+  await go("bookshelf/Doctor%20Who");
+  await openGotoRow(page);
+  await rest(page);
+  await page.keyboard.type("dalek");
+  await rest(page);
+  await page.click(".title-results li:nth-child(2)");
+  await A.waitEntry(page, "bookshelf/Doctor Who/Seventh Doctor/25-1 Remembrance of the Daleks", 5000);
+  await log("the second match clicked", { entry: await A.entry(page), ...(await titleBox()) });
+  await go("bookshelf/Doctor%20Who");
+  await openGotoRow(page);
+  await rest(page);
+  await page.selectOption(S.gotoDestination, "Boethius");
+  await rest(page);
+  await log("the Destination changed to an author of few titles", await titleBox());
+  await page.keyboard.press("Escape");
+  await go("commonplace/Horace");
+  await openGotoRow(page);
+  await rest(page);
+  await log("a commonplace", await titleBox());
+  await page.keyboard.press("Escape");
+  await rest(page);
+  await page.keyboard.press("Control+Meta+o");
+  await rest(page);
+  await log("⌃⌘O on a commonplace", await titleBox());
 });
 section("sub-entries", async () => {
   /* the sub-entries: the dialogs answered by the harness; the day holding

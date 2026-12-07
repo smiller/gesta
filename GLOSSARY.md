@@ -123,8 +123,14 @@ Search and Line numbering, one at a time.
 _Avoid_: bar; a table's header row is not one.
 
 **Go to row**:
-The masthead row ⌃⌘J opens on its third press: dropdowns that go to another
-entry, a day of the journal or any commonplace.
+The masthead row ⌃⌘J opens on its third press, and ⌃⌘O: dropdowns that go to
+another entry, a day of the journal or any commonplace.
+
+**Title box**:
+The box at the end of the Go to row on an author of more than twenty titles:
+the start of any word of a title lists every title under the page the
+dropdowns stand on, to go to.
+_Avoid_: search, which is the Search row's, through the text.
 
 **Menu**:
 One of the two lists the masthead's icons open, to go somewhere from: the

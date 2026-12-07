@@ -2,6 +2,7 @@ import type { MastheadModel, MenuRow } from "./mastheadModel.ts";
 import type { Opened } from "./menuModel.ts";
 import type { ScopeOption } from "./searchModel.ts";
 import type { Level } from "./gotoRowModel.ts";
+import type { TitleBox } from "./titleBoxModel.ts";
 import type { AskKind } from "../editor/goto.ts";
 import type { BookmarkRow } from "./bookmarksModel.ts";
 import type { Shortcut } from "../store/shortcuts.ts";
@@ -43,7 +44,7 @@ export interface Screen {
   search: SearchState;
   /* the Go to row: open, and its run of selects; the body is EMPTY when
      closed, so a dismissed control is a dead mechanism */
-  goto: { open: boolean; levels: Level[] };
+  goto: { open: boolean; levels: Level[]; title: TitleBox | null };
   bookmarks: { rows: BookmarkRow[]; foot: { full: true } | { full: false; name: string } | null; editing: string; draft: string; buf: string; unreadable: boolean; opening: number };
   shortcuts: { query: string; rows: Shortcut[]; active: number; empty: string; editing: boolean; draft: string; dirty: boolean };
   /* `unused` the pictures no entry names; `overHalf` that count where it is more than half of them */
@@ -68,7 +69,7 @@ export function screenState(interval: number): Screen {
   const screen = $state<Screen>({
     masthead: EMPTY_MASTHEAD, opened: null, menuRows: [], menuEmpty: "", menu: { sel: -1 },
     search: { open: false, query: "", options: [], scopeAt: 0, rows: [], empty: "", capped: false, active: -1, answered: null },
-    goto: { open: false, levels: [] },
+    goto: { open: false, levels: [], title: null },
     formatToolbar: { show: false, left: 0, top: 0, incode: false, on: {}, canTag: false, canRefAll: false, tagTitle: "" },
     copy: { show: false, top: 0, right: 0, minWidth: 0, title: "", label: "copy" },
     gotoToolbar: { open: false, kind: "none", line: "", page: "", stanza: "", lineLabel: "Line", pageLabel: "Page" },

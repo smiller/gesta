@@ -12,10 +12,14 @@ const N = schema.nodes;
 /* the first level-one heading's text, "" when none; a cheap probe keeps
    the headingless majority off the parser */
 const isTitle = (block: Node): boolean => block.type === N.heading && block.attrs.level === 1;
+/* a title on the first line is read from that line alone: parsing the whole
+   entry took 1 s over Doctor Who's 385, each of which opens on its title */
 export function firstHeading(md: string): string {
   if (!/^# /m.test(md)) return "";
+  const nl = md.indexOf("\n");
+  const lead = md.startsWith("# ") && nl > 0 ? md.slice(0, nl) : md;
   let doc: Node;
-  try { doc = parseMarkdown(md); } catch { return ""; }
+  try { doc = parseMarkdown(lead); } catch { return ""; }
   let found = "";
   doc.forEach((block) => {
     if (!found && isTitle(block)) found = block.textContent.trim();

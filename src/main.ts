@@ -103,7 +103,7 @@ interface Acts {
   today(): void; walk(dir: WalkDir): void; export(): void; import(): void; backups(): void; resume(): void; sweep(): void;
   interval(n: number): void; opener: Openers["opener"]; newRoot(ns: MenuName): void; shelves(): void;
   create(): void; rename(): void; delete(): void;
-  goto: Pick<GotoRow, "toggle" | "pick">;
+  goto: Pick<GotoRow, "toggle" | "enter" | "pick" | "title">;
   formatToolbar(act: string): void; copyBlock(): void; lines(open: boolean): void;
   shortcuts: { query(q: string): void; pick(i: number): void; walk(d: 1 | -1): void; enter(): void; edit(): void; draft(v: string): void; save(): void; escape(): void };
   bookmarks: Pick<BookmarkPanel, "key" | "act" | "draft" | "commit">;
@@ -144,7 +144,10 @@ const masthead = mount(Masthead, { target: document.body, anchor: document.query
   onCreate: () => acts.create(), onRename: () => acts.rename(), onDelete: () => acts.delete(),
   /* a new pick is kept, then read as at any launch */
   reader: READER ? { onOpen: keepPicked, onWalk: (dir: WalkDir) => acts.walk(dir) } : null,
-  goto: { onToggle: (open: boolean) => acts.goto.toggle(open), onPick: (level: number, value: string, ns?: string) => acts.goto.pick(level, value, ns) },
+  goto: {
+    onToggle: (open: boolean) => acts.goto.toggle(open), onPick: (level: number, value: string, ns?: string) => acts.goto.pick(level, value, ns),
+    onTitle: { onQuery: (q: string) => acts.goto.title.query(q), onWalk: (dir: 1 | -1) => acts.goto.title.walk(dir), onEnter: () => acts.goto.title.enter(), onPick: (i: number) => acts.goto.title.pick(i), onHover: (i: number) => acts.goto.title.hover(i) },
+  },
   gotoToolbar: { onInput: (kind: "line" | "page" | "stanza", v: string) => acts.gotoToolbar.input(kind, v), onEnter: (kind: "line" | "page" | "stanza", v: string, repeat: boolean) => acts.gotoToolbar.enter(kind, v, repeat), onClose: () => acts.gotoToolbar.close() },
   replace: { onFind: (v: string) => acts.replace.find(v), onWith: (v: string) => acts.replace.with(v), onNext: (back: boolean) => acts.replace.next(back), onOne: () => acts.replace.one(), onAll: () => acts.replace.all(), onClose: () => acts.replace.close() },
   shortcuts: { onQuery: (q: string) => acts.shortcuts.query(q), onPick: (i: number) => acts.shortcuts.pick(i), onWalk: (d: 1 | -1) => acts.shortcuts.walk(d), onEnter: () => acts.shortcuts.enter(), onEdit: () => acts.shortcuts.edit(), onDraft: (v: string) => acts.shortcuts.draft(v), onSave: () => acts.shortcuts.save(), onEscape: () => acts.shortcuts.escape() },
@@ -168,6 +171,7 @@ document.addEventListener("click", (e) => {
   /* the results are an opaque overlay over the entry: a click into the
      writing lands on them, so a click outside the row closes it */
   if (!t?.closest(".page-search")) acts.search.toggle(false);
+  if (!t?.closest(".page-goto")) acts.goto.title.drop();
 });
 listenHeldKeys(document, window);
 const roundTo = (to: ReturnType<typeof jRound>): void => {
@@ -177,6 +181,7 @@ const roundTo = (to: ReturnType<typeof jRound>): void => {
 const CHORD_ACTS: Record<ChordAct, () => void> = {
   previous: () => session.step("prev"), next: () => session.step("next"),
   round: () => roundTo(jRound(screen.opened, screen.goto.open)),
+  title: () => acts.goto.enter(),
   search: () => acts.search.press(),
   lines: () => acts.lines(!screen.linesOpen),
   gotoToolbar: () => acts.gotoToolbar.toggle(),

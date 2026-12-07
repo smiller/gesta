@@ -1,5 +1,5 @@
 export type ChordAct =
-  | "previous" | "next" | "round" | "search" | "lines" | "gotoToolbar" | "today" | "create"
+  | "previous" | "next" | "round" | "title" | "search" | "lines" | "gotoToolbar" | "today" | "create"
   | "bookmarks" | "wordCount" | "shortcuts" | "reference" | "entryLink" | "view" | "replace" | "help";
 /* `act` "editor": swallowed by the page and acted on by nothing here */
 export interface Chord { key: string; label: string; help: string; act: ChordAct | "editor"; inReader: boolean }
@@ -16,7 +16,8 @@ const chord = (key: string, act: Chord["act"], help: string, inReader = true): C
 export const CHORDS: readonly Chord[] = [
   chord(",", "previous", "go to the previous entry"),
   chord(".", "next", "go to the next entry"),
-  chord("j", "round", "go to entry — the bookshelf menu; again, the commonplace menu; a third time, the masthead’s “Go to” row"),
+  chord("j", "round", "go to entry — the bookshelf menu; again, the commonplace menu; a third time, the masthead’s “Go to” row, in its Title box on an author of many titles"),
+  chord("o", "title", "go to a title — open the masthead’s “Go to” row with the cursor in its Title box on an author of many titles, elsewhere in its first dropdown"),
   chord("k", "search", "search — open the masthead’s “Search” row; again, search everything; on everything, close it"),
   chord("l", "lines", "line numbering — open the masthead’s “Line numbering” row (on an entry with verse)"),
   chord("i", "editor", "add ⟨line⟩ so the line counts as a numbered line and not a stage direction"),

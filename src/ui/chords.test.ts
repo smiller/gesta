@@ -14,6 +14,7 @@ describe("the ⌃⌘ chords", () => {
   });
   it("a key names its chord's act in either case; the reader is refused the writing and panel chords; the editor's own keys name the editor; an unknown key names none", () => {
     expect([chordAct("j", false), chordAct("J", false), chordAct(",", false)]).toEqual(["round", "round", "previous"]);
+    expect([chordAct("o", false), chordAct("O", true)]).toEqual(["title", "title"]);
     expect(["h", "b", "s", "n", "e"].map((k) => chordAct(k, true))).toEqual([null, null, null, null, null]);
     expect([chordAct("k", true), chordAct("m", true)]).toEqual(["search", "view"]);
     expect([chordAct("i", false), chordAct("enter", true), chordAct("q", false)]).toEqual(["editor", "editor", null]);
