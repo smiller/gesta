@@ -6,7 +6,7 @@
      use, so the ungrouped rows above keep their place. -->
 <script lang="ts">
   import { rowGroups, isPicked, type Level } from "./gotoRowModel.ts";
-  import { titleRuns, noTitle, type TitleBox } from "./titleBoxModel.ts";
+  import { titleRuns, noTitle, titleBoxShown, type TitleBox } from "./titleBoxModel.ts";
   import { listKey } from "./pickKeys.ts";
   import { publish } from "../published.ts";
   let { goto, onToggle, onPick, onTitle }: {
@@ -17,12 +17,10 @@
   } = $props();
   let body: HTMLElement | undefined = $state();
   let titleInput: HTMLInputElement | undefined = $state();
-  export function focusFirst(): void { (titleInput ?? body?.querySelector("select"))?.focus(); }
+  export function focus(): void { (titleInput ?? body?.querySelector("select"))?.focus(); }
   const box = $derived(goto.title);
   const none = $derived(box ? noTitle(box) : "");
-  /* the first twenty titles only: a letter under a thousand-title author
-     would rewrite the root's attribute at every keystroke */
-  $effect(() => { publish("titleBox", box ? { under: box.label, query: box.query, rows: box.rows.length, titles: box.rows.slice(0, 20).map((r) => r.title), active: box.active, none } : null); });
+  $effect(() => { publish("titleBox", titleBoxShown(box)); });
   const hits: HTMLElement[] = $state([]);
   /* the keys' walk scrolls the active row into view; the pointer's does
      not, or a half-cut row scrolls out from under it */

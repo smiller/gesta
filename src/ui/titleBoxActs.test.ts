@@ -55,3 +55,18 @@ test("a book picked in the dropdowns narrows what is typed already; the row clos
   acts.rescope();
   expect(gt.title).toBeNull();
 });
+
+test("the titles are read again once the store has warmed: what is typed is answered from the whole store", () => {
+  const partial: Record<string, string> = { ...cache };
+  delete partial["bookshelf/Poet/Poems/12"];
+  const world = { keys: Object.keys(partial), cache: partial, journal: journalOf(partial) };
+  const gt: Screen["goto"] = { open: true, levels: gotoLevels(world, "bookshelf", "Poet"), title: null };
+  const acts = titleBoxActs({ gt, world: () => world, go: () => {} });
+  acts.rescope();
+  acts.query("ode 1");
+  expect(gt.title!.rows.map((r) => r.title)).toEqual(["Ode 1", "Ode 10", "Ode 11"]);
+  partial["bookshelf/Poet/Poems/12"] = "# Ode 12";
+  world.keys = Object.keys(partial);
+  acts.reread();
+  expect(gt.title!.rows.map((r) => r.title)).toEqual(["Ode 1", "Ode 10", "Ode 11", "Ode 12"]);
+});

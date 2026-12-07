@@ -19,9 +19,10 @@ export interface GotoRow { toggle(open: boolean): void; enter(): void; pick(leve
 export function gotoRowActs(d: GotoRowDeps): GotoRow {
   const { gt, session, layer, journal, opened, focusRow } = d;
   /* THE GO TO ROW: built fresh on every open — the lazy fill that keeps
-     the list walks off the navigation hot path — with the first select
-     focused; emptied on close. A terminal pick closes the row BEFORE the
-     hash write, since a pick of the open entry moves no hash. */
+     the list walks off the navigation hot path — with the Title box
+     focused where one stands, else the first select; emptied on close. A
+     terminal pick closes the row BEFORE the hash write, since a pick of the
+     open entry moves no hash. */
   const gotoWorld = () => ({ keys: Object.keys(layer.cache), cache: layer.cache, journal });
   let gotoPicked = false;
   const title = titleBoxActs({ gt, world: gotoWorld, go: (key) => { gotoRow(false); session.goto(entryHash(...splitKey(key)), said("alreadyHere")); } });
@@ -51,7 +52,7 @@ export function gotoRowActs(d: GotoRowDeps): GotoRow {
     if (!gt.open || gotoPicked) return;
     const held = !!document.activeElement?.closest(".page-goto"), c = session.current;
     gt.levels = gotoLevels(gotoWorld(), c.date, c.tag);
-    title.rescope();
+    title.reread();
     if (held) setTimeout(() => focusRow(), 0);
   };
   const enter = (): void => { if (gt.open) focusRow(); else gotoRow(true); };

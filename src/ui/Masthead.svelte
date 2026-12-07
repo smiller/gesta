@@ -45,8 +45,8 @@
   export function focusGotoToolbar(): void { gotoToolbarEl?.focusAsk(); }
   let replaceEl: { focusFind(): void; focusWith(): void } | undefined = $state();
   export function focusReplace(): void { replaceEl?.focusFind(); }
-  let gotoRow: { focusFirst(): void } | undefined = $state();
-  export function focusGoto(): void { gotoRow?.focusFirst(); }
+  let gotoRow: { focus(): void } | undefined = $state();
+  export function focusGoto(): void { gotoRow?.focus(); }
   let searchRow: { focusInput(): void } | undefined = $state();
   export function focusSearch(): void { searchRow?.focusInput(); }
   /* a panel's focus going nowhere is a row deleted under it, not a leaving

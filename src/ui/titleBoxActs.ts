@@ -4,13 +4,15 @@ import type { GotoWorld } from "./gotoRowModel.ts";
 import type { Screen } from "./screen.svelte.ts";
 
 export interface TitleBoxDeps { gt: Screen["goto"]; world(): GotoWorld; go(key: string): void }
-export interface TitleBoxActs { rescope(): void; query(q: string): void; walk(dir: 1 | -1): void; hover(i: number): void; pick(i: number): void; enter(): void; drop(): void }
+export interface TitleBoxActs { rescope(): void; reread(): void; query(q: string): void; walk(dir: 1 | -1): void; hover(i: number): void; pick(i: number): void; enter(): void; drop(): void }
 /* the titles are read when the first letter is typed, and again only when
-   the dropdowns move the scope */
-function titleReader(world: () => GotoWorld): { at(scope: TitleScope | null): void; titles(): TitleRow[] } {
+   the dropdowns move the scope or the store has warmed (pin:
+   titleBoxActs.test › the titles are read again once the store has warmed) */
+function titleReader(world: () => GotoWorld): { at(scope: TitleScope | null): void; forget(): void; titles(): TitleRow[] } {
   let scope: TitleScope | null = null, held: { path: string; rows: TitleRow[] } | null = null;
   return {
     at: (s) => { scope = s; if (!s) held = null; },
+    forget: () => { held = null; },
     titles: () => {
       if (!scope) return [];
       if (held?.path !== scope.path) held = { path: scope.path, rows: titlesUnder(world(), scope) };
@@ -44,6 +46,7 @@ export function titleBoxActs(d: TitleBoxDeps): TitleBoxActs {
   const goKey = (key: string | null): void => { if (key) go(key); };
   return {
     rescope: () => set(rescoped(gt, world(), reader)),
+    reread: () => { reader.forget(); set(rescoped(gt, world(), reader)); },
     query: (q) => set(requeried(gt.title, q, reader.titles)),
     walk: (dir) => set(walked(gt.title, dir)),
     hover: (i) => set(withActive(gt.title, i)),

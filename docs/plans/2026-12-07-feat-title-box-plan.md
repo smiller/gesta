@@ -53,3 +53,22 @@ author page (U70) do not scale to every author.
 - 15:56 Verify green; the three ⌃⌘O readings approved, nothing else
   moved.
 - 15:57 Accepted; committed.
+- 17:14 The batch review, `/code-review high 2d34eb6..HEAD` (A43); 6
+  findings, 113,541 tokens (its transcript's last message).
+  1. An empty `# ` first line hid a later title: fixed, the whole entry
+     read when the first line's title is empty. Its other half, a
+     reference-style link, was not real: the parser leaves `[x][1]` as
+     text in a whole-entry parse too.
+  2. The walk read every page's children from the whole store: now from
+     the keys under the scope; Cicero 120 → 26 ms, Rossetti 116 → 21,
+     Doctor Who 57 → 5 (titles warm).
+  3. A decomposed accent split a word in the marking: fixed.
+  4. The row's comment still said the first select is focused: fixed;
+     the component's `focusFirst` renamed `focus`.
+  5. Titles held across the store's warming: the warm now rereads them.
+  6. The published projection sat in the component: moved to the model
+     with a test. The key mapping and the pointer's scroll stay there,
+     a dispatch and a DOM concern.
+- 17:24 Verify green; titles the same as a whole parse for all 20,597
+  entries; the hand-check expectations unchanged.
+- 17:37 Accepted; the fixes committed.

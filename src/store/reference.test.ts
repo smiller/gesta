@@ -162,13 +162,14 @@ test("referenceLabel: a root whose page says by title alone is named in no refer
   expect(referenceLabel(NS_BOOK.key, "Old English", { place: null, page: runOf("3", "3") }, journal)).toBe("*Old English*, p. 3");
 });
 
-test("headings: the first level-one heading is the title; a ## is a section; the directive is top-level only; a title on the first line stands whatever follows it", () => {
+test("headings: the first level-one heading is the title; a ## is a section; the directive is top-level only; a title on the first line stands whatever follows it, an empty one gives way to a later title", () => {
   expect(firstHeading("# Title\n\n## Section")).toBe("Title");
   expect(firstHeading("## Section only")).toBe("");
   expect(firstHeading("text\n\n# Later title")).toBe("Later title");
   expect(firstHeading("")).toBe("");
   expect(firstHeading("# *Silver* Nemesis\n```\n# not this\n")).toBe("Silver Nemesis");
   expect(firstHeading("# Alone")).toBe("Alone");
+  expect(firstHeading("# \n\n# Real title\n")).toBe("Real title");
   const directives = (md: string): string[] => journalOf({ "bookshelf/W": md }).directives("bookshelf/W");
   expect(directives("# Dante\n\n::: reference\nby innermost title alone\n:::")).toEqual(["by innermost title alone"]);
   expect(directives("> ::: reference\n> by innermost title alone\n> :::")).toEqual([]);
