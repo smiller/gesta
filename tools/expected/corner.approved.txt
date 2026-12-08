@@ -234,7 +234,7 @@ dal on the Seventh Doctor's page: {"box":{"under":"Seventh Doctor","query":"dal"
 a click outside the row: {"box":{"under":"Seventh Doctor","query":"","rows":0,"titles":[],"active":-1,"none":""},"focus":null,"open":true,"cursor":"at the end","screen":"bookshelf/Doctor Who/Seventh Doctor · sel none · toolbar off · opened none · rows goto · html · corner [whatever stood]"}
 ⌃⌘O with the row open: {"box":{"under":"Seventh Doctor","query":"","rows":0,"titles":[],"active":-1,"none":""},"focus":"Title","open":true,"cursor":"on input","screen":"bookshelf/Doctor Who/Seventh Doctor · sel none · toolbar off · opened none · rows goto · html · corner [whatever stood]"}
 title box: arrived at bookshelf/Doctor Who: {"cursor":"at a line's start"}
-the second match clicked: {"entry":"bookshelf/Doctor Who/Seventh Doctor/25-1 Remembrance of the Daleks","box":null,"focus":null,"open":false,"cursor":"at a line's start","screen":"bookshelf/Doctor Who/Seventh Doctor/25-1 Remembrance of the Daleks · sel none · toolbar off · opened none · rows none · html · corner [whatever stood]"}
+the second match clicked: {"entry":"bookshelf/Doctor Who/Ninth Doctor/27-6 Dalek","box":null,"focus":null,"open":false,"cursor":"at a line's start","screen":"bookshelf/Doctor Who/Ninth Doctor/27-6 Dalek · sel none · toolbar off · opened none · rows none · html · corner [whatever stood]"}
 title box: arrived at bookshelf/Doctor Who: {"cursor":"at a line's start"}
 the Destination changed to an author of few titles: {"box":null,"focus":null,"open":true,"cursor":"none","screen":"bookshelf/Doctor Who · sel none · toolbar off · opened none · rows goto · html · corner [whatever stood]"}
 title box: arrived at commonplace/Horace: {"cursor":"at a line's start"}

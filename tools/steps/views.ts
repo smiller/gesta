@@ -168,7 +168,7 @@ section("title box", async () => {
   await page.keyboard.type("dalek");
   await rest(page);
   await page.click(".title-results li:nth-child(2)");
-  await A.waitEntry(page, "bookshelf/Doctor Who/Seventh Doctor/25-1 Remembrance of the Daleks", 5000);
+  await A.waitEntry(page, "bookshelf/Doctor Who/Ninth Doctor/27-6 Dalek", 5000);
   await log("the second match clicked", { entry: await A.entry(page), ...(await titleBox()) });
   await go("bookshelf/Doctor%20Who");
   await openGotoRow(page);

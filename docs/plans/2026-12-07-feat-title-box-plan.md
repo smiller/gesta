@@ -20,8 +20,9 @@ author page (U70) do not scale to every author.
    opens narrowed to itself. A changed Destination is followed.
 5. A match: every word typed starts a word of the title, accents and
    case aside, small words counted, or "genesis of the daleks" typed
-   whole would find nothing. Every match is listed, those whose first
-   word matches first, then in reading order.
+   whole would find nothing. Every match is listed, in reading order
+   (U74, asked: first-word matches had led, which put Silver Nemesis
+   before the Third Doctor's Silurians).
 6. ⌃⌘J's third press puts the cursor in the box where there is one, and
    so does a click on Go to. ↓ and ↑ walk the matches, Enter or a click
    goes; Escape closes the row, as everywhere; a click outside the row
@@ -84,3 +85,6 @@ author page (U70) do not scale to every author.
   row and replaces `titleBoxActs.test.ts`; its reload test failed on the
   old code (`document` in node). Verify green, Helium ok unchanged.
 - 08:01 A43.1.1 accepted; committed.
+- 08:05 U74 built: matches in reading order only; help and decision 5
+  reworded; the Helium step's second "dalek" match is now Dalek, approved.
+- 16:52 U74 accepted; committed.

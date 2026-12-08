@@ -67,9 +67,9 @@ describe("the titles under a scope", () => {
 });
 describe("titleMatches", () => {
   const all = titlesUnder(w, { ns: "bookshelf", path: "Doctor Who" });
-  it("every word typed starts a word of the title, accents and case aside; those whose first word matches lead, the rest in reading order; every match is listed", () => {
+  it("every word typed starts a word of the title, accents and case aside; every match is listed, in reading order whichever word matched", () => {
     expect(titles(titleMatches(all, "sil"))).toEqual(["Silver Nemesis", "Nightmare in Silver"]);
-    expect(titles(titleMatches(all, "dalek"))).toEqual(["Dalek", "The Daleks", "The Dalek Invasion of Earth", "Genesis of the Daleks", "Remembrance of the Daleks"]);
+    expect(titles(titleMatches(all, "dalek"))).toEqual(["The Daleks", "The Dalek Invasion of Earth", "Genesis of the Daleks", "Remembrance of the Daleks", "Dalek"]);
     expect(titles(titleMatches(all, "  GÉNESIS  of the ")).length).toBe(1);
     expect(titles(titleMatches(all, "story"))).toHaveLength(12);
     expect(titleMatches(all, "alek")).toEqual([]);

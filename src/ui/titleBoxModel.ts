@@ -50,9 +50,7 @@ const wordsOf = (s: string): string[] => foldLetters(s).split(/[^\p{L}\p{N}]+/u)
 export function titleMatches(rows: TitleRow[], query: string): TitleRow[] {
   const typed = wordsOf(query);
   if (!typed.length) return [];
-  const scored = rows.map((r) => ({ r, words: wordsOf(r.title) })).filter((x) => typed.every((t) => x.words.some((word) => word.startsWith(t))));
-  const leads = scored.filter((x) => x.words[0]?.startsWith(typed[0]));
-  return [...leads, ...scored.filter((x) => !leads.includes(x))].map((x) => x.r);
+  return rows.filter((r) => { const words = wordsOf(r.title); return typed.every((t) => words.some((word) => word.startsWith(t))); });
 }
 /* a lead of n folded letters covers the characters that fold to them and
    any accent after, a decomposed accent folding to nothing (pin:
