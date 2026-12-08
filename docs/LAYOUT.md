@@ -95,7 +95,8 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   entries, over ports), `keptState.ts` (what the browser keeps by entry
   key: places, folds, bookmarks, told once per act), `overlays.ts` (one thing open at a time),
   `tabWrite.ts` (another tab's write: taken, left or said deleted), `picturePaste.ts` (a picture pasted, built by the session: stored under the next free name, put where it was aimed, one at a time), `bookmarksModel.ts`, `backupsModel.ts`,
-  `pickKeys.ts`, `richCopy.ts`, `clipboard.ts`, `counted.ts`,
+  `pickKeys.ts` (a key in a list or a toolbar's field, and a results
+  list's scroll), `richCopy.ts`, `clipboard.ts`, `counted.ts`,
   `heldKeys.ts`, `chords.ts` (every ⌃⌘ chord: its key, act, help
   line and whether the reader has it), `alertArea.ts` (the alert area
   under the masthead, and where the page shows from), `journalLoad.ts`
@@ -108,7 +109,8 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   menu: its selection, keys, every closing and the focus it gives back),
   `openerActs.ts` (a menu or panel opened, toggled, answered again),
   `backupsPanelActs.ts`. The components: `Masthead`,
-  `Alerts`, `Search`, `GotoRow`, `Menu`, `FormatToolbar`, `GotoToolbar`, `ReplaceToolbar`, `Help`
+  `Alerts`, `Search`, `GotoRow`, `ResultList` (the results list Search and
+  the Title box drop below the masthead), `Menu`, `FormatToolbar`, `GotoToolbar`, `ReplaceToolbar`, `Help`
   (over `help.html`), `Bookmarks`, `Shortcuts`, `Backups`, `CopyButton`;
   `ui.css`.
 - `src/published.ts` — the page's state published on the root for a

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { listKey, stepped, enterKey, holdsFocus, focusLeaves } from "./pickKeys.ts";
+import { listKey, stepped, enterKey, holdsFocus, focusLeaves, resultKey, scrolledTo } from "./pickKeys.ts";
 
 const key = (k: string, mods: Partial<{ shiftKey: boolean; metaKey: boolean; ctrlKey: boolean; altKey: boolean; isComposing: boolean }> = {}) =>
   ({ key: k, shiftKey: false, metaKey: false, ctrlKey: false, altKey: false, isComposing: false, ...mods });
@@ -56,5 +56,25 @@ describe("a list's walk", () => {
   });
   it("steps wrap at either end, go to the first or the last, and stay put in an empty list", () => {
     expect([stepped(4, 1, 5), stepped(0, -1, 5), stepped(2, "home", 5), stepped(2, "end", 5), stepped(0, 1, 0)]).toEqual([0, 4, 0, 4, 0]);
+  });
+});
+
+describe("a results list under its box", () => {
+  const taken = (k: string, mods = {}) => {
+    const seen: string[] = [];
+    const e = { ...key(k, mods), preventDefault: () => seen.push("prevented") };
+    resultKey(e, { walk: (dir) => seen.push("walk " + dir), enter: () => seen.push("enter") });
+    return seen;
+  };
+  it("takes ↑ and ↓ to walk it and Enter to go, each kept from the box; Home, End, a modified arrow and a composing key stay the box's", () => {
+    expect(taken("ArrowDown")).toEqual(["prevented", "walk 1"]);
+    expect(taken("ArrowUp")).toEqual(["prevented", "walk -1"]);
+    expect(taken("Enter")).toEqual(["prevented", "enter"]);
+    expect([taken("Home"), taken("End"), taken("ArrowDown", { shiftKey: true }), taken("Enter", { isComposing: true }), taken("a")]).toEqual([[], [], [], [], []]);
+  });
+  it("scrolls to a row the keys made active, never to one the pointer moved onto, and to none when none is active", () => {
+    expect(scrolledTo(4, false)).toBe(4);
+    expect(scrolledTo(4, true)).toBeNull();
+    expect(scrolledTo(-1, false)).toBeNull();
   });
 });

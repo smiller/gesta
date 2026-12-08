@@ -8,7 +8,8 @@
   import { rowGroups, isPicked, type Level } from "./gotoRowModel.ts";
   import { markedRuns } from "./wordLeads.ts";
   import { noTitle, titleBoxShown, type TitleBox } from "./titleBoxModel.ts";
-  import { listKey } from "./pickKeys.ts";
+  import { resultKey } from "./pickKeys.ts";
+  import ResultList from "./ResultList.svelte";
   import { publish } from "../published.ts";
   let { goto, onToggle, onPick, onTitle }: {
     goto: { open: boolean; levels: Level[]; title: TitleBox | null };
@@ -22,21 +23,6 @@
   const box = $derived(goto.title);
   const none = $derived(box ? noTitle(box) : "");
   $effect(() => { publish("titleBox", titleBoxShown(box)); });
-  const hits: HTMLElement[] = $state([]);
-  /* the keys' walk scrolls the active row into view; the pointer's does
-     not, or a half-cut row scrolls out from under it */
-  let byPointer = false;
-  $effect(() => {
-    const at = box?.active ?? -1;
-    if (byPointer) { byPointer = false; return; }
-    if (at >= 0) hits[at]?.scrollIntoView({ block: "nearest" });
-  });
-  const titleKey = (e: KeyboardEvent): void => {
-    const k = listKey(e);
-    if (k === null) return;
-    e.preventDefault();
-    if (k === "enter") onTitle.onEnter(); else onTitle.onWalk(k as 1 | -1);
-  };
   const pick = (l: Level, e: Event): void => {
     const s = e.currentTarget as HTMLSelectElement;
     const o = s.options[s.selectedIndex];
@@ -60,20 +46,16 @@
     {/each}
     {#if box}
       <input type="search" class="title-input" aria-label="Title" autocomplete="off" placeholder={"Title under " + box.label + "…"}
-        bind:this={titleInput} value={box.query} oninput={(e) => onTitle.onQuery(e.currentTarget.value)} onkeydown={titleKey}>
+        bind:this={titleInput} value={box.query} oninput={(e) => onTitle.onQuery(e.currentTarget.value)} onkeydown={(e) => resultKey(e, { walk: onTitle.onWalk, enter: onTitle.onEnter })}>
     {/if}
   </span>
   {#if box && box.query.trim()}
-    <ul class="title-results">
-      {#if none}<li class="empty">{none}</li>{/if}
-      {#each box.rows as r, i (r.key)}
-        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-        <li class="hit" bind:this={hits[i]} class:active={i === box.active} onmousemove={() => { if (i !== box.active) { byPointer = true; onTitle.onHover(i); } }} onclick={() => onTitle.onPick(i)}>
-          <span class="title">{#each markedRuns(r.title, box.query) as run, k (k)}{#if run.mark}<mark>{run.text}</mark>{:else}{run.text}{/if}{/each}</span>
-          {#if r.where}<span class="where">{r.where}</span>{/if}
-        </li>
-      {/each}
-    </ul>
+    <ResultList name="title-results" rows={box.rows} key={(r) => r.key} active={box.active} empty={none} onPick={onTitle.onPick} onHover={onTitle.onHover}>
+      {#snippet row(r)}
+        <span class="title">{#each markedRuns(r.title, box.query) as run, k (k)}{#if run.mark}<mark>{run.text}</mark>{:else}{run.text}{/if}{/each}</span>
+        {#if r.where}<span class="where">{r.where}</span>{/if}
+      {/snippet}
+    </ResultList>
   {/if}
 </details>
 
@@ -110,30 +92,8 @@
     border-radius: 5px;
   }
   .title-input:focus { outline: none; border-color: var(--accent); }
-  /* hung below the whole bar, out of flow, its height the window less the
-     bar: a long answer never grows the sticky bar */
-  .title-results {
-    list-style: none; margin: 0; padding: 0;
-    position: absolute;
-    top: calc(100% + var(--alert-area-h, 0px) + 2px);
-    left: 0;
-    right: 0;
-    max-height: calc(100vh - 100% - var(--alert-area-h, 0px) - 8px);
-    overflow-y: auto;
-    background: var(--card-bg);
-    border-bottom: 1px solid var(--rule);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-  }
-  .title-results li {
-    display: flex; gap: 0.8em; align-items: baseline;
-    padding: 7px var(--head-gutter);
-    border-top: 1px solid var(--rule);
-    cursor: pointer;
-  }
-  .title-results li:first-child { border-top: none; }
-  .title-results li.active { background: var(--aside-bg); box-shadow: inset 3px 0 0 var(--accent); }
-  .title-results .title { color: var(--ink); }
-  .title-results .where { color: var(--muted); font-size: 0.92em; }
-  .title-results mark { background: var(--glow); color: inherit; }
-  .title-results .empty { color: var(--muted); font-style: italic; cursor: default; }
+  .page-goto :global(.title-results > li) { display: flex; gap: 0.8em; align-items: baseline; padding: 7px var(--head-gutter); }
+  .title { color: var(--ink); }
+  .where { color: var(--muted); font-size: 0.92em; }
+  mark { background: var(--glow); color: inherit; }
 </style>

@@ -141,9 +141,15 @@ sits under, else its first row, and shows its icon reversed. ⌃⌘J opens
 the bookshelf menu, and pressed again the commonplace menu.
 _Avoid_: list, index, dropdown (a `<select>`), panel.
 
+**Results list**:
+What the Search row and the Title box drop below the masthead: a row for
+each match, one of them active, which ↑ and ↓ move and Enter goes to; a
+pointer moved onto a row makes it the active one.
+_Avoid_: hits; menu; dropdown (a `<select>`).
+
 **Search results**:
-What the Search row drops below the masthead: a row for each match, where
-it is and its words around it.
+The results list under the Search row: for each match, where it is and its
+words around it.
 _Avoid_: hits; menu.
 
 **Toolbar**:

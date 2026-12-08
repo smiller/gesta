@@ -93,3 +93,12 @@ author page (U70) do not scale to every author.
   `titleRuns` gone. Over the backup's 12,805 titles, 209,106 pairs match
   and mark as at HEAD; matching under Cicero 1.6 ms, was 0.5.
 - 17:00 A43.1.2 accepted; committed.
+- 18:11 A43.1.3 (candidate D) grilled, all yes: Search and the Title box
+  share one results list; ↑/↓ stepping stays as it is, already shared; no
+  visible change, proved by Helium shots below the masthead, nine states,
+  three runs before identical; the pointer-or-keys scroll decision in
+  `pickKeys.ts`; "Results list" in the glossary. C kept on W (W8).
+- 18:17 A43.1.3 built: `ResultList.svelte` holds the list, the hover rule
+  and the scroll; `resultKey` and `scrolledTo` in `pickKeys.ts`. Nine shots
+  below the masthead identical before and after; verify green, Helium ok.
+- 18:21 A43.1.3 accepted; committed.

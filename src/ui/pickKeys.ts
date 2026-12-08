@@ -21,3 +21,12 @@ export const enterKey = (e: { key: string; isComposing: boolean }): boolean => e
 export const holdsFocus = (tagName: string): boolean => tagName !== "INPUT" && tagName !== "LABEL";
 /* `inside`: whether the focus went to an element within the panel, null when to no element */
 export const focusLeaves = (inside: boolean | null, nowhereLeaves: boolean): boolean => (inside === null ? nowhereLeaves : !inside);
+export function resultKey(e: Parameters<typeof listKey>[0] & { preventDefault(): void }, on: { walk(dir: 1 | -1): void; enter(): void }): void {
+  const k = listKey(e);
+  if (k === null) return;
+  e.preventDefault();
+  if (k === "enter") on.enter(); else if (k === 1 || k === -1) on.walk(k);
+}
+/* the keys' walk scrolls the active row into view; the pointer's does
+   not, or a half-cut row scrolls out from under it (pin: pickKeys.test › scrolls to a row the keys made active) */
+export const scrolledTo = (active: number, byPointer: boolean): number | null => (byPointer || active < 0 ? null : active);

@@ -1,0 +1,61 @@
+<!-- Hung BELOW the whole masthead as an overlay: out of flow, so a long
+     answer cannot grow the sticky masthead until it swallows the viewport;
+     its height is the window less the masthead, in the containing block's
+     own coordinates, so it is never measured and never stale. ONE
+     HIGHLIGHT, the active row's, which the pointer moves only by MOVING:
+     the list drops onto wherever the pointer already rests, and a row
+     under it was taken for the top match (pin: search › after ↓). -->
+<script lang="ts" generics="T">
+  import type { Snippet } from "svelte";
+  import { scrolledTo } from "./pickKeys.ts";
+  let { name, rows, key, active, empty = "", more = "", onPick, onHover, row }: {
+    name: string;
+    rows: readonly T[];
+    key: (r: T, i: number) => unknown;
+    active: number;
+    empty?: string;
+    more?: string;
+    onPick: (i: number) => void;
+    onHover: (i: number) => void;
+    row: Snippet<[T]>;
+  } = $props();
+  const hits: HTMLElement[] = $state([]);
+  let byPointer = false;
+  $effect(() => {
+    const at = scrolledTo(active, byPointer);
+    byPointer = false;
+    if (at !== null) hits[at]?.scrollIntoView({ block: "nearest" });
+  });
+</script>
+
+<ul class="results {name}" hidden={!rows.length && !empty && !more}>
+  {#if empty}<li class="empty">{empty}</li>{/if}
+  {#each rows as r, i (key(r, i))}
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+    <li class="hit" bind:this={hits[i]} class:active={i === active} onmousemove={() => { if (i !== active) { byPointer = true; onHover(i); } }} onclick={() => onPick(i)}>{@render row(r)}</li>
+  {/each}
+  {#if more}<li class="more">{more}</li>{/if}
+</ul>
+
+<style>
+  .results {
+    list-style: none; margin: 0; padding: 0;
+    position: absolute;
+    /* 100% ends 2px short of the alert area's foot, a border and a rule between: the 2px meets it */
+    top: calc(100% + var(--alert-area-h, 0px) + 2px);
+    left: 0;
+    right: 0;
+    max-height: calc(100vh - 100% - var(--alert-area-h, 0px) - 8px);
+    overflow-y: auto;
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--rule);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  }
+  /* an empty list would hang a stray rule across the window; `hidden`
+     rather than :empty, which the compiler's comment markers defeat */
+  .results[hidden] { display: none; }
+  .results li { border-top: 1px solid var(--rule); cursor: pointer; }
+  .results li:first-child { border-top: none; }
+  .results li.active { background: var(--aside-bg); box-shadow: inset 3px 0 0 var(--accent); }
+  .results .empty, .results .more { color: var(--muted); font-style: italic; cursor: default; }
+</style>
