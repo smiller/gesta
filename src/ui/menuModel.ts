@@ -1,6 +1,7 @@
 import type { MenuRow } from "./mastheadModel.ts";
 import type { Opening } from "./overlays.ts";
 import { listKey, stepped } from "./pickKeys.ts";
+import { fold, leadsAWord } from "./wordLeads.ts";
 
 /* `row`: the row's index among the menu's rows, null for an act; `act`: the
    act's index, null for a row */
@@ -28,14 +29,10 @@ export function menuKey(e: Key, sel: number, n: number): MenuMove | null {
 
 /* ms: letters typed closer together than this make one string, as a <select>'s do */
 export const TYPED_GAP = 1000;
-export const foldLetters = (s: string): string => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-/* a small word inside a name is passed over: "o" is Ovid, not Hildegard of Bingen; the name's first word counts whatever it is */
-const SMALL = new Set(["a", "an", "and", "at", "by", "for", "in", "of", "on", "the", "to"]);
-const wordsOf = (s: string): string[] => foldLetters(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean).filter((w, i) => i === 0 || !SMALL.has(w));
 export interface Typed { buf: string; at: number }
 export function typedAhead(was: Typed, letter: string, now: number, items: MenuItem[]): Typed & { sel: number | null } {
-  const buf = (now - was.at <= TYPED_GAP ? was.buf : "") + foldLetters(letter);
-  const sel = items.findIndex((it) => wordsOf(it.text).some((w) => w.startsWith(buf)));
+  const buf = (now - was.at <= TYPED_GAP ? was.buf : "") + fold(letter);
+  const sel = items.findIndex((it) => leadsAWord(it.text, buf, "passed over inside a name"));
   return { buf, at: now, sel: sel < 0 ? null : sel };
 }
 

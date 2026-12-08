@@ -89,7 +89,9 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   screen state), `mastheadModel.ts`, `naming.ts`, `searchModel.ts`,
   `gotoRowModel.ts`, `titleBoxModel.ts` (the Go to row's Title box: where it stands, the titles under its page, a match), `titleBoxActs.ts` (the Title box's steps over its value, and the reader holding its titles, which the Go to row drives), `rootListing.ts` (a namespace's roots as listed rows: by shelf,
   labelled, capped where a dropdown shows them), `menuModel.ts` (a menu's items, keys, letters typed, its acts,
-  why it closed and what the one slot holds), `subEntries.ts`, `lifecycle.ts` (the six acts over
+  why it closed and what the one slot holds), `wordLeads.ts` (a word led by
+  what is typed, case and accents aside, for the menus' letters and the Title box; the
+  marks on a match), `subEntries.ts`, `lifecycle.ts` (the six acts over
   entries, over ports), `keptState.ts` (what the browser keeps by entry
   key: places, folds, bookmarks, told once per act), `overlays.ts` (one thing open at a time),
   `tabWrite.ts` (another tab's write: taken, left or said deleted), `picturePaste.ts` (a picture pasted, built by the session: stored under the next free name, put where it was aimed, one at a time), `bookmarksModel.ts`, `backupsModel.ts`,

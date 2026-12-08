@@ -6,7 +6,8 @@
      use, so the ungrouped rows above keep their place. -->
 <script lang="ts">
   import { rowGroups, isPicked, type Level } from "./gotoRowModel.ts";
-  import { titleRuns, noTitle, titleBoxShown, type TitleBox } from "./titleBoxModel.ts";
+  import { markedRuns } from "./wordLeads.ts";
+  import { noTitle, titleBoxShown, type TitleBox } from "./titleBoxModel.ts";
   import { listKey } from "./pickKeys.ts";
   import { publish } from "../published.ts";
   let { goto, onToggle, onPick, onTitle }: {
@@ -68,7 +69,7 @@
       {#each box.rows as r, i (r.key)}
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
         <li class="hit" bind:this={hits[i]} class:active={i === box.active} onmousemove={() => { if (i !== box.active) { byPointer = true; onTitle.onHover(i); } }} onclick={() => onTitle.onPick(i)}>
-          <span class="title">{#each titleRuns(r.title, box.query) as run, k (k)}{#if run.mark}<mark>{run.text}</mark>{:else}{run.text}{/if}{/each}</span>
+          <span class="title">{#each markedRuns(r.title, box.query) as run, k (k)}{#if run.mark}<mark>{run.text}</mark>{:else}{run.text}{/if}{/each}</span>
           {#if r.where}<span class="where">{r.where}</span>{/if}
         </li>
       {/each}

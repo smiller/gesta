@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { titleScope, titlesUnder, titleMatches, titleRuns, noTitle, titleBoxShown, TITLES_ON_A_SCREEN, type TitleRow } from "./titleBoxModel.ts";
+import { titleScope, titlesUnder, titleMatches, noTitle, titleBoxShown, TITLES_ON_A_SCREEN, type TitleRow } from "./titleBoxModel.ts";
 import { gotoLevels, gotoPick, type Level } from "./gotoRowModel.ts";
 import { journalOf } from "../store/headings.ts";
 
@@ -76,16 +76,7 @@ describe("titleMatches", () => {
     expect(titleMatches(all, " ")).toEqual([]);
   });
 });
-describe("a match as shown", () => {
-  it("each word's typed lead is marked, the longest typed word that leads it; a decomposed accent stays with its letter", () => {
-    expect(titleRuns("Remembrance of the Daleks", "dal rem")).toEqual([
-      { text: "Rem", mark: true }, { text: "embrance of the ", mark: false }, { text: "Dal", mark: true }, { text: "eks", mark: false },
-    ]);
-    expect(titleRuns("Cligés", "clige")).toEqual([{ text: "Cligé", mark: true }, { text: "s", mark: false }]);
-    expect(titleRuns("Clige\u0301s", "cliges")).toEqual([{ text: "Clige\u0301s", mark: true }]);
-    expect(titleRuns("Clige\u0301s", "clige")).toEqual([{ text: "Clige\u0301", mark: true }, { text: "s", mark: false }]);
-    expect(titleRuns("Clige\u0301s", "clig")).toEqual([{ text: "Clig", mark: true }, { text: "e\u0301s", mark: false }]);
-  });
+describe("the Title box as shown", () => {
   it("an answer with no title says so, naming the scope and what was typed; nothing typed says nothing", () => {
     expect(noTitle({ label: "Doctor Who", query: " zzq ", rows: [], active: -1 })).toBe("No title under Doctor Who matches “zzq”.");
     expect(noTitle({ label: "Doctor Who", query: "", rows: [], active: -1 })).toBe("");

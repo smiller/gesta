@@ -1,6 +1,6 @@
 import { entryKey, NS_BOOK } from "../store/keys.ts";
 import { subEntryOrder, subEntryDisplayList, type OrderMemo } from "../store/contents.ts";
-import { foldLetters } from "./menuModel.ts";
+import { everyWordLeads } from "./wordLeads.ts";
 import type { GotoWorld, Level } from "./gotoRowModel.ts";
 import type { TitleBoxShown } from "../published.ts";
 
@@ -46,35 +46,9 @@ export function titlesUnder(w: GotoWorld, scope: { ns: string; path: string }): 
   walk(root, []);
   return out;
 }
-const wordsOf = (s: string): string[] => foldLetters(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 export function titleMatches(rows: TitleRow[], query: string): TitleRow[] {
-  const typed = wordsOf(query);
-  if (!typed.length) return [];
-  return rows.filter((r) => { const words = wordsOf(r.title); return typed.every((t) => words.some((word) => word.startsWith(t))); });
-}
-/* a lead of n folded letters covers the characters that fold to them and
-   any accent after, a decomposed accent folding to nothing (pin:
-   titleBoxModel.test › each word's typed lead is marked) */
-const isMark = (c: string | undefined): boolean => !!c && /\p{M}/u.test(c);
-function rawLead(part: string, n: number): number {
-  if (!n) return 0;
-  let i = 0;
-  for (let f = 0; f < n && i < part.length; i++) f += foldLetters(part[i]).length;
-  while (isMark(part[i])) i++;
-  return i;
-}
-/* the longest typed word that leads a word marks it (pin:
-   titleBoxModel.test › each word's typed lead is marked) */
-export function titleRuns(title: string, query: string): { text: string; mark: boolean }[] {
-  const typed = wordsOf(query).sort((a, b) => b.length - a.length);
-  const out: { text: string; mark: boolean }[] = [];
-  const push = (text: string, mark: boolean): void => { const last = out[out.length - 1]; if (last && last.mark === mark) last.text += text; else if (text) out.push({ text, mark }); };
-  for (const part of title.split(/([\p{L}\p{M}\p{N}]+)/u)) {
-    const lead = rawLead(part, typed.find((t) => foldLetters(part).startsWith(t))?.length ?? 0);
-    push(part.slice(0, lead), true);
-    push(part.slice(lead), false);
-  }
-  return out;
+  const leads = everyWordLeads(query);
+  return leads ? rows.filter((r) => leads(r.title)) : [];
 }
 export interface TitleBox { label: string; query: string; rows: TitleRow[]; active: number }
 export const noTitle = (box: TitleBox): string => (box.query.trim() && !box.rows.length ? "No title under " + box.label + " matches “" + box.query.trim() + "”." : "");

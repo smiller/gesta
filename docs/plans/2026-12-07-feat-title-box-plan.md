@@ -88,3 +88,8 @@ author page (U70) do not scale to every author.
 - 08:05 U74 built: matches in reading order only; help and decision 5
   reworded; the Helium step's second "dalek" match is now Dalek, approved.
 - 16:52 U74 accepted; committed.
+- 16:57 A43.1.2 built: `wordLeads.ts` owns the fold, one split with each
+  folded letter's end, both small-word rules and the marks; `rawLead` and
+  `titleRuns` gone. Over the backup's 12,805 titles, 209,106 pairs match
+  and mark as at HEAD; matching under Cicero 1.6 ms, was 0.5.
+- 17:00 A43.1.2 accepted; committed.
