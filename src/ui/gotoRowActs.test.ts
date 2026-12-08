@@ -1,0 +1,84 @@
+import { test, expect } from "vitest";
+import { gotoRowActs, type GotoRowDeps } from "./gotoRowActs.ts";
+import { journalOf } from "../store/headings.ts";
+import type { Screen } from "./screen.svelte.ts";
+
+const books = ["Poems", "Plays"];
+const poet = (): Record<string, string> => ({
+  "bookshelf/Poet": "# The Poet\n\n" + books.map((b) => "- [" + b + "](#bookshelf/Poet/" + b + ")").join("\n"),
+  "bookshelf/Poet/Poems": "# Poems", "bookshelf/Poet/Plays": "# Plays",
+  ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => ["bookshelf/Poet/Poems/" + (i + 1), "# Ode " + (i + 1)])),
+  ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => ["bookshelf/Poet/Plays/" + (i + 1), "# Act of " + (i + 1)])),
+});
+function rowOn(tag: string, cache = poet()) {
+  const gt: Screen["goto"] = { open: false, levels: [], title: null };
+  const went: { hash: string; open: boolean }[] = [];
+  const session = {
+    current: { date: "bookshelf", tag },
+    save: { flush: () => {} },
+    focusText: () => {},
+    goto: (hash: string) => { went.push({ hash, open: gt.open }); },
+  } as unknown as GotoRowDeps["session"];
+  const row = gotoRowActs({ gt, session, layer: { cache }, journal: journalOf(cache), opened: () => {}, focusRow: () => {}, held: () => false });
+  row.toggle(true);
+  return { gt, row, went, cache };
+}
+const titles = (gt: Screen["goto"]) => gt.title!.rows.map((r) => r.title);
+
+test("the row opened on an author of many titles stands its Title box empty under the author; a letter answers, the first match active", () => {
+  const { gt, row } = rowOn("Poet");
+  expect(gt.title).toEqual({ label: "The Poet", query: "", rows: [], active: -1 });
+  row.title.query("ode 1");
+  expect(titles(gt)).toEqual(["Ode 1", "Ode 10", "Ode 11", "Ode 12"]);
+  expect(gt.title!.active).toBe(0);
+});
+
+test("the arrows walk the matches round; Enter closes the row and then goes to the entry; emptying the box drops them", () => {
+  const { gt, row, went } = rowOn("Poet");
+  row.title.query("ode 1");
+  row.title.walk(-1);
+  expect(gt.title!.active).toBe(3);
+  row.title.drop();
+  expect(gt.title).toMatchObject({ query: "", rows: [], active: -1 });
+  row.title.query("ode 1");
+  row.title.walk(1);
+  row.title.enter();
+  expect(went).toEqual([{ hash: "#bookshelf/Poet/Poems/10", open: false }]);
+  expect(gt.title).toBeNull();
+});
+
+test("a title picked closes the row and goes to it", () => {
+  const { row, went } = rowOn("Poet");
+  row.title.query("ode 1");
+  row.title.pick(3);
+  expect(went).toEqual([{ hash: "#bookshelf/Poet/Poems/12", open: false }]);
+});
+
+test("a book picked in the dropdowns narrows what is typed already; the row closed takes the box away", () => {
+  const { gt, row } = rowOn("Poet");
+  row.title.query("of");
+  expect(gt.title!.rows).toHaveLength(12);
+  row.pick(1, "Poems");
+  expect(gt.title).toMatchObject({ label: "Poems", query: "of", rows: [] });
+  row.toggle(false);
+  expect(gt.title).toBeNull();
+});
+
+test("a dropdown's last pick closes the row and then goes", () => {
+  const { gt, row, went } = rowOn("Poet");
+  row.pick(1, "Poems");
+  row.pick(2, "3");
+  expect(went).toEqual([{ hash: "#bookshelf/Poet/Poems/3", open: false }]);
+  expect(gt.open).toBe(false);
+});
+
+test("the titles are read again once the store has warmed: what is typed is answered from the whole store", () => {
+  const cache = poet();
+  delete cache["bookshelf/Poet/Poems/12"];
+  const { gt, row } = rowOn("Poet", cache);
+  row.title.query("ode 1");
+  expect(titles(gt)).toEqual(["Ode 1", "Ode 10", "Ode 11"]);
+  cache["bookshelf/Poet/Poems/12"] = "# Ode 12";
+  row.reanswer();
+  expect(titles(gt)).toEqual(["Ode 1", "Ode 10", "Ode 11", "Ode 12"]);
+});

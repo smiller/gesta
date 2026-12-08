@@ -72,3 +72,15 @@ author page (U70) do not scale to every author.
 - 17:24 Verify green; titles the same as a whole parse for all 20,597
   entries; the hand-check expectations unchanged.
 - 17:37 Accepted; the fixes committed.
+- 21:38 The architecture run (A43.1) over tools/out/arch-files.txt: 4
+  candidates (A, B Strong; C, D Worth exploring), 109,019 tokens (the
+  walk's last message).
+- 2026-12-08 07:46 A and B picked ("A first, then B"); grilled, every
+  recommendation taken (A43.1.1, A43.1.2).
+- 07:49 A43.1.1 built: the Go to row owns the Title box. One private
+  `show` sets the levels and answers the box; `titleBoxActs.ts` holds
+  plain steps over a Title box and the title reader; `held()` comes from
+  main.ts; one close-then-go. `gotoRowActs.test.ts` (6 tests) drives the
+  row and replaces `titleBoxActs.test.ts`; its reload test failed on the
+  old code (`document` in node). Verify green, Helium ok unchanged.
+- 08:01 A43.1.1 accepted; committed.

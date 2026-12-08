@@ -325,6 +325,7 @@ const goRow = gotoRowActs({
   gt: screen.goto, session, layer, journal,
   opened: () => overlay.open("goto"),
   focusRow: () => masthead.focusGoto(),
+  held: () => !!document.activeElement?.closest(".page-goto"),
 });
 acts.goto = goRow;
 /* CUSTOM SHORTCUTS (⌃⌘S): a code → text table in ONE localStorage key,

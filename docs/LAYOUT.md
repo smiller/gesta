@@ -87,7 +87,7 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   `alertLedger.svelte.ts` (the alert ledger), `alertLog.ts` (every error
   and warning kept three months, read in the console as `gesta.alerts()`), `screen.svelte.ts` (shared
   screen state), `mastheadModel.ts`, `naming.ts`, `searchModel.ts`,
-  `gotoRowModel.ts`, `titleBoxModel.ts` (the Go to row's Title box: where it stands, the titles under its page, a match), `rootListing.ts` (a namespace's roots as listed rows: by shelf,
+  `gotoRowModel.ts`, `titleBoxModel.ts` (the Go to row's Title box: where it stands, the titles under its page, a match), `titleBoxActs.ts` (the Title box's steps over its value, and the reader holding its titles, which the Go to row drives), `rootListing.ts` (a namespace's roots as listed rows: by shelf,
   labelled, capped where a dropdown shows them), `menuModel.ts` (a menu's items, keys, letters typed, its acts,
   why it closed and what the one slot holds), `subEntries.ts`, `lifecycle.ts` (the six acts over
   entries, over ports), `keptState.ts` (what the browser keeps by entry
@@ -100,7 +100,7 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   (the journal's load: loading, failed or in, what an act refused
   before it says, and its errors). THE ACTS, the page's handlers, each
   a factory over the parts main.ts hands it: `searchActs.ts`,
-  `gotoRowActs.ts`, `titleBoxActs.ts`, `gotoToolbarActs.ts`, `landingActs.ts` (a landing, ⌃⌘G's or
+  `gotoRowActs.ts` (the Go to row, its Title box with it), `gotoToolbarActs.ts`, `landingActs.ts` (a landing, ⌃⌘G's or
   a link to a line's, and a search jump centred), `replaceActs.ts`, `bookmarkActs.ts`,
   `formatToolbarActs.ts`, `copyButtonActs.ts`, `folderActs.ts`, `menuActs.ts` (an open
   menu: its selection, keys, every closing and the focus it gives back),
