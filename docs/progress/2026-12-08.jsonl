@@ -33,3 +33,4 @@
 {"at":"2026-12-08T19:14","ev":"add","id":"U76","list":"U","title":"The count of search results at the top of the list","detail":"Asked: 'Can we also put the number of search results at the top of the list rather than the bottom?' Why: the cap line sits at the foot of up to 10,000 rows, and an uncapped answer shows no count at all. Done when: mocked on the real page (tools/out/u76mock/index.html) and picked; built test-first; verify green; accepted and committed after U75."}
 {"at":"2026-12-08T19:38","ev":"done","id":"U75","commits":["e8d0e7b"]}
 {"at":"2026-12-08T19:38","ev":"start","id":"U76"}
+{"at":"2026-12-08T19:51","ev":"done","id":"U76","commits":["c160176"]}
