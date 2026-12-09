@@ -34,3 +34,5 @@
 {"at":"2026-12-08T19:38","ev":"done","id":"U75","commits":["e8d0e7b"]}
 {"at":"2026-12-08T19:38","ev":"start","id":"U76"}
 {"at":"2026-12-08T19:51","ev":"done","id":"U76","commits":["c160176"]}
+{"at":"2026-12-08T19:54","ev":"add","id":"A44","list":"A","title":"The batch review: /code-review at HIGH over 14e015b..HEAD","detail":"Asked: /code-review high 14e015b..HEAD, typed at 19:54. Why: CLAUDE.md's batch review, owed when a batch touches a DOM seam or closes a phase. Done when: its findings land in one fix commit and its cost is recorded in the plan."}
+{"at":"2026-12-08T19:54","ev":"start","id":"A44"}

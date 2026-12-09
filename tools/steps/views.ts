@@ -304,15 +304,24 @@ section("search", async () => {
   await R.waitSelection(page, "blackamoor");
   await log("a jump to a hit in the entry already open", { entry: await A.entry(page), selected: await R.selectionText(page), open: await R.searchOpen(page) });
 });
-const countStands = () => page.evaluate(() => {
-  const ul = document.querySelector(".search-results")!, at = (sel: string) => ul.querySelector(sel)!.getBoundingClientRect();
+const countStands = (list = ".search-results") => page.evaluate((list) => {
+  const ul = document.querySelector(list)!, at = (sel: string) => ul.querySelector(sel)!.getBoundingClientRect();
   const u = ul.getBoundingClientRect(), c = at("li.count"), a = at("li.hit.active");
   return { count: ul.querySelector("li.count")!.textContent, countAtTop: Math.abs(c.top - u.top) < 1, activeInView: a.top >= c.bottom - 1 && a.bottom <= u.bottom + 1, scrolled: ul.scrollTop > 0 };
-});
+}, list);
+const odes = Array.from({ length: 40 }, (_, i) => "Ode " + (i + 1));
+const QUINQUE = {
+  "bookshelf/Quinque": "# Quinque\n\n" + odes.map((o) => "- [" + o + "](#bookshelf/Quinque/" + encodeURI(o) + ")").join("\n") + "\n",
+  ...Object.fromEntries(odes.map((o) => ["bookshelf/Quinque/" + o, "# " + o + "\n\ntext\n"])),
+};
+const titleTyped = async (q: string) => {
+  await page.locator(".title-input").fill(q);
+  await waitState(page, { name: "title box", ms: 5000 }, (q) => window.__published("titleBox")?.query === q, q);
+};
 /* a section that exists to check layout: the results list's rows under its pinned count */
 section("results list layout", async () => {
   const lines = Array.from({ length: 40 }, (_, i) => "Line " + (i + 1) + " names the quincunx.").join("\n\n");
-  await seed({ "commonplace/Quincunx": "# Rows\n\n" + lines + "\n" });
+  await seed({ "commonplace/Quincunx": "# Rows\n\n" + lines + "\n", ...QUINQUE });
   await go("commonplace/Quincunx");
   await page.keyboard.press("Control+Meta+k");
   await rest(page);
@@ -324,6 +333,23 @@ section("results list layout", async () => {
   await log("↓ 25 times", await countStands());
   for (let i = 0; i < 12; i++) await page.keyboard.press("ArrowUp");
   await log("walked back up under the count", await countStands());
+  await page.locator(".search-input").fill("names the");
+  await searchAnswered(page);
+  await page.evaluate(() => { document.querySelector(".search-results")!.scrollTop = 600; });
+  await page.locator(".search-input").fill("the quincunx");
+  await searchAnswered(page);
+  await log("a new answer after a scroll", await countStands());
+  await go("bookshelf/Quinque");
+  await page.keyboard.press("Control+Meta+o");
+  await titleTyped("o");
+  for (let i = 0; i < 25; i++) await page.keyboard.press("ArrowDown");
+  for (let i = 0; i < 12; i++) await page.keyboard.press("ArrowUp");
+  await log("the Title box walked back up under its count", await countStands(".title-results"));
+  await titleTyped("");
+  await titleTyped("o");
+  await page.evaluate(() => { document.querySelector(".title-results")!.scrollTop = 600; });
+  await titleTyped("od");
+  await log("the Title box's new answer after a scroll", await countStands(".title-results"));
 });
 section("walk", async () => {
   /* the walk over a book whose index alternates prose and verse follows the index, not the alphabet */

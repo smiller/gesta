@@ -48,7 +48,7 @@ export function gotoRowActs(d: GotoRowDeps): GotoRow {
   const show = (levels: Level[], fresh = false): void => {
     gt.levels = levels;
     if (fresh) reader.forget();
-    gt.title = boxFor({ open: gt.open, levels, query: gt.title?.query ?? "" }, gotoWorld(), reader);
+    gt.title = boxFor({ open: gt.open, levels, query: gt.title?.query ?? "", active: activeKey(gt.title) }, gotoWorld(), reader);
   };
   const here = (): Level[] => gotoLevels(gotoWorld(), session.current.date, session.current.tag);
   const gotoRow = (open: boolean): void => {
@@ -72,8 +72,9 @@ export function gotoRowActs(d: GotoRowDeps): GotoRow {
   };
   const reanswer = (): void => {
     if (!gt.open || gotoPicked) return;
+    const holding = held();
     show(here(), true);
-    if (held()) setTimeout(() => focusRow(), 0);
+    if (holding) setTimeout(() => focusRow(), 0);
   };
   const enter = (): void => { if (gt.open) focusRow(); else gotoRow(true); };
   const title = titleKeys(gt, reader.titles, (key) => { if (key) go(entryHash(...splitKey(key))); });

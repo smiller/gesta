@@ -274,6 +274,10 @@ results list layout: arrived at commonplace/Quincunx: {"cursor":"at a line's sta
 typed quincunx: {"count":"40 matches","countAtTop":true,"activeInView":true,"scrolled":false,"cursor":"on input","screen":"commonplace/Quincunx · sel none · toolbar off · opened none · rows search · html · corner [whatever stood]"}
 ↓ 25 times: {"count":"40 matches","countAtTop":true,"activeInView":true,"scrolled":true,"cursor":"on input","screen":"commonplace/Quincunx · sel none · toolbar off · opened none · rows search · html · corner [whatever stood]"}
 walked back up under the count: {"count":"40 matches","countAtTop":true,"activeInView":true,"scrolled":true,"cursor":"on input","screen":"commonplace/Quincunx · sel none · toolbar off · opened none · rows search · html · corner [whatever stood]"}
+a new answer after a scroll: {"count":"40 matches","countAtTop":true,"activeInView":true,"scrolled":false,"cursor":"on input","screen":"commonplace/Quincunx · sel none · toolbar off · opened none · rows search · html · corner [whatever stood]"}
+results list layout: arrived at bookshelf/Quinque: {"cursor":"at a line's start"}
+the Title box walked back up under its count: {"count":"40 matches","countAtTop":true,"activeInView":true,"scrolled":true,"cursor":"on input","screen":"bookshelf/Quinque · sel none · toolbar off · opened none · rows goto · html · corner [whatever stood]"}
+the Title box's new answer after a scroll: {"count":"40 matches","countAtTop":true,"activeInView":true,"scrolled":false,"cursor":"on input","screen":"bookshelf/Quinque · sel none · toolbar off · opened none · rows goto · html · corner [whatever stood]"}
 == walk
 walk: arrived at bookshelf/Boethius/Consolatio/3pr1: {"cursor":"at a line's start"}
 ⌃⌘. from 3pr1 over an index of 3pr1, 3m1, 3pr2: {"entry":"bookshelf/Boethius/Consolatio/3m1","cursor":"at a line's start","screen":"bookshelf/Boethius/Consolatio/3m1 · sel none · toolbar off · opened none · rows none · html · corner [whatever stood]"}

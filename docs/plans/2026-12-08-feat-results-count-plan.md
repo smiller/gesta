@@ -26,3 +26,10 @@ consistent as possible."
   four Search readings, the new section). Over the backup, as built: scipio
   "1,288 matches", the cap line on "the", "1 match", Title box "22 matches".
 - 19:51 U76 accepted; committed.
+- 20:01 Batch review 14e015b..d026024 at high: 6 findings, 116,711 tokens.
+  Fixed: the help's stale "first 200" (a help test now names the cap);
+  the scroll padding taken from the count's measured height, a Title box
+  reading added; the warm's re-read keeps the active match by key and asks
+  for the focus before redrawing. Not reproduced: a new answer kept the
+  scroll (read in Helium on both lists). Kept as mocked: the double rule.
+- 20:06 A44 accepted; committed.

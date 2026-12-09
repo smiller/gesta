@@ -20,6 +20,7 @@
     row: Snippet<[T]>;
   } = $props();
   const hits: HTMLElement[] = $state([]);
+  let countHeight = $state(0);
   let byPointer = false;
   $effect(() => {
     const at = scrolledTo(active, byPointer);
@@ -28,8 +29,10 @@
   });
 </script>
 
-<ul class="results {name}" hidden={!rows.length && !empty && !head}>
-  {#if head}<li class="count">{head}</li>{/if}
+<!-- the count's own height: a row the keys walk up to is never scrolled
+     under it (pin: results list layout › walked back up under the count) -->
+<ul class="results {name}" hidden={!rows.length && !empty && !head} style:scroll-padding-top={head ? countHeight + "px" : null}>
+  {#if head}<li class="count" bind:offsetHeight={countHeight}>{head}</li>{/if}
   {#if empty}<li class="empty">{empty}</li>{/if}
   {#each rows as r, i (key(r, i))}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
@@ -47,8 +50,6 @@
     right: 0;
     max-height: calc(100vh - 100% - var(--alert-area-h, 0px) - 8px);
     overflow-y: auto;
-    /* the count's height: a row the keys walk up to is never scrolled under it (pin: results list layout › walked back up under the count) */
-    scroll-padding-top: 2.6em;
     background: var(--card-bg);
     border-bottom: 1px solid var(--rule);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);

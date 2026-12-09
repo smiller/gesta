@@ -10,7 +10,7 @@ const poet = (): Record<string, string> => ({
   ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => ["bookshelf/Poet/Poems/" + (i + 1), "# Ode " + (i + 1)])),
   ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => ["bookshelf/Poet/Plays/" + (i + 1), "# Act of " + (i + 1)])),
 });
-function rowOn(tag: string, cache = poet()) {
+function rowOn(tag: string, cache = poet(), held: (gt: Screen["goto"]) => () => boolean = () => () => false) {
   const gt: Screen["goto"] = { open: false, levels: [], title: null };
   const went: { hash: string; open: boolean }[] = [];
   const session = {
@@ -19,7 +19,7 @@ function rowOn(tag: string, cache = poet()) {
     focusText: () => {},
     goto: (hash: string) => { went.push({ hash, open: gt.open }); },
   } as unknown as GotoRowDeps["session"];
-  const row = gotoRowActs({ gt, session, layer: { cache }, journal: journalOf(cache), opened: () => {}, focusRow: () => {}, held: () => false });
+  const row = gotoRowActs({ gt, session, layer: { cache }, journal: journalOf(cache), opened: () => {}, focusRow: () => {}, held: held(gt) });
   row.toggle(true);
   return { gt, row, went, cache };
 }
@@ -81,4 +81,28 @@ test("the titles are read again once the store has warmed: what is typed is answ
   cache["bookshelf/Poet/Poems/12"] = "# Ode 12";
   row.reanswer();
   expect(titles(gt)).toEqual(["Ode 1", "Ode 10", "Ode 11", "Ode 12"]);
+});
+
+test("a re-read on the warm keeps the match the arrows stood on, or the first when it is gone", () => {
+  const cache = poet();
+  delete cache["bookshelf/Poet/Poems/12"];
+  const { gt, row } = rowOn("Poet", cache);
+  row.title.query("ode 1");
+  row.title.walk(1);
+  row.title.walk(1);
+  cache["bookshelf/Poet/Poems/12"] = "# Ode 12";
+  row.reanswer();
+  expect(titles(gt)[gt.title!.active]).toBe("Ode 11");
+  delete cache["bookshelf/Poet/Poems/11"];
+  row.reanswer();
+  expect(gt.title!.active).toBe(0);
+});
+
+test("a re-read on the warm asks whether the row holds the focus before its levels are drawn again", () => {
+  let asked: unknown = null;
+  const { gt, row } = rowOn("Poet", poet(), (g) => () => { asked = g.levels; return true; });
+  const before = gt.levels;
+  row.reanswer();
+  expect(asked).toBe(before);
+  expect(gt.levels).not.toBe(before);
 });
