@@ -39,3 +39,4 @@
 {"at":"2026-12-08T20:07","ev":"done","id":"A44","commits":["2757c2c"]}
 {"at":"2026-12-08T20:09","ev":"add","id":"U77","list":"U","title":"Search lists matches in reading order, as the Title box does","detail":"Asked: 'Title search results for Doctor Who show in the order they appear in the index list ... but word search results for Doctor Who are in alphabetical order ... they should be sorted the same way.' Why: Search walks its index in key order (Eleventh, Fifth, First Doctor), the Title box the author's pages in reading order. Done when: Search's matches under a book follow its pages' reading order; the order across Everything asked; measured on the backup; accepted and committed."}
 {"at":"2026-12-08T20:12","ev":"start","id":"U77"}
+{"at":"2026-12-08T20:23","ev":"done","id":"U77","commits":["e00dca5"]}
