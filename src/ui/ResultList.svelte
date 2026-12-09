@@ -8,13 +8,13 @@
 <script lang="ts" generics="T">
   import type { Snippet } from "svelte";
   import { scrolledTo } from "./pickKeys.ts";
-  let { name, rows, key, active, empty = "", more = "", onPick, onHover, row }: {
+  let { name, rows, key, active, head = "", empty = "", onPick, onHover, row }: {
     name: string;
     rows: readonly T[];
     key: (r: T, i: number) => unknown;
     active: number;
+    head?: string;
     empty?: string;
-    more?: string;
     onPick: (i: number) => void;
     onHover: (i: number) => void;
     row: Snippet<[T]>;
@@ -28,13 +28,13 @@
   });
 </script>
 
-<ul class="results {name}" hidden={!rows.length && !empty && !more}>
+<ul class="results {name}" hidden={!rows.length && !empty && !head}>
+  {#if head}<li class="count">{head}</li>{/if}
   {#if empty}<li class="empty">{empty}</li>{/if}
   {#each rows as r, i (key(r, i))}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
     <li class="hit" bind:this={hits[i]} class:active={i === active} onmousemove={() => { if (i !== active) { byPointer = true; onHover(i); } }} onclick={() => onPick(i)}>{@render row(r)}</li>
   {/each}
-  {#if more}<li class="more">{more}</li>{/if}
 </ul>
 
 <style>
@@ -47,6 +47,8 @@
     right: 0;
     max-height: calc(100vh - 100% - var(--alert-area-h, 0px) - 8px);
     overflow-y: auto;
+    /* the count's height: a row the keys walk up to is never scrolled under it (pin: results list layout › walked back up under the count) */
+    scroll-padding-top: 2.6em;
     background: var(--card-bg);
     border-bottom: 1px solid var(--rule);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
@@ -57,5 +59,6 @@
   .results li { border-top: 1px solid var(--rule); cursor: pointer; }
   .results li:first-child { border-top: none; }
   .results li.active { background: var(--aside-bg); box-shadow: inset 3px 0 0 var(--accent); }
-  .results .empty, .results .more { color: var(--muted); font-style: italic; cursor: default; }
+  .results .empty, .results .count { color: var(--muted); font-style: italic; cursor: default; }
+  .results .count { position: sticky; top: 0; z-index: 1; background: var(--card-bg); border-bottom: 1px solid var(--rule); }
 </style>

@@ -10,6 +10,7 @@
   import { noTitle, titleBoxShown, type TitleBox } from "./titleBoxModel.ts";
   import { resultKey } from "./pickKeys.ts";
   import ResultList from "./ResultList.svelte";
+  import { countLine } from "./resultCount.ts";
   import { publish } from "../published.ts";
   let { goto, onToggle, onPick, onTitle }: {
     goto: { open: boolean; levels: Level[]; title: TitleBox | null };
@@ -50,7 +51,7 @@
     {/if}
   </span>
   {#if box && box.query.trim()}
-    <ResultList name="title-results" rows={box.rows} key={(r) => r.key} active={box.active} empty={none} onPick={onTitle.onPick} onHover={onTitle.onHover}>
+    <ResultList name="title-results" rows={box.rows} key={(r) => r.key} active={box.active} head={countLine(box.rows.length)} empty={none} onPick={onTitle.onPick} onHover={onTitle.onHover}>
       {#snippet row(r)}
         <span class="title">{#each markedRuns(r.title, box.query) as run, k (k)}{#if run.mark}<mark>{run.text}</mark>{:else}{run.text}{/if}{/each}</span>
         {#if r.where}<span class="where">{r.where}</span>{/if}

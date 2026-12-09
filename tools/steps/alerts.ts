@@ -118,7 +118,7 @@ async function resultAfterMoreTyping(): Promise<void> {
   await page.keyboard.type("atavis");
   await jump(page, 800);
   await page.keyboard.type(" zzz", { delay: 10 });
-  await page.click(S.searchRows + ":first-child", { timeout: 1000 }).catch(() => {});
+  await page.click(S.searchRows + ".hit", { timeout: 1000 }).catch(() => {});
   await page.waitForTimeout(600);
   await log("a result clicked after more typing", { selected: await page.evaluate(() => document.getSelection()?.toString() || "") });
 }
@@ -340,7 +340,7 @@ async function shelvesSearched(): Promise<void> {
     await page.keyboard.press("Meta+a");
     await page.keyboard.type(q);
     await waitState(page, { name: "search", ms: 5000 }, (q) => document.querySelector(".page-search input")?.value === q, q);
-    await waitState(page, { name: "search", ms: 5000 }, (q) => { const li = [...document.querySelectorAll(".search-results li")]; return li.length > 0 && li.every((e) => e.innerText.toLowerCase().includes(q)); }, q);
+    await waitState(page, { name: "search", ms: 5000 }, (q) => { const li = [...document.querySelectorAll(".search-results li.hit")]; return li.length > 0 && li.every((e) => e.innerText.toLowerCase().includes(q)); }, q);
     await log("searched " + q + " under All Classical", await page.evaluate(() => ({ scope: document.querySelector(".page-search select")?.selectedOptions[0]?.textContent, where: [...document.querySelectorAll(".search-results .where")].map((w) => w.textContent) })));
   }
 }

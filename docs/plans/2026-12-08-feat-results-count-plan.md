@@ -1,0 +1,28 @@
+# The count heads the results list (U76)
+
+Asked: "Can we also put the number of search results at the top of the
+list rather than the bottom?"; then "title too. Let's keep them as
+consistent as possible."
+
+## Decisions
+
+1. The count is pinned at the top of the list and stays in view while it
+   scrolls (B in `tools/out/u76mock/index.html`, asked); the keys never
+   walk a row under it.
+2. A capped answer heads the list with "Showing the first 10,000 matches —
+   narrow your search."; nothing stands at the foot (asked).
+3. "1 match", "1,288 matches"; no match keeps its own line and no count
+   (asked).
+4. The Title box shows the same count, "22 matches" (asked: "title too",
+   "as consistent as possible").
+
+## Record
+
+- 19:41 U76 built: `resultCount.ts` words the count; the results list's
+  heading line pinned with a scroll padding of its height; a Helium
+  section "results list layout" reads the active row in view after ↓ 25
+  and ↑ 12, and read it out of view with the padding taken away.
+- 19:45 Verify green; corner approved after reading its diff (count lines on
+  four Search readings, the new section). Over the backup, as built: scipio
+  "1,288 matches", the cap line on "the", "1 match", Title box "22 matches".
+- 19:51 U76 accepted; committed.

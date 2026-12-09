@@ -143,7 +143,7 @@ _Avoid_: list, index, dropdown (a `<select>`), panel.
 
 **Results list**:
 What the Search row and the Title box drop below the masthead: a row for
-each match, one of them active, which ↑ and ↓ move and Enter goes to; a
+each match under their count, which stays at the top, one of them active, which ↑ and ↓ move and Enter goes to; a
 pointer moved onto a row makes it the active one.
 _Avoid_: hits; menu; dropdown (a `<select>`).
 

@@ -167,7 +167,7 @@ section("title box", async () => {
   await rest(page);
   await page.keyboard.type("dalek");
   await rest(page);
-  await page.click(".title-results li:nth-child(2)");
+  await page.locator(".title-results li.hit").nth(1).click();
   await A.waitEntry(page, "bookshelf/Doctor Who/Ninth Doctor/27-6 Dalek", 5000);
   await log("the second match clicked", { entry: await A.entry(page), ...(await titleBox()) });
   await go("bookshelf/Doctor%20Who");
@@ -303,6 +303,27 @@ section("search", async () => {
   await page.keyboard.press("Enter");
   await R.waitSelection(page, "blackamoor");
   await log("a jump to a hit in the entry already open", { entry: await A.entry(page), selected: await R.selectionText(page), open: await R.searchOpen(page) });
+});
+const countStands = () => page.evaluate(() => {
+  const ul = document.querySelector(".search-results")!, at = (sel: string) => ul.querySelector(sel)!.getBoundingClientRect();
+  const u = ul.getBoundingClientRect(), c = at("li.count"), a = at("li.hit.active");
+  return { count: ul.querySelector("li.count")!.textContent, countAtTop: Math.abs(c.top - u.top) < 1, activeInView: a.top >= c.bottom - 1 && a.bottom <= u.bottom + 1, scrolled: ul.scrollTop > 0 };
+});
+/* a section that exists to check layout: the results list's rows under its pinned count */
+section("results list layout", async () => {
+  const lines = Array.from({ length: 40 }, (_, i) => "Line " + (i + 1) + " names the quincunx.").join("\n\n");
+  await seed({ "commonplace/Quincunx": "# Rows\n\n" + lines + "\n" });
+  await go("commonplace/Quincunx");
+  await page.keyboard.press("Control+Meta+k");
+  await rest(page);
+  await page.selectOption(S.searchScope, { label: "Everything" });
+  await page.keyboard.type("quincunx");
+  await searchAnswered(page);
+  await log("typed quincunx", await countStands());
+  for (let i = 0; i < 25; i++) await page.keyboard.press("ArrowDown");
+  await log("↓ 25 times", await countStands());
+  for (let i = 0; i < 12; i++) await page.keyboard.press("ArrowUp");
+  await log("walked back up under the count", await countStands());
 });
 section("walk", async () => {
   /* the walk over a book whose index alternates prose and verse follows the index, not the alphabet */

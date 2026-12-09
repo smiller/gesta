@@ -21,7 +21,7 @@ describe("Search", () => {
     expect(html).not.toMatch(/<details class="page-search[^"]*" open/);
     expect(html).toMatch(/<optgroup label="Commonplaces">(<!--[^>]*-->)*<option value="2" selected[^>]*>Books/);
   });
-  it("open, with rows: the where, the marked snippet, the active bar, the cap line", () => {
+  it("open, with rows: the cap line heading them, the where, the marked snippet, the active bar", () => {
     const html = draw({ open: true, query: "sister", options, active: 1, capped: true, rows: [
       { result: { date: "2026-09-07", tag: null, nth: 0, snippet: "" }, where: "2026-09-07", runs: [{ text: "her ", mark: false }, { text: "sister", mark: true }] },
       { result: { date: "commonplace", tag: "Books", nth: 0, snippet: "" }, where: "Books", runs: [{ text: "x", mark: false }] },
@@ -30,7 +30,7 @@ describe("Search", () => {
     expect(html).toMatch(/<li class="hit[^"]*">(<!--[^>]*-->)*<span class="where[^"]*">2026-09-07<\/span>/);
     expect(html).toMatch(/<mark class="[^"]*">sister<\/mark>/);
     expect(html).toMatch(/<li class="hit[^"]*active[^"]*">/);
-    expect(html).toContain("Showing the first 10,000 matches — narrow your search.");
+    expect(html).toMatch(/<li class="count[^"]*">Showing the first 10,000 matches — narrow your search\.<\/li>(<!--[^>]*-->|\s)*<li class="hit/);
   });
   it("the empty line", () => {
     expect(draw({ open: true, options, empty: "No matches." })).toMatch(/<li class="empty[^"]*">No matches\./);
