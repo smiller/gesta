@@ -1,14 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { searchIndex, indexOrder, fingerprint } from "./searchIndex.ts";
+import { searchIndex, fingerprint } from "./searchIndex.ts";
 import { memIndexKeeper } from "./indexStore.ts";
 
-describe("indexOrder", () => {
-  it("keyed namespaces first by name, then the days newest first with their tags after each", () => {
-    const keys = ["2020-01-02", "2020-01-02/b", "2020-01-02/a", "2020-01-03", "commonplace/Zed", "commonplace/Books/2", "commonplace/Books", "commonplace/Books/10", "bookshelf/Dante", "2019-12-31/lone"];
-    expect(indexOrder(keys)).toEqual(["commonplace/Books", "commonplace/Books/2", "commonplace/Books/10", "commonplace/Zed", "bookshelf/Dante", "2020-01-03", "2020-01-02", "2020-01-02/a", "2020-01-02/b", "2019-12-31/lone"]);
-  });
-});
 describe("searchIndex", () => {
+  it("rows in reading order: the order follows a page whose list moved, no key added or gone", () => {
+    const list = (a: string, b: string) => "# Poet\n\n- [" + a + "](#bookshelf/Poet/" + a + ")\n- [" + b + "](#bookshelf/Poet/" + b + ")\n";
+    const cache: Record<string, string> = { "bookshelf/Poet": list("Odes", "Elegies"), "bookshelf/Poet/Elegies": "e", "bookshelf/Poet/Odes": "o" };
+    const idx = searchIndex(cache, (md) => md);
+    const tags = () => idx.rows().map((r) => r.tag);
+    expect(tags()).toEqual(["Poet", "Poet/Odes", "Poet/Elegies"]);
+    cache["bookshelf/Poet"] = list("Elegies", "Odes");
+    expect(tags()).toEqual(["Poet", "Poet/Elegies", "Poet/Odes"]);
+  });
   it("rows over the non-blank entries, flattened once and reused until the text moves", () => {
     const cache: Record<string, string> = { "2020-01-01": "One", "2020-01-02": "Two", "commonplace/P": "  ", "commonplace/Q": "Cap İ" };
     let flattens = 0;

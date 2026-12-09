@@ -5,7 +5,8 @@
    step working until its deadline (pin: searchIndex.test › the chunked
    build stops at its deadline and resumes) */
 import { searchFold, type IndexRow } from "./search.ts";
-import { isDayKey, byName, NS_KEYS } from "./keys.ts";
+import { readingOrder, type StoreOrder } from "./readingOrder.ts";
+import type { OrderMemo } from "./contents.ts";
 import type { Known, KeptRow } from "./indexStore.ts";
 
 /* cyrb53: a text's fingerprint, its length beside it — a kept text is used
@@ -23,34 +24,6 @@ export function fingerprint(s: string): string {
   return s.length + ":" + (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
 
-/* ONE PASS over the keys, bucketed by their first segment: filtering the
-   whole key list once per day, O(days × keys), MEASURED 500–708 ms a call
-   over 13,600 keys, paid on every scan. A day with no main
-   entry of its own stands in date order among the days (pin:
-   searchIndex.test › keyed namespaces first by name, then the days newest
-   first) */
-interface Sorted { ns: Record<string, string[]>; dayMain: Set<string>; dayTags: Record<string, string[]> }
-function placeKey(s: Sorted, k: string): void {
-  if (isDayKey(k)) { s.dayMain.add(k); s.dayTags[k] ??= []; return; }
-  const cut = k.indexOf("/"), head = cut === -1 ? k : k.slice(0, cut);
-  if (head in s.ns) s.ns[head].push(k);
-  else if (cut !== -1 && isDayKey(head)) (s.dayTags[head] ??= []).push(k);
-}
-function inOrder(s: Sorted): string[] {
-  const out: string[] = [];
-  for (const n of NS_KEYS) out.push(...s.ns[n].sort(byName));
-  for (const d of Object.keys(s.dayTags).sort().reverse()) {
-    if (s.dayMain.has(d)) out.push(d);
-    out.push(...s.dayTags[d].sort(byName));
-  }
-  return out;
-}
-export function indexOrder(keys: string[]): string[] {
-  const s: Sorted = { ns: Object.create(null), dayMain: new Set(), dayTags: Object.create(null) };
-  for (const n of NS_KEYS) s.ns[n] = [];
-  for (const k of keys) placeKey(s, k);
-  return inOrder(s);
-}
 export interface SearchIndex {
   /* flatten until the deadline; how far it got. Repeated until done. */
   step(deadlineMs: number): { done: number; total: number };
@@ -97,13 +70,17 @@ export function searchIndex(cache: Record<string, string>, flatten: (md: string)
     const cut = key.indexOf("/");
     return cut === -1 ? { date: key, tag: null } : { date: key.slice(0, cut), tag: key.slice(cut + 1) };
   };
-  /* the order is kept while the KEY SET stands: a scan per keystroke
-     re-ordered every key before it read a byte */
-  let orderSig = "", ordered: string[] = [];
+  /* the order is kept while the KEY SET and every page it was read from
+     stand: a scan per keystroke re-ordered every key before it read a byte,
+     and the whole store's reading order takes a quarter of a second (pin:
+     searchIndex.test › rows in reading order) */
+  let orderSig = "", ordered: StoreOrder = { order: [], readFrom: new Map() };
+  const linksMemo: OrderMemo = new Map(), text = (k: string): string => cache[k] ?? "";
+  const moved = (): boolean => [...ordered.readFrom].some(([k, md]) => text(k) !== md);
   const currentOrder = (): string[] => {
     const keys = Object.keys(cache), sig = JSON.stringify(keys);   /* a key may hold any character; the join is unambiguous */
-    if (sig !== orderSig) { orderSig = sig; ordered = indexOrder(keys); }
-    return ordered;
+    if (sig !== orderSig || moved()) { orderSig = sig; ordered = readingOrder(keys, text, linksMemo); }
+    return ordered.order;
   };
   return {
     step(deadlineMs) {

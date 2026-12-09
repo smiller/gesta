@@ -1,5 +1,5 @@
 import { entryKey, NS_BOOK } from "../store/keys.ts";
-import { subEntryOrder, subEntryDisplayList, type OrderMemo } from "../store/contents.ts";
+import { readingOrderUnder } from "../store/readingOrder.ts";
 import { everyWordLeads } from "./wordLeads.ts";
 import type { GotoWorld, Level } from "./gotoRowModel.ts";
 import type { TitleBoxShown } from "../published.ts";
@@ -29,22 +29,11 @@ export function titleScope(w: GotoWorld, levels: Level[]): TitleScope | null {
   return { ns: NS_BOOK.key, path, label: w.journal.heading(key) || leafOf(path) };
 }
 export function titlesUnder(w: GotoWorld, scope: { ns: string; path: string }): TitleRow[] {
-  const out: TitleRow[] = [], memo: OrderMemo = new Map(), bears = bearing(w);
-  const root = entryKey(scope.ns, scope.path);
-  /* only the keys under the scope are walked: every page's children read
-     from the whole store took 120 ms under Cicero's 1,236 titles, 26 ms
-     from these */
+  const root = entryKey(scope.ns, scope.path), bears = bearing(w), text = (k: string): string => w.cache[k] || "";
   const keys = w.keys.filter((k) => k.startsWith(root + "/"));
-  const walk = (parentKey: string, where: string[]): void => {
-    const order = subEntryOrder({ keys, bearing: bears }, parentKey, w.cache[parentKey] || "", memo);
-    for (const sub of subEntryDisplayList(order, parentKey, bears, null)) {
-      const key = entryKey(parentKey, sub), title = w.journal.heading(key) || sub;
-      if (bears(key)) out.push({ key, title, where: where.join(" › ") });
-      walk(key, [...where, title]);
-    }
-  };
-  walk(root, []);
-  return out;
+  const titleOf = (k: string): string => w.journal.heading(k) || leafOf(k);
+  const between = (k: string): string[] => { const parts = k.slice(root.length + 1).split("/").slice(0, -1); return parts.map((_, n) => titleOf(root + "/" + parts.slice(0, n + 1).join("/"))); };
+  return readingOrderUnder(keys, text, root).filter(bears).map((key) => ({ key, title: titleOf(key), where: between(key).join(" › ") }));
 }
 export function titleMatches(rows: TitleRow[], query: string): TitleRow[] {
   const leads = everyWordLeads(query);
