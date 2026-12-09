@@ -79,9 +79,10 @@ export function searchHits(hay: string, q: Query, limit?: number): number[] {
   }
   return out;
 }
-/* the most matches one query collects: a common word matches a large
-   slice of the journal, and a row per occurrence would freeze the panel */
-export const SEARCH_CAP = 200;
+/* the most matches one query collects: a common word matches millions of
+   times, a row each. Over a store of 20,598 entries in Helium a capped
+   answer drew in 0.2 s at 200 rows, 0.65 s at 10,000 and 1.5 s at 20,000 */
+export const SEARCH_CAP = 10_000;
 export interface Result { date: string; tag: string | null; nth: number; snippet: string }
 /* query in, matches out: one per occurrence with its index, so the jump
    lands on THAT occurrence; a snippet windowed 30 either side in the

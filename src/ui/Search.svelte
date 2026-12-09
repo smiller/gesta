@@ -38,7 +38,7 @@
     <input type="search" class="search-input" placeholder="Search" aria-label="Search entries" autocomplete="off"
       bind:this={input} value={search.query} oninput={(e) => onQuery(e.currentTarget.value)} onkeydown={(e) => resultKey(e, { walk: onWalk, enter: onEnter })}>
     <ResultList name="search-results" rows={search.rows} key={(_, i) => i} active={search.active} empty={search.empty}
-      more={search.capped ? "Showing the first " + SEARCH_CAP + " matches — narrow your search." : ""} {onPick} {onHover}>
+      more={search.capped ? "Showing the first " + SEARCH_CAP.toLocaleString("en-US") + " matches — narrow your search." : ""} {onPick} {onHover}>
       {#snippet row(r)}
         <span class="where">{r.where}</span>
         <span class="snip">{#each r.runs as run, k (k)}{#if run.mark}<mark>{run.text}</mark>{:else}{run.text}{/if}{/each}</span>

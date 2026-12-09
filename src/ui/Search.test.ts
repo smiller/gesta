@@ -30,7 +30,7 @@ describe("Search", () => {
     expect(html).toMatch(/<li class="hit[^"]*">(<!--[^>]*-->)*<span class="where[^"]*">2026-09-07<\/span>/);
     expect(html).toMatch(/<mark class="[^"]*">sister<\/mark>/);
     expect(html).toMatch(/<li class="hit[^"]*active[^"]*">/);
-    expect(html).toContain("Showing the first 200 matches");
+    expect(html).toContain("Showing the first 10,000 matches — narrow your search.");
   });
   it("the empty line", () => {
     expect(draw({ open: true, options, empty: "No matches." })).toMatch(/<li class="empty[^"]*">No matches\./);
