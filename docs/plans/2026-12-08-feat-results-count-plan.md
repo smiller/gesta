@@ -42,3 +42,11 @@ consistent as possible."
   first derived scroll missed a new answer after a scroll; the layout
   section's readings caught it, and the scroll now reads the list.
 - 19:50 A44.1.1 accepted; committed.
+- 21:49 A44.1.2 (candidate B, Q1-Q6 "yes"): src/store/indexBuild.ts
+  holds the index build, made in main.ts with the page's schedule, the
+  Dexie keeper and the hide event; Search hears its steps, finish and
+  failure and keeps the progress line. Its tests pin one build, the two
+  step lengths, the keep and the retry; a failed build's line is tested in
+  searchActs.test, its globals and keeper mock gone. First search after a
+  load 1,096 and 1,032 ms against 1,321 and 1,010 (`tools/out/u75time.ts`).
+- 22:03 A44.1.2 accepted; committed.

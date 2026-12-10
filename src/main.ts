@@ -32,6 +32,11 @@ import { copyButton } from "./ui/copyButtonActs.ts";
 import { gotoToolbarActs, type GotoToolbar } from "./ui/gotoToolbarActs.ts";
 import { folderActs } from "./ui/folderActs.ts";
 import { searchActs, type SearchRow } from "./ui/searchActs.ts";
+import { indexBuild, pageSchedule } from "./store/indexBuild.ts";
+import { searchIndex } from "./store/searchIndex.ts";
+import { dexieIndexKeeper } from "./store/indexStore.ts";
+import { parseMarkdown } from "./model/parse.ts";
+import { flattenDocText } from "./model/flatten.ts";
 import { gotoRowActs, type GotoRow } from "./ui/gotoRowActs.ts";
 import { listenHeldKeys, plainChord } from "./ui/heldKeys.ts";
 import { pictureMoves, pictureBlob } from "./store/pictures.ts";
@@ -316,8 +321,14 @@ acts.lines = (open) => {
   if (open) { overlay.open("lines"); setTimeout(() => masthead.focusLines(), 0); }
   else session.focusText();
 };
+const index = indexBuild({
+  index: searchIndex(layer.cache, (md) => flattenDocText(parseMarkdown(md)), undefined, __PARSER__),
+  keeper: dexieIndexKeeper(READER ? READER_DB + ".index" : NS + "index"),
+  schedule: pageSchedule,
+  onHidden: (cb) => document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") cb(); }),
+});
 const search = searchActs({
-  sr: screen.search, session, layer, journal, alerts, reader: READER,
+  sr: screen.search, session, layer, journal, alerts, index,
   opened: () => overlay.open("search"),
   focusRow: () => masthead.focusSearch(),
 });
@@ -545,7 +556,7 @@ primed.then(held).then(() => layer.warm()).then(() => loadWatch.landed(layer)).t
   if (migrated) session.refresh();
   reanswerOpen();
   landing.replayOwed();
-  search.buildIndex();
+  index.build();
   /* `?corner=pill` draws the paused pill on a profile with no backup
      folder, AFTER the launch run, which clears the trouble of an
      unconfigured backup: the one state no headless run reaches */

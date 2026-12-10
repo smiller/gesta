@@ -2,28 +2,35 @@ import { test, expect, vi, beforeEach } from "vitest";
 import { searchActs } from "./searchActs.ts";
 import { screenState } from "./screen.svelte.ts";
 import { journalOf } from "../store/headings.ts";
+import { indexBuild } from "../store/indexBuild.ts";
+import { searchIndex, type SearchIndex } from "../store/searchIndex.ts";
+import { memIndexKeeper } from "../store/indexStore.ts";
+import { parseMarkdown } from "../model/parse.ts";
+import { flattenDocText } from "../model/flatten.ts";
+import { alertWords, type Said } from "../model/alertText.ts";
 
-vi.mock("../store/indexStore.ts", () => ({ dexieIndexKeeper: () => ({ load: () => Promise.resolve([]), save: () => Promise.resolve(), drop: () => Promise.resolve() }) }));
-const GLOBALS = { document: { addEventListener() {}, visibilityState: "visible" }, window: {}, __PARSER__: "test" };
 beforeEach(() => {
   vi.useFakeTimers();
-  for (const [k, v] of Object.entries(GLOBALS)) vi.stubGlobal(k, v);
-  return () => { vi.useRealTimers(); vi.unstubAllGlobals(); };
+  return () => { vi.useRealTimers(); };
 });
 
-function rig(o: { warmed?: boolean; at?: { date: string; tag: string | null } } = {}) {
+const atOnce = { now: () => 0, idle: (run: () => void) => { setTimeout(run, 0); }, soon: (run: () => void) => { setTimeout(run, 0); } };
+function rig(o: { warmed?: boolean; at?: { date: string; tag: string | null }; broken?(index: SearchIndex): void } = {}) {
   const cache = { "commonplace/Links": "A link to [Horace](#commonplace/Horace) and one [outside](https://example.org/).\n", "commonplace/Horace": "Maecenas atavis edite regibus.\n" };
   const sr = screenState(5).search;
   const layer = { cache, warmed: o.warmed ?? true, storeReadFailed: false };
+  const words = searchIndex(cache, (md) => flattenDocText(parseMarkdown(md)), () => 0), said: string[] = [];
+  o.broken?.(words);
   const row = searchActs({
-    sr, layer, journal: journalOf(cache), reader: false, opened() {}, focusRow() {},
+    sr, layer, journal: journalOf(cache), opened() {}, focusRow() {},
+    index: indexBuild({ index: words, keeper: memIndexKeeper(), schedule: atOnce, onHidden() {} }),
     session: { current: o.at ?? { date: "commonplace", tag: "Links" }, save: { flush: () => Promise.resolve(true) }, focusText() {}, jump() {} } as never,
-    alerts: { progress: () => ({ step() {}, ok() {}, fail() {}, cancel() {} }), state: { busy: false } } as never,
+    alerts: { progress: () => ({ step() {}, ok: (t: Said) => said.push(alertWords(t)), fail: (t: Said) => said.push(alertWords(t)), cancel() {} }), state: { busy: false } } as never,
   });
-  return { sr, layer, row };
+  return { sr, layer, row, said };
 }
 
-async function asked(q: string, o: { warmed?: boolean } = {}) {
+async function asked(q: string, o: Parameters<typeof rig>[0] = {}) {
   const r = rig(o);
   r.row.toggle(true);
   r.row.query(q);
@@ -91,4 +98,14 @@ test("⌃⌘K reads the scope as it stands: Everything picked by hand closes the
   row.scope(sr.options.findIndex((o) => o.label === "Journal"));
   row.press();
   expect(scopeLabel(sr)).toBe("Everything");
+});
+
+test("an index that could not be built says so on its progress line; the next search builds it and is answered", async () => {
+  const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { sr, row, said } = await asked("outside", { broken: (index) => { const step = index.step.bind(index); let n = 0; index.step = (d) => { if (n++ === 0) throw new Error("the order could not be read"); return step(d); }; } });
+  expect([sr.answered, said]).toEqual([null, ["couldn’t build the search index — Error: the order could not be read"]]);
+  row.query("outside");
+  await vi.advanceTimersByTimeAsync(200);
+  expect([sr.answered, sr.list.rows.length]).toEqual(["outside", 1]);
+  quiet.mockRestore();
 });

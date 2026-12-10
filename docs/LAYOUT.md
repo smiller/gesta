@@ -72,7 +72,8 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   `conventions.ts` (a page's reference directives: read from its text,
   each at its level, as one record, and what is wrong with them),
   `headings.ts` (titles), `search.ts`,
-  `searchIndex.ts`, `indexStore.ts`, `bookmarks.ts`, `bookmarkStore.ts`,
+  `searchIndex.ts`, `indexBuild.ts` (the index built in idle steps and
+  kept between launches), `indexStore.ts`, `bookmarks.ts`, `bookmarkStore.ts`,
   `shortcuts.ts`, `contents.ts`, `readingOrder.ts` (the store's entries
   in the order their pages list them, for Search and the Title box), `foldMemory.ts` (which entries fold, and the
   sections each holds otherwise than it starts them), `placeState.ts`,
