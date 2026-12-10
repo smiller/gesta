@@ -21,3 +21,5 @@
 {"at":"2026-12-09T19:51","ev":"done","id":"A44.1.1","commits":["3650d17"]}
 {"at":"2026-12-09T21:46","ev":"add","id":"A44.1.2","list":"A","title":"The search index's build as its own module (architecture candidate B)","parent":"A44.1","detail":"Asked: 'A first, then B'; B's Q1-Q6 'yes'. Why: about 60 lines of searchActs.ts schedule the index build, reachable only through global stubs, with no test of a failed build, the retry or the keep. Done when: src/store/indexBuild.ts holds the build, made in main.ts and handed to Search; its tests pin one build, slices, keep, failure and retry; verify green, accepted and committed."}
 {"at":"2026-12-09T21:46","ev":"start","id":"A44.1.2"}
+{"at":"2026-12-09T22:03","ev":"done","id":"A44.1.2","commits":["67bba96"]}
+{"at":"2026-12-09T22:03","ev":"done","id":"A44.1","commits":["3650d17","67bba96"],"note":"A and B built; C on W9, D on W10"}
