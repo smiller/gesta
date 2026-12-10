@@ -60,7 +60,7 @@ function grouped(items: Item[]): ContentsLink[] {
 export interface SubOrder { names: string[]; rows: { name: string; group: string | null }[] | null; stated: boolean }
 export type Bearing = (key: string) => boolean;
 export type OrderMemo = Map<string, { md: string; links: ContentsLink[] }>;
-function linksOf(parentKey: string, parentMd: string, memo?: OrderMemo): ContentsLink[] {
+export function linksOf(parentKey: string, parentMd: string, memo?: OrderMemo): ContentsLink[] {
   let m = memo?.get(parentKey);
   if (!m || m.md !== parentMd) { m = { md: parentMd, links: parentMd ? contentsLinks(parentMd) : [] }; memo?.set(parentKey, m); }
   return m.links;

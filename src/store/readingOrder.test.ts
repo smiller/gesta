@@ -32,11 +32,17 @@ describe("the store in reading order", () => {
       "2020-01-03", "2020-01-02", "2020-01-02/b", "2020-01-02/a", "2019-12-31/lone",
     ]);
   });
-  it("names every page it read an order from, with the text it read", () => {
-    const { readFrom } = readingOrder(Object.keys(store), text);
-    expect(readFrom.get("bookshelf/Doctor Who")).toBe(store["bookshelf/Doctor Who"]);
-    expect(readFrom.get("2020-01-02")).toBe(store["2020-01-02"]);
-    expect(readFrom.has("commonplace/Zed")).toBe(false);
+  it("stands until a page it read an order from moves, or an entry under one gains or loses its text", () => {
+    const poet: Record<string, string> = { "bookshelf/Poet": "- [Odes](#bookshelf/Poet/Odes)\n- [Elegies](#bookshelf/Poet/Elegies)\n", "bookshelf/Poet/Odes": "o", "bookshelf/Poet/Elegies": "e", "bookshelf/Poet/Letters": "" };
+    const after = (k: string, md: string): boolean => { const now = { ...poet }, { stands } = readingOrder(Object.keys(now), (x) => now[x]); now[k] = md; return stands(); };
+    expect(after("bookshelf/Poet/Odes", "o, edited")).toBe(true);
+    expect(after("bookshelf/Poet", "no list")).toBe(false);
+    expect(after("bookshelf/Poet/Letters", "dear")).toBe(false);
+    expect(after("bookshelf/Poet/Odes", " ")).toBe(false);
+  });
+  it("a key with an empty part is placed once, like any other", () => {
+    const odd = ["2020-01-02", "2020-01-02/foo/", "2020-01-02//x", "commonplace/Books", "commonplace//y"];
+    expect(readingOrder(odd, () => "t").order.slice().sort()).toEqual(odd.slice().sort());
   });
   it("under one page: everything beneath it, in the same order, the page itself left out", () => {
     expect(readingOrderUnder(Object.keys(store), text, "bookshelf/Doctor Who")).toEqual([

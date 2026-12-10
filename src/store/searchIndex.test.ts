@@ -3,6 +3,21 @@ import { searchIndex, fingerprint } from "./searchIndex.ts";
 import { memIndexKeeper } from "./indexStore.ts";
 
 describe("searchIndex", () => {
+  it("a sub-entry written where it was blank is searched in the order its page now gives", () => {
+    const cache: Record<string, string> = { "bookshelf/Poet": "- [Odes](#bookshelf/Poet/Odes)\n- [Elegies](#bookshelf/Poet/Elegies)\n", "bookshelf/Poet/Odes": "o", "bookshelf/Poet/Elegies": "e", "bookshelf/Poet/Letters": "" };
+    const idx = searchIndex(cache, (md) => md), tags = () => idx.rows().map((r) => r.tag);
+    expect(tags()).toEqual(["Poet", "Poet/Odes", "Poet/Elegies"]);
+    cache["bookshelf/Poet/Letters"] = "dear";
+    expect(tags()).toEqual(["Poet", "Poet/Elegies", "Poet/Letters", "Poet/Odes"]);
+  });
+  it("a step reads no entry past its deadline, the first step included", () => {
+    const read = new Set<string>(), store: Record<string, string> = { "bookshelf/A": "a", "bookshelf/A/1": "one", "bookshelf/B": "b", "bookshelf/B/1": "one" };
+    const cache = new Proxy(store, { get: (t, k: string) => { read.add(k); return t[k]; } });
+    let clock = 0;
+    const idx = searchIndex(cache, (md) => { clock += 10; return md; }, () => clock);
+    expect(idx.step(5)).toEqual({ done: 1, total: 4 });
+    expect(read.size).toBe(1);
+  });
   it("rows in reading order: the order follows a page whose list moved, no key added or gone", () => {
     const list = (a: string, b: string) => "# Poet\n\n- [" + a + "](#bookshelf/Poet/" + a + ")\n- [" + b + "](#bookshelf/Poet/" + b + ")\n";
     const cache: Record<string, string> = { "bookshelf/Poet": list("Odes", "Elegies"), "bookshelf/Poet/Elegies": "e", "bookshelf/Poet/Odes": "o" };

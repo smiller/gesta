@@ -5,8 +5,8 @@
    step working until its deadline (pin: searchIndex.test › the chunked
    build stops at its deadline and resumes) */
 import { searchFold, type IndexRow } from "./search.ts";
-import { readingOrder, type StoreOrder } from "./readingOrder.ts";
-import type { OrderMemo } from "./contents.ts";
+import { readingOrder, parentsIn, type StoreOrder } from "./readingOrder.ts";
+import { linksOf, type OrderMemo } from "./contents.ts";
 import type { Known, KeptRow } from "./indexStore.ts";
 
 /* cyrb53: a text's fingerprint, its length beside it — a kept text is used
@@ -45,7 +45,7 @@ export function searchIndex(cache: Record<string, string>, flatten: (md: string)
   const memo: Record<string, { md: string; text: string; lower: string }> = Object.create(null);
   let known: Known = Object.create(null), keptKeys = new Set<string>();
   const parsed = new Map<string, KeptRow>();
-  let order: string[] | null = null, at = 0;
+  let toBuild: { keys: string[]; parents: Set<string> } | null = null, at = 0, built = false;
   const entry = (key: string): { text: string; lower: string } | null => {
     const md = cache[key];
     if (!md || !md.trim()) return null;
@@ -70,27 +70,29 @@ export function searchIndex(cache: Record<string, string>, flatten: (md: string)
     const cut = key.indexOf("/");
     return cut === -1 ? { date: key, tag: null } : { date: key.slice(0, cut), tag: key.slice(cut + 1) };
   };
-  /* the order is kept while the KEY SET and every page it was read from
-     stand: a scan per keystroke re-ordered every key before it read a byte,
-     and the whole store's reading order takes a quarter of a second (pin:
+  /* the order is kept while the KEY SET and what it was read from stand: a
+     scan per keystroke re-ordered every key before it read a byte (pin:
      searchIndex.test › rows in reading order) */
-  let orderSig = "", ordered: StoreOrder = { order: [], readFrom: new Map() };
+  let orderSig = "", ordered: StoreOrder = { order: [], stands: () => true };
   const linksMemo: OrderMemo = new Map(), text = (k: string): string => cache[k] ?? "";
-  const moved = (): boolean => [...ordered.readFrom].some(([k, md]) => text(k) !== md);
   const currentOrder = (): string[] => {
     const keys = Object.keys(cache), sig = JSON.stringify(keys);   /* a key may hold any character; the join is unambiguous */
-    if (sig !== orderSig || moved()) { orderSig = sig; ordered = readingOrder(keys, text, linksMemo); }
+    if (sig !== orderSig || !ordered.stands()) { orderSig = sig; ordered = readingOrder(keys, text, linksMemo); }
     return ordered.order;
   };
   return {
     step(deadlineMs) {
-      if (!order) { order = currentOrder(); at = 0; }
-      while (at < order.length && now() < deadlineMs) { entry(order[at]); at++; }
+      if (!toBuild) { const keys = Object.keys(cache); toBuild = { keys, parents: parentsIn(keys) }; }
+      const { keys, parents } = toBuild;
+      /* each page's links are read here, under the deadline: read all at once
+         by the first order, they held the page a quarter of a second (pin:
+         searchIndex.test › a step reads no entry past its deadline) */
+      while (at < keys.length && now() < deadlineMs) { const k = keys[at]; entry(k); if (parents.has(k)) linksOf(k, text(k), linksMemo); at++; }
       /* built: the kept texts are in the memo or no longer wanted; only their keys stay */
-      if (at >= order.length) known = Object.create(null);
-      return { done: at, total: order.length };
+      if (at >= keys.length) { currentOrder(); known = Object.create(null); built = true; }
+      return { done: at, total: keys.length };
     },
-    get complete() { return !!order && at >= order.length; },
+    get complete() { return built; },
     know(k) { known = k; keptKeys = new Set(Object.keys(k)); },
     made() { const out = [...parsed.values()]; parsed.clear(); return out; },
     stale() { const out = [...keptKeys].filter((k) => !(k in cache)); for (const k of out) keptKeys.delete(k); return out; },

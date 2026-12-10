@@ -29,3 +29,15 @@ should be sorted the same way."
 - 20:19 Help says Search follows the pages' order, the days newest first.
   Verify green; no Helium reading moved.
 - 20:22 U77 accepted; committed.
+- 22:11 A45, /code-review high 5a607fa..HEAD (U77, A44.1.1, A44.1.2):
+  234,357 tokens, three findings, all U77's, each reproduced or read and
+  fixed test-first:
+  - a key with an empty part (`2026-12-09/foo/`) overflowed the walk and
+    stopped Search for the whole store;
+  - the kept order missed a blank sub-entry gaining text, or one emptied;
+    the order now says itself whether it stands (`readFrom` gone, a part
+    of W9);
+  - the build's first step read every contents page at once: a 232 and
+    241 ms task after launch in Helium over the backup, now 52 ms at most
+    (`tools/out/a45long.ts`); searches time as before.
+- 22:43 A45 fixes accepted; committed.
