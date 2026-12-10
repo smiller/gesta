@@ -34,19 +34,19 @@ async function asked(q: string, o: { warmed?: boolean } = {}) {
 
 test("a typed query stands unanswered until its scan has run, then the rows and the query they answer are published together", async () => {
   const { sr, row, pending } = await asked("outside");
-  expect([pending, sr.answered, sr.rows.map((r) => r.result.tag)]).toEqual([null, "outside", ["Links"]]);
+  expect([pending, sr.answered, sr.list.rows.map((r) => r.result.tag)]).toEqual([null, "outside", ["Links"]]);
   row.query("outside l");
   expect(sr.answered).toBe(null);
 });
 
 test("a query with no hit is answered by the no-matches line", async () => {
   const { sr } = await asked("zzz");
-  expect(sr).toMatchObject({ answered: "zzz", rows: [], empty: "No matches." });
+  expect(sr).toMatchObject({ answered: "zzz", list: { rows: [], empty: "No matches." } });
 });
 
 test("while the journal loads a query stands unanswered; the load's reanswer answers it", async () => {
   const { sr, layer, row } = await asked("outside", { warmed: false });
-  expect(sr).toMatchObject({ answered: null, empty: "Still loading…" });
+  expect(sr).toMatchObject({ answered: null, list: { empty: "Still loading…" } });
   layer.warmed = true;
   row.reanswer();
   await vi.advanceTimersByTimeAsync(0);
@@ -75,10 +75,10 @@ test("⌃⌘K widening keeps the query and answers it again over Everything", as
   row.press();
   row.query("Maecenas");
   await vi.advanceTimersByTimeAsync(150);
-  expect(sr.rows.map((r) => r.result.tag)).toEqual([]);
+  expect(sr.list.rows.map((r) => r.result.tag)).toEqual([]);
   row.press();
   await vi.advanceTimersByTimeAsync(0);
-  expect([sr.query, sr.answered, sr.rows.map((r) => r.result.tag)]).toEqual(["Maecenas", "Maecenas", ["Horace"]]);
+  expect([sr.query, sr.answered, sr.list.rows.map((r) => r.result.tag)]).toEqual(["Maecenas", "Maecenas", ["Horace"]]);
 });
 
 test("⌃⌘K reads the scope as it stands: Everything picked by hand closes the row, Journal picked by hand widens it", () => {

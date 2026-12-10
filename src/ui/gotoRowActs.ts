@@ -5,7 +5,9 @@ import type { Screen } from "./screen.svelte.ts";
 import { gotoLevels, gotoPick, type Level } from "./gotoRowModel.ts";
 import { said } from "../model/alertText.ts";
 import { entryHash, splitKey } from "../store/keys.ts";
-import { titleReader, boxFor, requeried, dropped, withActive, walked, keyAt, activeKey, type Titles } from "./titleBoxActs.ts";
+import { titleReader, boxFor, requeried, dropped, type Titles } from "./titleBoxActs.ts";
+import { walked, hovered, activeRow, type ResultsList } from "./resultsListModel.ts";
+import type { TitleBox, TitleRow } from "./titleBoxModel.ts";
 
 export interface GotoRowDeps {
   gt: Screen["goto"];
@@ -19,13 +21,15 @@ export interface GotoRowDeps {
 }
 export interface TitleKeys { query(q: string): void; walk(dir: 1 | -1): void; hover(i: number): void; pick(i: number): void; enter(): void; drop(): void }
 export interface GotoRow { toggle(open: boolean): void; enter(): void; pick(level: number, value: string, ns?: string): void; reanswer(): void; title: TitleKeys }
+const activeKey = (box: TitleBox | null): string | null => (box ? activeRow(box.list)?.key ?? null : null);
 function titleKeys(gt: Screen["goto"], titles: Titles, go: (key: string | null) => void): TitleKeys {
   const set = (box: Screen["goto"]["title"]): void => { gt.title = box; };
+  const onList = (f: (l: ResultsList<TitleRow>) => ResultsList<TitleRow>): void => set(gt.title && { ...gt.title, list: f(gt.title.list) });
   return {
     query: (q) => set(requeried(gt.title, q, titles)),
-    walk: (dir) => set(walked(gt.title, dir)),
-    hover: (i) => set(withActive(gt.title, i)),
-    pick: (i) => go(keyAt(gt.title, i)),
+    walk: (dir) => onList((l) => walked(l, dir)),
+    hover: (i) => onList((l) => hovered(l, i)),
+    pick: (i) => go(gt.title?.list.rows[i]?.key ?? null),
     enter: () => go(activeKey(gt.title)),
     drop: () => set(dropped(gt.title, titles)),
   };

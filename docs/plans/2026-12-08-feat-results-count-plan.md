@@ -33,3 +33,12 @@ consistent as possible."
   for the focus before redrawing. Not reproduced: a new answer kept the
   scroll (read in Helium on both lists). Kept as mocked: the double rule.
 - 20:06 A44 accepted; committed.
+- 20:27 Architecture run (A44.1) over 14 files: 4 candidates; the walk 113,522 tokens.
+- 20:54 A44.1.1 (candidate A, Q1-Q9 "yes"): src/ui/resultsListModel.ts holds
+  both lists' rows, active row, count and empty lines; resultCount.ts and
+  the Title box's walk helpers folded in; both publish one list shape.
+  ↓ over 10,000 rows took 21-23 ms when the component read the list whole,
+  16.6 ms through derived rows, as before (`tools/out/walktime.ts`). The
+  first derived scroll missed a new answer after a scroll; the layout
+  section's readings caught it, and the scroll now reads the list.
+- 19:50 A44.1.1 accepted; committed.

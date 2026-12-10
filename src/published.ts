@@ -4,13 +4,15 @@ export type Fading = "info" | "success";
 /* what each kind of alert holds while it is live */
 export type LiveAlerts = Partial<Record<Kind, string>> & { latest?: Fading };
 export interface SaidLog { n: number; recent: { n: number; kind: Kind; text: string }[] }
-/* the search row: open, the query its rows answer (null until a scan,
-   the load or the index answers it), how many rows, the explanatory line */
-export interface SearchShown { open: boolean; answered: string | null; rows: number; empty: string }
-/* the Go to row's Title box: what it searches under, what is typed, how
-   many titles match and the first of them, which is active, the line
-   when none does */
-export interface TitleBoxShown { under: string; query: string; rows: number; titles: string[]; active: number; none: string }
+/* a results list: how many rows, which is active (-1 for none), its count
+   line and its line in place of rows */
+export interface ListShown { rows: number; active: number; count: string; empty: string }
+/* the search row: open, and the query its rows answer (null until a scan,
+   the load or the index answers it) */
+export interface SearchShown extends ListShown { open: boolean; answered: string | null }
+/* the Go to row's Title box: what it searches under, what is typed, the
+   first titles that match */
+export interface TitleBoxShown extends ListShown { under: string; query: string; titles: string[] }
 /* the page's state published on the root, each value under its own
    attribute, for the headless tools to read without waiting on what is
    drawn */

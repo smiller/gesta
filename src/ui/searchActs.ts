@@ -1,5 +1,5 @@
 import type { Session } from "../session.ts";
-import { stepped } from "./pickKeys.ts";
+import { listOf, noList, walked, hovered } from "./resultsListModel.ts";
 import { shelvesText } from "./rootListing.ts";
 import type { EntryLayer } from "../store/entries.ts";
 import type { Journal } from "../store/reference.ts";
@@ -115,7 +115,7 @@ export function searchActs(d: SearchDeps): SearchRow {
   let builtFor = "";
   const notReady = (): boolean => {
     const state = loadState(layer);
-    if (state !== "in") { sr.empty = state === "failed" ? "Couldn’t load entries." : "Still loading…"; return true; }
+    if (state !== "in") { sr.list = listOf([], { empty: state === "failed" ? "Couldn’t load entries." : "Still loading…" }); return true; }
     if (index.complete) return false;
     /* not while an op holds the line: its report would be lost
        (pin: alertLedger.test › a newer progress retires the older handle) */
@@ -126,17 +126,14 @@ export function searchActs(d: SearchDeps): SearchRow {
   const showResults = (q: string): void => {
     const scope = scopeNow();
     const results = searchEntries(index.rows(), q, scope);
-    if (!results.length) { sr.empty = "No matches."; return; }
-    sr.capped = results.length > SEARCH_CAP;
-    sr.rows = results.slice(0, SEARCH_CAP).map((result) => ({ result, where: resultLabel(result, scope, journal), runs: snippetRuns(result.snippet, q) }));
+    sr.list = listOf(results.map((result) => ({ result, where: resultLabel(result, scope, journal), runs: snippetRuns(result.snippet, q) })), { empty: "No matches.", cap: SEARCH_CAP });
     builtFor = q;
-    sr.active = 0;
   };
   const answerQuery = (q: string): void => { showResults(q); sr.answered = q; };
   const renderSearch = (): void => {
     if (!sr.open) return;
     const q = sr.query.trim();
-    sr.rows = []; sr.capped = false; sr.active = -1; sr.empty = ""; sr.answered = null;
+    sr.list = noList; sr.answered = null;
     if (!q) { sr.answered = q; return; }
     if (!notReady()) answerQuery(q);
   };
@@ -169,20 +166,19 @@ export function searchActs(d: SearchDeps): SearchRow {
   const scopeSearch = (at: number): void => { sr.scopeAt = at; cancelScan(); renderSearch(); };
   const walkSearch = (dir: 1 | -1): void => {
     flushScan();
-    if (!sr.rows.length) return;
-    sr.active = stepped(sr.active, dir, sr.rows.length);
+    sr.list = walked(sr.list, dir);
   };
   const pickSearch = (i: number): void => {
-    const row = sr.rows[i];
+    const row = sr.list.rows[i];
     if (!row) return;
     const q = builtFor;
     openRow(false);
     session.jump(row.result.date, row.result.tag, { q, nth: row.result.nth }, true);
   };
-  const enterSearch = (): void => { flushScan(); if (sr.active >= 0) pickSearch(sr.active); };
+  const enterSearch = (): void => { flushScan(); if (sr.list.active >= 0) pickSearch(sr.list.active); };
   return {
     toggle: toggleSearch, press, query: querySearch, scope: scopeSearch, walk: walkSearch, pick: pickSearch, enter: enterSearch,
-    hover: (i: number) => { sr.active = i; },
+    hover: (i: number) => { sr.list = hovered(sr.list, i); },
     buildIndex: () => buildIndex(), reanswer: () => { if (sr.open) renderSearch(); },
   };
 }

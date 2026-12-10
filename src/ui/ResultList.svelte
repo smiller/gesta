@@ -8,22 +8,27 @@
 <script lang="ts" generics="T">
   import type { Snippet } from "svelte";
   import { scrolledTo } from "./pickKeys.ts";
-  let { name, rows, key, active, head = "", empty = "", onPick, onHover, row }: {
+  import type { ResultsList } from "./resultsListModel.ts";
+  let { name, list, key, onPick, onHover, row }: {
     name: string;
-    rows: readonly T[];
+    list: ResultsList<T>;
     key: (r: T, i: number) => unknown;
-    active: number;
-    head?: string;
-    empty?: string;
     onPick: (i: number) => void;
     onHover: (i: number) => void;
     row: Snippet<[T]>;
   } = $props();
+  /* a walk hands over a new list holding the same rows: read through their
+     own derived, the rows are not drawn again on each arrow. Over a capped
+     answer of 10,000 rows in Helium a step took 21-23 ms read off the list,
+     16.7 ms through these. The scroll reads the list itself, so a new answer
+     whose first row is active as before still scrolls to it (pin: results
+     list layout › a new answer after a scroll) */
+  const rows = $derived(list.rows), active = $derived(list.active);
   const hits: HTMLElement[] = $state([]);
   let countHeight = $state(0);
   let byPointer = false;
   $effect(() => {
-    const at = scrolledTo(active, byPointer);
+    const at = scrolledTo(list.active, byPointer);
     byPointer = false;
     if (at !== null) hits[at]?.scrollIntoView({ block: "nearest" });
   });
@@ -31,9 +36,9 @@
 
 <!-- the count's own height: a row the keys walk up to is never scrolled
      under it (pin: results list layout › walked back up under the count) -->
-<ul class="results {name}" hidden={!rows.length && !empty && !head} style:scroll-padding-top={head ? countHeight + "px" : null}>
-  {#if head}<li class="count" bind:offsetHeight={countHeight}>{head}</li>{/if}
-  {#if empty}<li class="empty">{empty}</li>{/if}
+<ul class="results {name}" hidden={!rows.length && !list.empty} style:scroll-padding-top={list.count ? countHeight + "px" : null}>
+  {#if list.count}<li class="count" bind:offsetHeight={countHeight}>{list.count}</li>{/if}
+  {#if list.empty}<li class="empty">{list.empty}</li>{/if}
   {#each rows as r, i (key(r, i))}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
     <li class="hit" bind:this={hits[i]} class:active={i === active} onmousemove={() => { if (i !== active) { byPointer = true; onHover(i); } }} onclick={() => onPick(i)}>{@render row(r)}</li>

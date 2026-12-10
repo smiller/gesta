@@ -92,7 +92,8 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   labelled, capped where a dropdown shows them), `menuModel.ts` (a menu's items, keys, letters typed, its acts,
   why it closed and what the one slot holds), `wordLeads.ts` (a word led by
   what is typed, case and accents aside, for the menus' letters and the Title box; the
-  marks on a match), `resultCount.ts` (the line heading a results list),
+  marks on a match), `resultsListModel.ts` (a results list: its rows, the active row, its
+  count and empty lines, what it publishes),
   `subEntries.ts`, `lifecycle.ts` (the six acts over
   entries, over ports), `keptState.ts` (what the browser keeps by entry
   key: places, folds, bookmarks, told once per act), `overlays.ts` (one thing open at a time),

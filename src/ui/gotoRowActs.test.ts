@@ -23,23 +23,23 @@ function rowOn(tag: string, cache = poet(), held: (gt: Screen["goto"]) => () => 
   row.toggle(true);
   return { gt, row, went, cache };
 }
-const titles = (gt: Screen["goto"]) => gt.title!.rows.map((r) => r.title);
+const titles = (gt: Screen["goto"]) => gt.title!.list.rows.map((r) => r.title);
 
 test("the row opened on an author of many titles stands its Title box empty under the author; a letter answers, the first match active", () => {
   const { gt, row } = rowOn("Poet");
-  expect(gt.title).toEqual({ label: "The Poet", query: "", rows: [], active: -1 });
+  expect(gt.title).toEqual({ label: "The Poet", query: "", list: { rows: [], active: -1, count: "", empty: "" } });
   row.title.query("ode 1");
   expect(titles(gt)).toEqual(["Ode 1", "Ode 10", "Ode 11", "Ode 12"]);
-  expect(gt.title!.active).toBe(0);
+  expect(gt.title!.list.active).toBe(0);
 });
 
 test("the arrows walk the matches round; Enter closes the row and then goes to the entry; emptying the box drops them", () => {
   const { gt, row, went } = rowOn("Poet");
   row.title.query("ode 1");
   row.title.walk(-1);
-  expect(gt.title!.active).toBe(3);
+  expect(gt.title!.list.active).toBe(3);
   row.title.drop();
-  expect(gt.title).toMatchObject({ query: "", rows: [], active: -1 });
+  expect(gt.title).toMatchObject({ query: "", list: { rows: [], active: -1 } });
   row.title.query("ode 1");
   row.title.walk(1);
   row.title.enter();
@@ -57,9 +57,9 @@ test("a title picked closes the row and goes to it", () => {
 test("a book picked in the dropdowns narrows what is typed already; the row closed takes the box away", () => {
   const { gt, row } = rowOn("Poet");
   row.title.query("of");
-  expect(gt.title!.rows).toHaveLength(12);
+  expect(gt.title!.list.rows).toHaveLength(12);
   row.pick(1, "Poems");
-  expect(gt.title).toMatchObject({ label: "Poems", query: "of", rows: [] });
+  expect(gt.title).toMatchObject({ label: "Poems", query: "of", list: { rows: [] } });
   row.toggle(false);
   expect(gt.title).toBeNull();
 });
@@ -92,10 +92,10 @@ test("a re-read on the warm keeps the match the arrows stood on, or the first wh
   row.title.walk(1);
   cache["bookshelf/Poet/Poems/12"] = "# Ode 12";
   row.reanswer();
-  expect(titles(gt)[gt.title!.active]).toBe("Ode 11");
+  expect(titles(gt)[gt.title!.list.active]).toBe("Ode 11");
   delete cache["bookshelf/Poet/Poems/11"];
   row.reanswer();
-  expect(gt.title!.active).toBe(0);
+  expect(gt.title!.list.active).toBe(0);
 });
 
 test("a re-read on the warm asks whether the row holds the focus before its levels are drawn again", () => {

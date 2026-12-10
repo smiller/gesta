@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { titleScope, titlesUnder, titleMatches, noTitle, titleBoxShown, TITLES_ON_A_SCREEN, type TitleRow } from "./titleBoxModel.ts";
+import { listOf, hovered } from "./resultsListModel.ts";
 import { gotoLevels, gotoPick, type Level } from "./gotoRowModel.ts";
 import { journalOf } from "../store/headings.ts";
 
@@ -78,13 +79,13 @@ describe("titleMatches", () => {
 });
 describe("the Title box as shown", () => {
   it("an answer with no title says so, naming the scope and what was typed; nothing typed says nothing", () => {
-    expect(noTitle({ label: "Doctor Who", query: " zzq ", rows: [], active: -1 })).toBe("No title under Doctor Who matches “zzq”.");
-    expect(noTitle({ label: "Doctor Who", query: "", rows: [], active: -1 })).toBe("");
+    expect(noTitle("Doctor Who", " zzq ")).toBe("No title under Doctor Who matches “zzq”.");
+    expect(noTitle("Doctor Who", "")).toBe("");
   });
   it("is published with its first twenty titles only, the count of all of them beside", () => {
     const rows = Array.from({ length: 25 }, (_, i) => ({ key: "bookshelf/A/" + i, title: "T " + i, where: "" }));
-    expect(titleBoxShown({ label: "A", query: "t", rows, active: 2 })).toEqual({ under: "A", query: "t", rows: 25, titles: rows.slice(0, 20).map((r) => r.title), active: 2, none: "" });
-    expect(titleBoxShown({ label: "A", query: "zz", rows: [], active: -1 })).toMatchObject({ rows: 0, titles: [], none: "No title under A matches “zz”." });
+    expect(titleBoxShown({ label: "A", query: "t", list: hovered(listOf(rows), 2) })).toEqual({ under: "A", query: "t", rows: 25, titles: rows.slice(0, 20).map((r) => r.title), active: 2, count: "25 matches", empty: "" });
+    expect(titleBoxShown({ label: "A", query: "zz", list: listOf([], { empty: noTitle("A", "zz") }) })).toMatchObject({ rows: 0, titles: [], empty: "No title under A matches “zz”." });
     expect(titleBoxShown(null)).toBeNull();
   });
 });

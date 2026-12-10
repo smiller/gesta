@@ -3,6 +3,7 @@ import type { Opened } from "./menuModel.ts";
 import type { ScopeOption } from "./searchModel.ts";
 import type { Level } from "./gotoRowModel.ts";
 import type { TitleBox } from "./titleBoxModel.ts";
+import { noList, type ResultsList } from "./resultsListModel.ts";
 import type { AskKind } from "../editor/goto.ts";
 import type { BookmarkRow } from "./bookmarksModel.ts";
 import type { Shortcut } from "../store/shortcuts.ts";
@@ -18,12 +19,7 @@ export interface SearchState {
   query: string;
   options: ScopeOption[];
   scopeAt: number;
-  rows: SearchRow[];
-  /* the explanatory line in place of rows: "No matches.", "Still loading…" */
-  empty: string;
-  capped: boolean;
-  /* the row ↑↓ landed on, -1 for none */
-  active: number;
+  list: ResultsList<SearchRow>;
   /* the query, trimmed, that the rows or the explanatory line answer; null
      while a scan, the load or the index is still to answer it */
   answered: string | null;
@@ -68,7 +64,7 @@ export const EMPTY_MASTHEAD: MastheadModel = { crumbs: [], leaf: null, title: ""
 export function screenState(interval: number): Screen {
   const screen = $state<Screen>({
     masthead: EMPTY_MASTHEAD, opened: null, menuRows: [], menuEmpty: "", menu: { sel: -1 },
-    search: { open: false, query: "", options: [], scopeAt: 0, rows: [], empty: "", capped: false, active: -1, answered: null },
+    search: { open: false, query: "", options: [], scopeAt: 0, list: noList, answered: null },
     goto: { open: false, levels: [], title: null },
     formatToolbar: { show: false, left: 0, top: 0, incode: false, on: {}, canTag: false, canRefAll: false, tagTitle: "" },
     copy: { show: false, top: 0, right: 0, minWidth: 0, title: "", label: "copy" },

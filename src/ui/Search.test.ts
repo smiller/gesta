@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { render } from "svelte/server";
 import Search from "./Search.svelte";
 import { screenState } from "./screen.svelte.ts";
+import { listOf, hovered } from "./resultsListModel.ts";
 
 const none = () => {};
 function draw(patch: Partial<ReturnType<typeof screenState>["search"]>): string {
@@ -22,17 +23,18 @@ describe("Search", () => {
     expect(html).toMatch(/<optgroup label="Commonplaces">(<!--[^>]*-->)*<option value="2" selected[^>]*>Books/);
   });
   it("open, with rows: the cap line heading them, the where, the marked snippet, the active bar", () => {
-    const html = draw({ open: true, query: "sister", options, active: 1, capped: true, rows: [
+    const html = draw({ open: true, query: "sister", options, list: hovered(listOf([
       { result: { date: "2026-09-07", tag: null, nth: 0, snippet: "" }, where: "2026-09-07", runs: [{ text: "her ", mark: false }, { text: "sister", mark: true }] },
       { result: { date: "commonplace", tag: "Books", nth: 0, snippet: "" }, where: "Books", runs: [{ text: "x", mark: false }] },
-    ] });
+      { result: { date: "commonplace", tag: "Books", nth: 1, snippet: "" }, where: "Books", runs: [{ text: "y", mark: false }] },
+    ], { cap: 2 }), 1) });
     expect(html).toMatch(/<details class="page-search[^"]*" open/);
     expect(html).toMatch(/<li class="hit[^"]*">(<!--[^>]*-->)*<span class="where[^"]*">2026-09-07<\/span>/);
     expect(html).toMatch(/<mark class="[^"]*">sister<\/mark>/);
     expect(html).toMatch(/<li class="hit[^"]*active[^"]*">/);
-    expect(html).toMatch(/<li class="count[^"]*">Showing the first 10,000 matches — narrow your search\.<\/li>(<!--[^>]*-->|\s)*<li class="hit/);
+    expect(html).toMatch(/<li class="count[^"]*">Showing the first 2 matches — narrow your search\.<\/li>(<!--[^>]*-->|\s)*<li class="hit/);
   });
   it("the empty line", () => {
-    expect(draw({ open: true, options, empty: "No matches." })).toMatch(/<li class="empty[^"]*">No matches\./);
+    expect(draw({ open: true, options, list: listOf([], { empty: "No matches." }) })).toMatch(/<li class="empty[^"]*">No matches\./);
   });
 });

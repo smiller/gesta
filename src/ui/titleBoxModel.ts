@@ -3,6 +3,7 @@ import { readingOrderUnder } from "../store/readingOrder.ts";
 import { everyWordLeads } from "./wordLeads.ts";
 import type { GotoWorld, Level } from "./gotoRowModel.ts";
 import type { TitleBoxShown } from "../published.ts";
+import { listShown, type ResultsList } from "./resultsListModel.ts";
 
 /* an author with this many titles under it or fewer shows them all on a
    screen, and gets no box (pin: titleBoxModel.test › is none for an author
@@ -39,10 +40,10 @@ export function titleMatches(rows: TitleRow[], query: string): TitleRow[] {
   const leads = everyWordLeads(query);
   return leads ? rows.filter((r) => leads(r.title)) : [];
 }
-export interface TitleBox { label: string; query: string; rows: TitleRow[]; active: number }
-export const noTitle = (box: TitleBox): string => (box.query.trim() && !box.rows.length ? "No title under " + box.label + " matches “" + box.query.trim() + "”." : "");
+export interface TitleBox { label: string; query: string; list: ResultsList<TitleRow> }
+export const noTitle = (label: string, query: string): string => (query.trim() ? "No title under " + label + " matches “" + query.trim() + "”." : "");
 /* the first twenty titles only: a letter under a thousand-title author
    would rewrite the root's attribute at every keystroke */
 const PUBLISHED_TITLES = 20;
 export const titleBoxShown = (box: TitleBox | null): TitleBoxShown | null =>
-  box ? { under: box.label, query: box.query, rows: box.rows.length, titles: box.rows.slice(0, PUBLISHED_TITLES).map((r) => r.title), active: box.active, none: noTitle(box) } : null;
+  box ? { under: box.label, query: box.query, titles: box.list.rows.slice(0, PUBLISHED_TITLES).map((r) => r.title), ...listShown(box.list) } : null;

@@ -2,12 +2,10 @@
      focus, and the select's arrows open its own list. -->
 <script lang="ts">
   import type { SearchState } from "./screen.svelte.ts";
-  import { SEARCH_CAP } from "../store/search.ts";
   import { optionGroups, searchShown } from "./searchModel.ts";
   import { publish } from "../published.ts";
   import { resultKey } from "./pickKeys.ts";
   import ResultList from "./ResultList.svelte";
-  import { countLine } from "./resultCount.ts";
   let { search, onToggle, onQuery, onScope, onWalk, onEnter, onPick, onHover }: {
     search: SearchState;
     onToggle: (open: boolean) => void;
@@ -38,8 +36,7 @@
     </select>
     <input type="search" class="search-input" placeholder="Search" aria-label="Search entries" autocomplete="off"
       bind:this={input} value={search.query} oninput={(e) => onQuery(e.currentTarget.value)} onkeydown={(e) => resultKey(e, { walk: onWalk, enter: onEnter })}>
-    <ResultList name="search-results" rows={search.rows} key={(_, i) => i} active={search.active} empty={search.empty}
-      head={countLine(search.rows.length, search.capped ? SEARCH_CAP : null)} {onPick} {onHover}>
+    <ResultList name="search-results" list={search.list} key={(_, i) => i} {onPick} {onHover}>
       {#snippet row(r)}
         <span class="where">{r.where}</span>
         <span class="snip">{#each r.runs as run, k (k)}{#if run.mark}<mark>{run.text}</mark>{:else}{run.text}{/if}{/each}</span>

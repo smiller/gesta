@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { listOf } from "./resultsListModel.ts";
 import { defaultScope, scopeOptions, resultLabel, sameScope, optionGroups, searchShown } from "./searchModel.ts";
 import { screenState } from "./screen.svelte.ts";
 import { journalOf } from "../store/headings.ts";
@@ -80,10 +81,10 @@ describe("optionGroups", () => {
 });
 
 describe("searchShown", () => {
-  it("what the row shows: open, the query its rows answer, how many rows, the explanatory line", () => {
+  it("what the row shows: open, the query its rows answer, and its results list as every results list is published", () => {
     const sr = screenState(5).search;
-    expect(searchShown(sr)).toEqual({ open: false, answered: null, rows: 0, empty: "" });
-    Object.assign(sr, { open: true, query: "outside ", answered: "outside", rows: [{ result: r("commonplace", "Links"), where: "Links", runs: [] }] });
-    expect(searchShown(sr)).toEqual({ open: true, answered: "outside", rows: 1, empty: "" });
+    expect(searchShown(sr)).toEqual({ open: false, answered: null, rows: 0, active: -1, count: "", empty: "" });
+    Object.assign(sr, { open: true, query: "outside ", answered: "outside", list: listOf([{ result: r("commonplace", "Links"), where: "Links", runs: [] }]) });
+    expect(searchShown(sr)).toEqual({ open: true, answered: "outside", rows: 1, active: 0, count: "1 match", empty: "" });
   });
 });
