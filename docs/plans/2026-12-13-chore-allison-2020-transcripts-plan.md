@@ -35,3 +35,12 @@ recordings, like the Allison Mondel Transcripts of 2025.
   each new section (verify.ts). 330,052 words of transcript.
 - 14:59 — Imported and backed up by the user: the backup matches the folder, 73 of 73
   files identical (cmp).
+- 15:08 — U80, asked: every transcript a sub-entry of the commonplace so its search covers
+  them; 2025's too (yes); transcript-only days kept as links (yes); headed "# 10 May 2021"
+  (yes). move.ts from the backup → ~/Desktop/gesta-imports/gesta-allison-subentries: 89
+  sub-entries (previous/next and journal links), 89 days each keeping its text and one
+  link, the page's 89 links re-pointed; 179 files, all round-trip; each day plus its
+  sub-entry gives back the backup's text less the 89 old session-link lines.
+- 15:14 — Imported and backed up by the user: 179 of 179 files identical (cmp). Speaker
+  lines left in 8 journal days are the user's own (notes above the session; 26 November
+  2025's "Attempt at a tidied-up shorter version", its own section).
