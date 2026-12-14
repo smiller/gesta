@@ -6,10 +6,10 @@ import type { Journal } from "../store/reference.ts";
 import type { Screen } from "./screen.svelte.ts";
 import type { Alerts, Progress } from "./alertLedger.svelte.ts";
 import type { IndexBuild } from "../store/indexBuild.ts";
-import { searchEntries, snippetRuns, SEARCH_CAP, SCOPE_EVERYTHING } from "../store/search.ts";
+import { searchEntries, snippetRuns, SEARCH_CAP } from "../store/search.ts";
 import { failWhy, errText } from "../store/files.ts";
 import { said } from "../model/alertText.ts";
-import { scopeOptions, defaultScope, sameScope, resultLabel } from "./searchModel.ts";
+import { scopeOptions, defaultScope, sameScope, resultLabel, widened } from "./searchModel.ts";
 import { loadState } from "./journalLoad.ts";
 
 export interface SearchDeps {
@@ -24,8 +24,8 @@ export interface SearchDeps {
 }
 export interface SearchRow {
   toggle(open: boolean): void;
-  /* ⌃⌘K: opens the row on the entry's own scope, then widens it to
-     Everything, then closes it, by the scope as it stands */
+  /* ⌃⌘K: opens the row on the entry's own scope, then widens it, then
+     closes it on Everything, by the scope as it stands */
   press(): void;
   query(q: string): void; scope(at: number): void; walk(dir: 1 | -1): void; hover(i: number): void; pick(i: number): void; enter(): void;
   reanswer(): void;
@@ -90,11 +90,11 @@ export function searchActs(d: SearchDeps): SearchRow {
     renderSearch();
   };
   const toggleSearch = openRow;
-  const everywhere = (): number => sr.options.findIndex((o) => o.scope.kind === SCOPE_EVERYTHING.kind);
   const press = (): void => {
     if (!sr.open) { openRow(true); return; }
-    if (sr.scopeAt === everywhere()) { openRow(false); return; }
-    scopeSearch(everywhere());
+    const next = widened(scopeNow());
+    if (!next) { openRow(false); return; }
+    scopeSearch(sr.options.findIndex((o) => sameScope(o.scope, next)));
     focusRow();
   };
   const querySearch = (q: string): void => { sr.query = q; sr.answered = null; cancelScan(); searchTimer = setTimeout(() => { searchTimer = null; renderSearch(); }, 150); };

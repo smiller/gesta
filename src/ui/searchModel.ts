@@ -7,7 +7,7 @@
    unregistered book joins its own group) */
 import { nsOf, tagParts, entryKey, isDayKey, KEYED_NS, NS_KEYS, COMMONPLACE_KEY, capitalized, plural } from "../store/keys.ts";
 import type { Journal } from "../store/reference.ts";
-import { SCOPE_EVERYTHING, SCOPE_JOURNAL, SCOPE_COMMONPLACES, bookScope, type Scope, type Result } from "../store/search.ts";
+import { SCOPE_EVERYTHING, SCOPE_JOURNAL_AND_COMMONPLACES, SCOPE_JOURNAL, SCOPE_COMMONPLACES, bookScope, type Scope, type Result } from "../store/search.ts";
 import { rootLabel, listing, LABEL_CAP, type Listed } from "./rootListing.ts";
 import { trimLabel } from "../model/trim.ts";
 import type { SearchState } from "./screen.svelte.ts";
@@ -17,6 +17,13 @@ import { listShown } from "./resultsListModel.ts";
 export interface ScopeOption { label: string; scope: Scope; group: string | null }
 export function defaultScope(date: string, tag: string | null): Scope {
   return nsOf(date) && tag ? bookScope(date, tagParts(tag).name) : SCOPE_JOURNAL;
+}
+/* ⌃⌘K's next scope: the journal and a commonplace widen to the two together
+   first, a bookshelf scope straight to Everything; none past Everything */
+export function widened(scope: Scope): Scope | null {
+  if (scope.kind === "everything") return null;
+  const own = scope.kind === "journal" || scope.kind === "commonplaces" || (scope.kind === "book" && scope.ns === COMMONPLACE_KEY);
+  return own ? SCOPE_JOURNAL_AND_COMMONPLACES : SCOPE_EVERYTHING;
 }
 export function sameScope(a: Scope, b: Scope): boolean {
   if (a.kind === "book" && b.kind === "book") return a.ns === b.ns && a.book === b.book;
@@ -39,8 +46,9 @@ export function scopeOptions(date: string, tag: string | null, w: ScopeWorld): S
   const open = defaultScope(date, tag);
   return [
     { label: "Everything", scope: SCOPE_EVERYTHING, group: null },
+    { label: "Journal and " + nsGroupLabel(COMMONPLACE_KEY), scope: SCOPE_JOURNAL_AND_COMMONPLACES, group: null },
     { label: "Journal", scope: SCOPE_JOURNAL, group: null },
-    { label: "All " + nsGroupLabel(COMMONPLACE_KEY), scope: SCOPE_COMMONPLACES, group: null },
+    { label: nsGroupLabel(COMMONPLACE_KEY), scope: SCOPE_COMMONPLACES, group: null },
     ...NS_KEYS.flatMap((ns) => nsOptions(ns, open, w)),
   ];
 }

@@ -257,8 +257,9 @@ section("list", async () => {
   await log("a list typed: bullet, Enter, Tab, Enter, Shift-Tab twice", { md: await A.stored(page), text: listSaid });
   await log("the gap between the two outer items, and a line's height", await laid(R.listGaps));
 });
-/* ⌃⌘K three times on a book, a commonplace and a journal day: the row opens
-   on the entry's own scope, then widens to Everything, then closes */
+/* ⌃⌘K on a book, a commonplace and a journal day: the row opens on the
+   entry's own scope, widens (the commonplace and the day through Journal and
+   Commonplaces) to Everything, then closes */
 const searchShown = () => page.evaluate(() => ({ open: !!document.querySelector<HTMLDetailsElement>(".page-search")?.open, scope: document.querySelector<HTMLSelectElement>(".page-search select")?.selectedOptions[0]?.textContent ?? null, inBox: !!document.activeElement?.classList.contains("search-input") }));
 /* in the page: the row as `w` says, open with the focus in its box, on
    Everything, or closed */
@@ -274,10 +275,13 @@ async function pressK(want: string): Promise<Awaited<ReturnType<typeof searchSho
   return searchShown();
 }
 async function searchWidened(): Promise<void> {
-  for (const hash of ["bookshelf/Boethius/Consolatio", "commonplace/Horace", "2026-09-06"]) {
+  const ways: [string, string[]][] = [["bookshelf/Boethius/Consolatio", ["Everything"]], ["commonplace/Horace", ["Journal and Commonplaces", "Everything"]], ["2026-09-06", ["Journal and Commonplaces", "Everything"]]];
+  for (const [hash, widening] of ways) {
     await go(hash);
-    const presses = [await pressK("open"), await pressK("Everything"), await pressK("closed")];
-    await log("⌃⌘K three times on " + decodeURIComponent(hash), { presses });
+    const presses = [await pressK("open")];
+    for (const w of widening) presses.push(await pressK(w));
+    presses.push(await pressK("closed"));
+    await log("⌃⌘K " + presses.length + " times on " + decodeURIComponent(hash), { presses });
   }
 }
 section("search", async () => {

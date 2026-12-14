@@ -62,6 +62,11 @@ describe("inScope", () => {
     ];
     for (const [scope, want] of cases) expect(ROWS.map((r) => inScope(r, scope))).toEqual(want);
   });
+  it("the journal and the commonplaces together: every day and every commonplace, nothing on the bookshelf", () => {
+    const both: Scope = { kind: "journalAndCommonplaces" };
+    expect(ROWS.map((r) => inScope(r, both))).toEqual([true, true, true, true, true]);
+    expect(inScope({ date: "bookshelf", tag: "Milton, John/PL/1" }, both)).toBe(false);
+  });
   it("a book scope carries its namespace, so a same-named commonplace is another book", () => {
     const bookRow = { date: "bookshelf", tag: "Corpus" }, pageRow = { date: "commonplace", tag: "Corpus" };
     expect(inScope(bookRow, { kind: "commonplaces" })).toBe(false);

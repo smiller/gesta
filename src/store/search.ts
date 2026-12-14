@@ -10,8 +10,9 @@ export function searchFold(s: string): string {
   return s.replace(/İ/g, "I").toLowerCase().replace(/[‘’]/g, "'");
 }
 export interface IndexRow { date: string; tag: string | null; text: string; lower: string }
-export type Scope = { kind: "everything" } | { kind: "journal" } | { kind: "commonplaces" } | { kind: "book"; ns: string; book: string } | { kind: "shelf"; ns: string; shelf: string; books: ReadonlySet<string> };
+export type Scope = { kind: "everything" } | { kind: "journalAndCommonplaces" } | { kind: "journal" } | { kind: "commonplaces" } | { kind: "book"; ns: string; book: string } | { kind: "shelf"; ns: string; shelf: string; books: ReadonlySet<string> };
 export const SCOPE_EVERYTHING: Scope = Object.freeze({ kind: "everything" }) as Scope;
+export const SCOPE_JOURNAL_AND_COMMONPLACES: Scope = Object.freeze({ kind: "journalAndCommonplaces" }) as Scope;
 export const SCOPE_JOURNAL: Scope = Object.freeze({ kind: "journal" }) as Scope;
 export const SCOPE_COMMONPLACES: Scope = Object.freeze({ kind: "commonplaces" }) as Scope;
 export function bookScope(ns: string, book: string): Scope { return { kind: "book", ns, book }; }
@@ -23,18 +24,23 @@ export function bookScope(ns: string, book: string): Scope { return { kind: "boo
 export function inBook(row: { date: string; tag: string | null }, ns: string, root: string): boolean {
   return row.date === ns && tagParts(row.tag || "").name === root;
 }
-/* the ONE spelling of the filter; every arm positive, an unknown kind
-   STATED false rather than riding a fall-through. The COMMONPLACES kind
-   stays the commonplaces' alone: "All Commonplaces" is a named surface, and a bookshelf reached
+type Row = { date: string; tag: string | null };
+/* the ONE spelling of the filter; every kind a positive test, an unknown
+   kind STATED false rather than reaching a test it does not own. The COMMONPLACES kind
+   stays the commonplaces' alone: "Commonplaces" is a named surface, and a bookshelf reached
    through it would silently widen what that row promises (pin: search.test
    › the ONE filter) */
-export function inScope(row: { date: string; tag: string | null }, scope: Scope): boolean {
-  if (scope.kind === "everything") return true;
-  if (scope.kind === "journal") return isDayKey(row.date);
-  if (scope.kind === "commonplaces") return row.date === COMMONPLACE_KEY;
-  if (scope.kind === "book") return inBook(row, scope.ns, scope.book);
-  if (scope.kind === "shelf") return row.date === scope.ns && scope.books.has(tagParts(row.tag || "").name);
-  return false;
+const IN_SCOPE: { [K in Scope["kind"]]: (row: Row, scope: Extract<Scope, { kind: K }>) => boolean } = {
+  everything: () => true,
+  journalAndCommonplaces: (row) => isDayKey(row.date) || row.date === COMMONPLACE_KEY,
+  journal: (row) => isDayKey(row.date),
+  commonplaces: (row) => row.date === COMMONPLACE_KEY,
+  book: (row, scope) => inBook(row, scope.ns, scope.book),
+  shelf: (row, scope) => row.date === scope.ns && scope.books.has(tagParts(row.tag || "").name),
+};
+export function inScope(row: Row, scope: Scope): boolean {
+  if (!Object.hasOwn(IN_SCOPE, scope.kind)) return false;
+  return (IN_SCOPE[scope.kind] as (row: Row, scope: Scope) => boolean)(row, scope);
 }
 export interface Query { needle: string; left: boolean; right: boolean }
 /* substring by DEFAULT; an edge "_" requires a word boundary on that end,

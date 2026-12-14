@@ -67,13 +67,18 @@ test("a closed search answers nothing", async () => {
 });
 
 const scopeLabel = (sr: ReturnType<typeof rig>["sr"]): string | null => (sr.open ? sr.options[sr.scopeAt]?.label ?? null : null);
-test("⌃⌘K opens the row on the entry's own scope, again widens it to Everything, again closes it: on a book, a commonplace and a journal day", () => {
-  for (const at of [{ date: "bookshelf", tag: "Milton, John/Paradise Lost" }, { date: "commonplace", tag: "Links" }, { date: "2026-11-24", tag: null }]) {
+test("⌃⌘K opens the row on the entry's own scope, again widens it, again closes it on Everything: a journal day and a commonplace through Journal and Commonplaces, a book straight to Everything", () => {
+  const cases: [{ date: string; tag: string | null }, string[]][] = [
+    [{ date: "bookshelf", tag: "Milton, John/Paradise Lost" }, ["Everything"]],
+    [{ date: "commonplace", tag: "Links" }, ["Journal and Commonplaces", "Everything"]],
+    [{ date: "2026-11-24", tag: null }, ["Journal and Commonplaces", "Everything"]],
+  ];
+  for (const [at, widening] of cases) {
     const { sr, row } = rig({ at });
     const seen: (string | null)[] = [];
-    for (let i = 0; i < 3; i++) { row.press(); seen.push(scopeLabel(sr)); }
+    for (let i = 0; i < widening.length + 2; i++) { row.press(); seen.push(scopeLabel(sr)); }
     expect(seen[0], at.date).not.toBe("Everything");
-    expect(seen.slice(1), at.date).toEqual(["Everything", null]);
+    expect(seen.slice(1), at.date).toEqual([...widening, null]);
   }
 });
 
@@ -84,11 +89,12 @@ test("⌃⌘K widening keeps the query and answers it again over Everything", as
   await vi.advanceTimersByTimeAsync(150);
   expect(sr.list.rows.map((r) => r.result.tag)).toEqual([]);
   row.press();
+  row.press();
   await vi.advanceTimersByTimeAsync(0);
-  expect([sr.query, sr.answered, sr.list.rows.map((r) => r.result.tag)]).toEqual(["Maecenas", "Maecenas", ["Horace"]]);
+  expect([scopeLabel(sr), sr.query, sr.answered, sr.list.rows.map((r) => r.result.tag)]).toEqual(["Everything", "Maecenas", "Maecenas", ["Horace"]]);
 });
 
-test("⌃⌘K reads the scope as it stands: Everything picked by hand closes the row, Journal picked by hand widens it", () => {
+test("⌃⌘K reads the scope as it stands: Everything picked by hand closes the row, Journal picked by hand widens it to Journal and Commonplaces", () => {
   const { sr, row } = rig();
   row.press();
   row.scope(sr.options.findIndex((o) => o.label === "Everything"));
@@ -97,7 +103,7 @@ test("⌃⌘K reads the scope as it stands: Everything picked by hand closes the
   row.press();
   row.scope(sr.options.findIndex((o) => o.label === "Journal"));
   row.press();
-  expect(scopeLabel(sr)).toBe("Everything");
+  expect(scopeLabel(sr)).toBe("Journal and Commonplaces");
 });
 
 test("an index that could not be built says so on its progress line; the next search builds it and is answered", async () => {

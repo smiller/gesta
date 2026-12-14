@@ -18,7 +18,7 @@ export const CHORDS: readonly Chord[] = [
   chord(".", "next", "go to the next entry"),
   chord("j", "round", "go to entry — the bookshelf menu; again, the commonplace menu; a third time, the masthead’s “Go to” row, in its Title box on an author of many titles"),
   chord("o", "title", "go to a title — open the masthead’s “Go to” row with the cursor in its Title box on an author of many titles, elsewhere in its first dropdown"),
-  chord("k", "search", "search — open the masthead’s “Search” row; again, search everything; on everything, close it"),
+  chord("k", "search", "search — open the masthead’s “Search” row; again, widen it (the journal or a commonplace to Journal and Commonplaces, then Everything); on Everything, close it"),
   chord("l", "lines", "line numbering — open the masthead’s “Line numbering” row (on an entry with verse)"),
   chord("i", "editor", "add ⟨line⟩ so the line counts as a numbered line and not a stage direction"),
   chord("g", "gotoToolbar", "go to a line, a page number, or a passage (on an entry with a gutter)"),
