@@ -389,10 +389,13 @@ main { max-width: 760px; margin: 0 auto; padding: 0 24px 24px; }
 /* a numbered block away from the page's gutter — quoted, in a note, in a
    card — keeps a gutter of its own (pin: lineNumbers.test › a numbered block
    quoted in an entry) */
+/* the number ends 8px before the words, the page gutter's measured gap: a
+   note's smaller type shrinks this gutter, and a fixed 54px column ran 4px
+   into them (pin: numbers in a note › each number against its line) */
 .page :is(blockquote, div.note, div[class^="card-"]) > :is(.verse, .prose)[data-numbered] {
   position: relative;
   --ln-gutter: calc(4ch + 1em);
-  --ln-column: 54px;
+  --ln-column: calc(var(--ln-gutter) - 8px);
   padding-left: var(--ln-gutter);
 }
 .page :is(blockquote, div.note, div[class^="card-"]) > .verse[data-numbered][data-facing] { padding-right: var(--ln-gutter); }

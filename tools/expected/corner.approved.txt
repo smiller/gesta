@@ -720,6 +720,9 @@ the gutter: {"value":["\"2a\"","\"2b\"","\"6c\"","\"6d\"","none"],"cursor":"at a
 == sections gutter
 sections gutter: arrived at bookshelf/Cicero/Republic (De re publica)/Book 6: {"cursor":"at a line's start"}
 the gutter: {"value":["\"9\"","\"9\"","\"14\"","\"14\"","\"15\"","\"15\"","none"],"cursor":"at a line's start","screen":"bookshelf/Cicero/Republic (De re publica)/Book 6 · sel none · toolbar off · opened none · rows none · html · corner [whatever stood]"}
+== numbers in a note
+numbers in a note: arrived at commonplace/Numbered notes: {"cursor":"at a line's start"}
+each number against its line: {"value":[{"line":"3","clear":true},{"line":"25","clear":true},{"line":"125","clear":true}],"cursor":"at a line's start","screen":"commonplace/Numbered notes · sel none · toolbar off · opened none · rows none · html · corner [whatever stood]"}
 == passages
 passages: arrived at bookshelf/Plato/Euthyphro: {"cursor":"at a line's start"}
 ⌃⌘G on the Euthyphro: {"boxes":["Go to passage"],"cursor":"on input","screen":"bookshelf/Plato/Euthyphro · sel none · toolbar off · opened none · rows goto-toolbar · html · corner [whatever stood]"}

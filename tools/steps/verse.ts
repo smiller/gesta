@@ -448,6 +448,19 @@ section("sections gutter", async () => {
   await openedFresh(BOOK_6, "bookshelf/Cicero/Republic (De re publica)/Book 6");
   await log("the gutter", await drawnGutter());
 });
+section("numbers in a note", async () => {
+  /* a layout reading: a numbered verse in a note, at one, two and three digits, its number ending before its words */
+  await openedFresh(NUMBERED_NOTES, "commonplace/Numbered notes");
+  await log("each number against its line", await page.evaluate(() => [...document.querySelectorAll("#editor div.note .ln.shown")].map((ln) => {
+    const block = ln.parentElement!.getBoundingClientRect(), right = block.right - parseFloat(getComputedStyle(ln, "::before").right);
+    const first = document.createRange(), text = [...ln.childNodes].find((c) => c.nodeType === Node.TEXT_NODE)!;
+    first.setStart(text, 0); first.setEnd(text, 1);
+    return { line: (ln as HTMLElement).dataset.line, clear: first.getBoundingClientRect().left - right >= 4 };
+  })));
+});
+const NUMBERED_NOTES = {
+  "commonplace/Numbered notes": "# Numbered notes\n\nA paragraph with its notes.\n\n::: note\n[KJV, Ecclesiastes 10.3](#bookshelf/KJV/Ecclesiastes/10):\n\n> ::: verse 3 numbered\n> Yea also, when he that is a fool walketh by the way, his wisdom faileth *him*, and he saith to every one *that* he *is* a fool.\n> :::\n:::\n\n::: note\n[KJV, Matthew 5.25](#bookshelf/KJV/Matthew/5):\n\n> ::: verse 25 numbered\n> Agree with thine adversary quickly, whiles thou art in the way with him; lest at any time the adversary deliver thee to the judge, and the judge deliver thee to the officer, and thou be cast into prison.\n> :::\n:::\n\n::: note\n[KJV, Psalms 119.125](#bookshelf/KJV/Psalms/119):\n\n> ::: verse 125 numbered\n> I *am* thy servant; give me understanding, that I may know thy testimonies.\n> :::\n:::\n",
+};
 
 section("passages", async () => {
   /* the Euthyphro's opening and its 6c-d, as the backup has them, and a note naming a passage: ⌃⌘G's one box and a reference by passage */
