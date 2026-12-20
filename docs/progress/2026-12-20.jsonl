@@ -19,3 +19,6 @@
 {"at":"2026-12-20T12:23","ev":"add","id":"U86","list":"U","title":"Import Burton's Anatomy of Melancholy","detail":"Asked: Robert Burton's Anatomy of Melancholy should be on the bookshelf (Gutenberg #10800, modernised; page per subsection; notes kept as ::: note after each paragraph; preface split; Latin verse and translation stacked, no line numbers). Why: the user wants it on the shelf. Done when: an import folder under Burton, Robert is built, checked, imported and matched in the backup."}
 {"at":"2026-12-20T12:23","ev":"start","id":"U86"}
 {"at":"2026-12-20T13:00","ev":"done","id":"U86"}
+{"at":"2026-12-20T13:51","ev":"add","id":"U87","list":"U","title":"Burton's notes link their citations to the shelf","detail":"Asked: 'Linking citations to Latin originals sounds a good next story. Also to KJV and Chaucer', e.g. 1.2.1.2 note [59] 'Aen. 4.' becomes 'Aen. 4. [Virgil, *Aeneid*, 4.449]'. Why: Burton's notes cite works already on the shelf by his shorthand, often only to a book, so a reader cannot get from the quotation to its source. Done when: each note citing a work on the shelf (Latin authors, KJV, Chaucer) whose passage is found carries a reference link to it, every link resolving and every passage matched, imported and matched in the backup."}
+{"at":"2026-12-20T13:51","ev":"start","id":"U87"}
+{"at":"2026-12-20T14:24","ev":"done","id":"U87"}
