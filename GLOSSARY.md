@@ -161,7 +161,7 @@ _Avoid_: fuzzy match, near match.
 
 **Results page**:
 The search results as a page in the entry's place, at an address of its own
-that keeps the query and its scope, each result a link; "Open as a page" in
+that keeps the query and its scope, each result a link; "Open as a page (⌃⌘A)" in
 the results list, or ⌃⌘A, in a new tab.
 _Avoid_: search page.
 

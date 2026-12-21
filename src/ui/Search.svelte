@@ -45,7 +45,7 @@
           <span class="where">{r.where}</span>
           <span class="snip">{#each r.result.runs as run, k (k)}{#if run.mark}<mark>{run.text}</mark>{:else}{run.text}{/if}{/each}</span>
         {/snippet}
-        {#snippet aside()}<a class="as-page" href={pageHref(search)} title="The results as a page (⌃⌘A: in a new tab)">Open as a page</a>{/snippet}
+        {#snippet aside()}<a class="as-page" href={pageHref(search)} title="The results as a page (⌃⌘A: in a new tab)">Open as a page (⌃⌘A)</a>{/snippet}
       </ResultList>
     {/if}
   </div>

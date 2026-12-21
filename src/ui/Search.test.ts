@@ -33,7 +33,7 @@ describe("Search", () => {
     expect(html).toMatch(/<li class="hit[^"]*">(<!--[^>]*-->)*<span class="where[^"]*">2026-09-07<\/span>/);
     expect(html).toMatch(/<mark class="[^"]*">sister<\/mark>/);
     expect(html).toMatch(/<li class="hit[^"]*active[^"]*">/);
-    expect(html).toMatch(/<li class="count[^"]*">Showing the first 2 matches — narrow your search\.(<!--[^>]*-->)*<a class="as-page[^"]*" href="#search\?q=sister&amp;in=everything"[^>]*>Open as a page<\/a>(<!--[^>]*-->)*<\/li>(<!--[^>]*-->|\s)*<li class="hit/);
+    expect(html).toMatch(/<li class="count[^"]*">Showing the first 2 matches — narrow your search\.(<!--[^>]*-->)*<a class="as-page[^"]*" href="#search\?q=sister&amp;in=everything"[^>]*>Open as a page \(⌃⌘A\)<\/a>(<!--[^>]*-->)*<\/li>(<!--[^>]*-->|\s)*<li class="hit/);
   });
   it("on the page, no results list", () => {
     const list = listOf([{ result: { date: "2026-09-07", tag: null, at: 0, q: "sister", nth: 0, runs: [] }, where: "2026-09-07", close: false }]);
