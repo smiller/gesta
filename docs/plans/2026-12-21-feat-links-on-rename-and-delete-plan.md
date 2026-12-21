@@ -27,3 +27,17 @@ links left in place.
   its entry is deleted (S39).
 - 17:42 — S39 (asked: yes): a list item emptied by the delete goes with its
   link, and a list emptied of its last item; an item with more in it stays.
+- 17:58 — The review, /code-review high c6cc4e1..HEAD: 335,576 tokens
+  (2 input, 4,218 cache creation, 327,774 cache read, 3,582 output), two
+  findings, both reproduced and fixed. A rename by capitals only, or to the
+  old name and an apostrophe, said links were left when none was; the
+  delete's question left out a link by full URL. One reading serves both now:
+  the key each link names. A link around a picture is counted too, and an
+  address in code or plain text no longer reads as a link not updated.
+- Found, not asked: the parent's page, or the day, is left out of the
+  delete's question because its link goes, but a link there by full URL or
+  around a picture stays. The backup holds none of either.
+- 17:59 — Found, not asked: an entry renamed by its capitals only
+  loses its file in the backup at the next run, the sweep taking the old
+  name for a stale file on a disk that ignores case; the run after writes it
+  back. Older than this batch; on the side list.

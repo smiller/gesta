@@ -1,7 +1,7 @@
-import { encPart, asAddress } from "./keys.ts";
+import { asAddress } from "./keys.ts";
 import { hashParts } from "./nav.ts";
-import { linkRuns } from "./links.ts";
 import { parseMarkdown } from "../model/parse.ts";
+import { schema } from "../model/schema.ts";
 import { firstHeading } from "./headings.ts";
 import { escapeRe } from "./reference.ts";
 
@@ -13,15 +13,24 @@ const namesUnder = (href: string, ns: string, root: string): boolean => {
   return p.date === ns && !!p.tag && under(p.tag, root);
 };
 export const linkInto = (ns: string, root: string) => (href: string): boolean => namesUnder(href, ns, root);
-/* the links read by the key they name; then a
-   text test for what is no link — a full URL, a text that does not parse
-   (pin: refile.test › reads a link by the key it names, whatever its escapes) */
+/* every node's link, a picture's too, a full URL cut to its fragment (pin:
+   refile.test › a link by its full URL, or around a picture) */
+function linkFragments(md: string): string[] {
+  const out: string[] = [];
+  parseMarkdown(md).descendants((n) => {
+    const link = schema.marks.link.isInSet(n.marks);
+    if (link) out.push((link.attrs.href as string).replace(/^[^#]+/, ""));
+  });
+  return out;
+}
+/* read by the key each link names, never by the text's spelling, which took
+   "Draft" for "draft" (pin: refile.test › a name differing only in its
+   capitals) (pin: refile.test › a text that does not parse) */
 export function pointsInto(ns: string, root: string): (md: string) => boolean {
-  const spellings = Array.from(new Set([root, encPart(root), encodeURIComponent(root)])).map(escapeRe);
-  const re = new RegExp("#" + escapeRe(ns) + "/(?:" + spellings.join("|") + ")(?=[/?)>\"'\\s<]|%2F|$)", "im");
+  const may = mayName(ns, root), into = linkInto(ns, root);
   return (md) => {
-    if (re.test(md)) return true;
-    try { return linkRuns(parseMarkdown(md)).some((r) => namesUnder(r.href, ns, root)); } catch { return false; }
+    if (!md.includes("#" + ns + "/")) return false;
+    try { return linkFragments(md).some(into); } catch { return may(md); }
   };
 }
 /* a bare address runs to the space after it, so where it ends is not
@@ -59,12 +68,7 @@ export function linkingKeys(cache: Record<string, string>, ns: string, root: str
   const may = mayName(ns, root);
   return Object.keys(cache).filter((k) => !(k in moves) && !copies.has(k) && may(cache[k]));
 }
-/* the entries, but those going too, with a link under `root`; one whose text
-   does not parse is counted by the address it holds */
 export function linkedFrom(cache: Record<string, string>, ns: string, root: string, going: string[]): string[] {
-  const may = mayName(ns, root), into = linkInto(ns, root);
-  const links = (md: string): boolean => {
-    try { return linkRuns(parseMarkdown(md)).some((r) => into(r.href)); } catch { return true; }
-  };
-  return Object.keys(cache).filter((k) => !going.includes(k) && may(cache[k]) && links(cache[k])).sort();
+  const may = mayName(ns, root), points = pointsInto(ns, root);
+  return Object.keys(cache).filter((k) => !going.includes(k) && may(cache[k]) && points(cache[k])).sort();
 }

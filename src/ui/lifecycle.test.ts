@@ -671,6 +671,15 @@ describe("a day's tagged entry renamed", () => {
     expect(w.md("commonplace/Books")).toBe("[draft](#2026-09-05/final%20cut) and [two](#2026-09-05/draft%20two)");
     expect(w.log.at(-1)).toBe("succeed renamed to 2026-09-05/final cut — 1 entry, links updated in 3 others");
   });
+  it("a new name differing only in its capitals, or adding to the old after an apostrophe, says no link was left", async () => {
+    for (const [old, name, hash] of [["draft", "Draft", "Draft"], ["Mum", "Mum's visit", "Mum's%20visit"]]) {
+      const w = await world({ at: ["2026-09-05", old], entries: { "2026-09-05": `[${old}](#2026-09-05/${old})\n`, ["2026-09-05/" + old]: "text\n" } });
+      w.answer(name);
+      await w.life.rename();
+      expect(w.md("2026-09-05")).toBe(`[${name}](#2026-09-05/${hash})`);
+      expect(w.log.at(-1)).toMatch(/^succeed renamed to /);
+    }
+  });
   it("a link that cannot be rewritten is named in an error, the entry renamed", async () => {
     const w = await world({ at: ["2026-09-05", "draft"], entries: { "2026-09-05/draft": "text\n", "commonplace/Books": "[draft](#2026-09-05/draft)\n" }, failSet: "commonplace/Books" });
     w.answer("final");

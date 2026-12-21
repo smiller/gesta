@@ -1,12 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { pointsInto, mayName, withHeading, linkingKeys } from "./refile.ts";
+import { pointsInto, mayName, withHeading, linkingKeys, linkedFrom } from "./refile.ts";
 
 describe("pointsInto", () => {
   const into = pointsInto("bookshelf", "C. P. Cavafy");
   it("finds an address into the old name in any spelling, and not a longer name's", () => {
     expect(into("[x](#bookshelf/C.%20P.%20Cavafy/Walls)")).toBe(true);
     expect(into("[x](#bookshelf/C.%20P.%20Cavafy)")).toBe(true);
-    expect(into("<a href=\"file:///g/index.html#bookshelf/C. P. Cavafy\">")).toBe(true);
     expect(into("[x](#bookshelf/C.%20P.%20Cavafy%20Jr)")).toBe(false);
     expect(into("C. P. Cavafy wrote it")).toBe(false);
   });
@@ -15,6 +14,21 @@ describe("pointsInto", () => {
     expect(into("[w](#bookshelf/C.%20P.%20Cav%61fy)")).toBe(true);
     expect(into("[w](<#bookshelf/C. P. Cavafy>)")).toBe(true);
     expect(pointsInto("bookshelf", "Cavafy, C. P")("[w](#bookshelf/Cavafy%2c%20C.%20P)")).toBe(true);
+  });
+  it("a link by its full URL, or around a picture, is one; an address in code or plain text is not", () => {
+    expect(into("[x](file:///g/index.html#bookshelf/C.%20P.%20Cavafy/Walls)")).toBe(true);
+    expect(into("[![](a.webp)](#bookshelf/C.%20P.%20Cavafy)")).toBe(true);
+    expect(into("`#bookshelf/C.%20P.%20Cavafy`")).toBe(false);
+    expect(into("at #bookshelf/C.%20P.%20Cavafy it stands")).toBe(false);
+  });
+  it("a text that does not parse is judged by the addresses it holds", () => {
+    expect(into("::: verse 1x\n[x](#bookshelf/C.%20P.%20Cavafy)\n:::")).toBe(true);
+    expect(into("::: verse 1x\n[x](#bookshelf/Horace)\n:::")).toBe(false);
+  });
+  it("a name differing only in its capitals, or going on after an apostrophe, is another name", () => {
+    expect(pointsInto("2026-09-05", "draft")("[Draft](#2026-09-05/Draft)")).toBe(false);
+    expect(pointsInto("2026-09-05", "Mum")("[x](#2026-09-05/Mum's%20visit)")).toBe(false);
+    expect(pointsInto("2026-09-05", "Mum's visit")("[x](#2026-09-05/Mum's%20visit)")).toBe(true);
   });
 });
 
@@ -51,5 +65,15 @@ describe("linkingKeys", () => {
   it("the entries outside the moved set and its copies holding an address under the name moved", () => {
     const cache = { "2026-09-14": "a [x](#bookshelf/C.%20P.%20Cavafy)", "2026-09-15": "plain bookshelf/ talk", "commonplace/Links": "[y](#bookshelf/Horace)", "bookshelf/C. P. Cavafy": "[z](#bookshelf/C.%20P.%20Cavafy/Walls)", "bookshelf/Cavafy, C. P": "[z](#bookshelf/C.%20P.%20Cavafy/Walls)" };
     expect(linkingKeys(cache, "bookshelf", "C. P. Cavafy", { "bookshelf/C. P. Cavafy": "bookshelf/Cavafy, C. P" })).toEqual(["2026-09-14"]);
+  });
+});
+
+describe("linkedFrom", () => {
+  it("the entries, but those going, that link under the name, by a full URL or around a picture included", () => {
+    const cache = {
+      "commonplace/A/B": "[own](#commonplace/A/B)", "commonplace/Plain": "[x](#commonplace/A/B)", "commonplace/Full": "[x](file:///a/index.html#commonplace/A/B)",
+      "commonplace/Picture": "[![](a.webp)](#commonplace/A/B)", "commonplace/Code": "`#commonplace/A/B`", "commonplace/Longer": "[x](#commonplace/A/Bee)",
+    };
+    expect(linkedFrom(cache, "commonplace", "A/B", ["commonplace/A/B"])).toEqual(["commonplace/Full", "commonplace/Picture", "commonplace/Plain"]);
   });
 });
