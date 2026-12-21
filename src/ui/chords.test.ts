@@ -19,4 +19,11 @@ describe("the ⌃⌘ chords", () => {
     expect([chordAct("k", true), chordAct("m", true)]).toEqual(["search", "view"]);
     expect([chordAct("i", false), chordAct("enter", true), chordAct("q", false)]).toEqual(["editor", "editor", null]);
   });
+  it("⌃⌘A opens the results as a page; on the results page only the chords that need no entry act, and the editor's keys stay swallowed", () => {
+    expect([chordAct("a", false), chordAct("a", true)]).toEqual(["resultsPage", "resultsPage"]);
+    const onPage = (k: string) => chordAct(k, false, true);
+    expect(["j", "o", "k", "t", "b", "h", "a"].map(onPage)).toEqual(["round", "title", "search", "today", "bookmarks", "help", "resultsPage"]);
+    expect([",", ".", "l", "g", "n", "w", "s", "r", "c", "m", "e"].map(onPage)).toEqual(Array(11).fill(null));
+    expect([onPage("i"), onPage("enter")]).toEqual(["editor", "editor"]);
+  });
 });

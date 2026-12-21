@@ -10,9 +10,9 @@ beforeEach(() => {
 test("each value read back as it was published, in its own shape", () => {
   publish("alerts", { error: "no link inside a heading", latest: "info" });
   publish("savesPending", 2);
-  publish("search", { open: true, answered: "outside", rows: 1, active: 0, count: "1 match", empty: "" });
+  publish("search", { open: true, page: false, answered: "outside", close: "unasked", rows: 1, active: 0, count: "1 match", empty: "" });
   publish("entry", "commonplace/Horace");
-  expect([current("alerts"), current("savesPending"), current("search"), current("entry")]).toEqual([{ error: "no link inside a heading", latest: "info" }, 2, { open: true, answered: "outside", rows: 1, active: 0, count: "1 match", empty: "" }, "commonplace/Horace"]);
+  expect([current("alerts"), current("savesPending"), current("search"), current("entry")]).toEqual([{ error: "no link inside a heading", latest: "info" }, 2, { open: true, page: false, answered: "outside", close: "unasked", rows: 1, active: 0, count: "1 match", empty: "" }, "commonplace/Horace"]);
 });
 
 test("the decoder runs from its own source alone, naming nothing outside itself", () => {

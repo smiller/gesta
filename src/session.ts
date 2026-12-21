@@ -7,7 +7,7 @@ import { picturePaste } from "./ui/picturePaste.ts";
 import { setLineInterval } from "./editor/lineNumbers.ts";
 import { entryKey, entryHash, todayKey, nsOf, tagParts, NS, asAddress } from "./store/keys.ts";
 import { entryFile } from "./store/names.ts";
-import { hashParts } from "./store/nav.ts";
+import { hashParts, searchPageAt, type SearchPage } from "./store/nav.ts";
 import { navNeighbors, unmintedKey, registered } from "./store/lists.ts";
 import { subEntryOrder, type ContentsLink } from "./store/contents.ts";
 import { foldMemory, parseFoldStore } from "./store/foldMemory.ts";
@@ -54,6 +54,8 @@ export interface SessionOptions {
   onSelect?: () => void;
   onHighlight?: () => void;
   onLine?: (line: string) => void;
+  /* each address followed: the results page's, or null for an entry's */
+  onSearchPage?: (page: SearchPage | null) => void;
   /* every entry locked and markdown mode refused */
   readOnly?: boolean;
 }
@@ -294,6 +296,9 @@ export function startSession(opts: SessionOptions): Session {
   const unreadAfterWarm = (want: string): boolean => layer.warmed && !(want in layer.cache);
   function openAddress(primed: boolean): void {
     hashDeferred = false;
+    const page = searchPageAt(asAddress(location.hash));
+    opts.onSearchPage?.(page);
+    if (page) return;
     const h = hashParts(asAddress(location.hash));
     /* AFTER THE WARM an address the cache lacks is read from the store
        first: another window may have written it since

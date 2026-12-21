@@ -1,5 +1,5 @@
-import { section, laid, settled, page, A, R, S, log, go, write, winY, saidText, wheelTo, setAnswer, STANZA_SEEDS, searchFor, searchAnswered, rest, openGotoRow, seed, landed, writeAll } from "./kit.ts";
-import { waitShown, waitState } from "../adapters/waits.ts";
+import { section, laid, settled, page, ctx, A, R, S, log, go, write, winY, saidText, wheelTo, setAnswer, STANZA_SEEDS, searchFor, searchAnswered, rest, openGotoRow, seed, landed, writeAll } from "./kit.ts";
+import { expected, waitShown, waitState } from "../adapters/waits.ts";
 
 section("markdown mode", async () => {
   /* markdown mode: ⌃⌘M over the day, the caret carried across by its count, an edit in markdown mode landing */
@@ -307,6 +307,88 @@ section("search", async () => {
   await page.keyboard.press("Enter");
   await R.waitSelection(page, "blackamoor");
   await log("a jump to a hit in the entry already open", { entry: await A.entry(page), selected: await R.selectionText(page), open: await R.searchOpen(page) });
+});
+/* the results page: what the search row publishes, where the address stands, the masthead and whether the entry is drawn */
+const resultsPageNow = () => page.evaluate(() => {
+  const s = window.__published("search");
+  return { hash: decodeURIComponent(location.hash), page: s?.page, open: s?.open, answered: s?.answered, rows: s?.rows, active: s?.active, crumb: document.querySelector(".datelabel")?.textContent.replace(/\s+/g, " ").trim(), entryDrawn: !!document.querySelector("#editor")?.getClientRects().length };
+});
+const resultsPageUp = (up: boolean) => waitState(page, { name: "results page", ms: 8000 }, (up) => { const s = window.__published("search"); return !!s && s.page === up && (!up || s.answered !== null); }, up);
+const newTabAt = async (press: () => Promise<void>): Promise<string | null> => {
+  const tabs: { url(): string; close(): Promise<void> }[] = [];
+  const came = expected("new tab", 5000, (ms) => ctx.waitForEvent("page", { timeout: ms }).then((p) => { tabs.push(p); }));
+  await press();
+  await came;
+  const tab = tabs[0];
+  if (!tab) return null;
+  const at = decodeURIComponent(tab.url().split("#")[1] ?? "");
+  await tab.close();
+  return at;
+};
+section("search results page", async () => {
+  await go("commonplace/Links");
+  await page.keyboard.press("Control+Meta+k");
+  await rest(page);
+  await page.selectOption(S.searchScope, { label: "Everything" });
+  await page.keyboard.type("sister");
+  await searchAnswered(page);
+  await log("the results list's count line", await page.evaluate(() => { const a = document.querySelector(".search-results li.count a"); return { link: a?.textContent, href: decodeURIComponent(a?.getAttribute("href") ?? "") }; }));
+  await log("⌃⌘A from the results list", { newTab: await newTabAt(() => page.keyboard.press("Control+Meta+a")) });
+  await page.click(".search-results li.count a");
+  await resultsPageUp(true);
+  await log("Open as a page", await resultsPageNow());
+  await page.keyboard.press("ArrowDown");
+  await log("⌘-Enter on the second row", { newTab: await newTabAt(() => page.keyboard.press("Meta+Enter")), ...(await resultsPageNow()) });
+  await log("⌃⌘Enter on the second row", { newTab: await newTabAt(() => page.keyboard.press("Control+Meta+Enter")) });
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+Meta+g");
+  await page.keyboard.press("Control+Meta+r");
+  await rest(page);
+  await log("Escape, ⌃⌘G and ⌃⌘R on the page", { ...(await resultsPageNow()), gotoToolbar: await page.evaluate(() => !!document.querySelector(".goto-toolbar:not([hidden])")) });
+  await page.keyboard.press("Enter");
+  await resultsPageUp(false);
+  await R.waitSelection(page, "sister");
+  await log("Enter on the second row", { ...(await resultsPageNow()), entry: await A.entry(page), selected: await R.selectionText(page) });
+  await page.goBack();
+  await resultsPageUp(true);
+  await log("Back", await resultsPageNow());
+  await page.goto("about:blank");
+  await page.goto(A.url("search?q=sister&in=journal"));
+  await resultsPageUp(true);
+  await log("the page's address opened afresh", await resultsPageNow());
+});
+/* a quotation with other punctuation, a spelling and a clause left out: Sayers's words for Browne's */
+const BROWNE_26 = "# Religio Medici, 2.6\n\nI love him so much that I should be content to want him; and if I have not loved him at all: when I am from him, I am dead till I be with him; when I am with him, I am not satisfied, but would still be nearer him. United souls are not satisfied with imbraces, but desire to be truly each other.\n";
+const SAYERS = "When I am from him, I am dead till I be with him. United souls are not satisfied with embraces";
+const closeAnswered = (q: string) => waitState(page, { name: "close matches", ms: 15000 }, (q) => { const s = window.__published("search"); return s?.answered === q && s.close === "answered"; }, q);
+const closeRows = () => page.evaluate(() => ({
+  count: window.__published("search")?.count,
+  rows: [...document.querySelectorAll(".search-results li.hit, .search-results li.divider, .results-page h2, .results-page li.hit")].map((li) => li.classList.contains("divider") ? "— " + li.textContent.slice(0, 13) : li.tagName === "H2" ? "## " + li.textContent : li.querySelector(".where")?.textContent + ": " + [...li.querySelectorAll("mark")].map((m) => m.textContent).join(" ")),
+}));
+section("close matches", async () => {
+  await seed({ "bookshelf/Browne, Thomas": "# Sir Thomas Browne\n", "bookshelf/Browne, Thomas/Religio Medici": "# Religio Medici\n", "bookshelf/Browne, Thomas/Religio Medici/2.6": BROWNE_26, "commonplace/Sayers": "# Sayers\n\nShe quotes him: " + SAYERS + ".\n" });
+  await go("commonplace/Sayers");
+  await page.keyboard.press("Control+Meta+k");
+  await rest(page);
+  await page.selectOption(S.searchScope, { label: "Everything" });
+  await page.locator(".search-input").fill(SAYERS);
+  await closeAnswered(SAYERS);
+  await log("Sayers's words, Everything", await closeRows());
+  await page.locator(".search-input").fill("United souls");
+  await searchAnswered(page);
+  await rest(page);
+  await log("two words: no close matches asked", { close: await page.evaluate(() => window.__published("search")?.close), ...(await closeRows()) });
+  await page.locator(".search-input").fill(SAYERS);
+  await closeAnswered(SAYERS);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await R.waitSelection(page, "when i am from him, i am dead till i be with him; when i am with him, i am not satisfied, but would still be nearer him. united souls are not satisfied with imbraces");
+  await log("Enter on the close row", { entry: await A.entry(page), selected: await R.selectionText(page) });
+  await page.goto("about:blank");
+  await page.goto(A.url("search?q=" + encodeURIComponent(SAYERS) + "&in=everything"));
+  await resultsPageUp(true);
+  await closeAnswered(SAYERS);
+  await log("as a page", await closeRows());
 });
 const countStands = (list = ".search-results") => page.evaluate((list) => {
   const ul = document.querySelector(list)!, at = (sel: string) => ul.querySelector(sel)!.getBoundingClientRect();

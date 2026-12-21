@@ -311,7 +311,7 @@ section("footnote marks", async () => {
   await log("typed 4 m²", await R.search(page));
   await page.keyboard.press("Escape");
 });
-const searched = async (q: string) => { await waitState(page, { name: "search", ms: 5000 }, (q) => document.querySelector(".page-search input")?.value === q, q); await jump(page, 400); };
+const searched = async (q: string) => { await waitState(page, { name: "search", ms: 5000 }, (q) => document.querySelector(".page-search input")?.value === q, q); await jump(page, 400); await waitState(page, { name: "close matches", ms: 15000 }, (q) => { const s = window.__published("search"); return s?.answered === q && s.close !== "pending"; }, q); };
 section("bookmarks from another window", async () => {
   /* two windows, last of the steps that read the lists, the commonplace made here joining them: a commonplace made in a second one and bookmarked there; ⌃⌘B in the first shows its row and keeps it stored, though the first never loaded it; opened from that row, it is read from the store with the second window's text and takes the typing after it; saved again in the second while open in the first, it is redrawn there; saved in the second while the first has typing not yet saved, the first's save is refused; open in the first and deleted in the second, it stays on screen, the corner says so, typing there is refused and the commonplace opened again is blank; and a × there writes the list with it kept */
   await secondWindow();

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { listKey, stepped, enterKey, holdsFocus, focusLeaves, resultKey, scrolledTo } from "./pickKeys.ts";
+import { listKey, stepped, enterKey, holdsFocus, focusLeaves, resultKey, scrolledTo, keepsQuery } from "./pickKeys.ts";
 
 const key = (k: string, mods: Partial<{ shiftKey: boolean; metaKey: boolean; ctrlKey: boolean; altKey: boolean; isComposing: boolean }> = {}) =>
   ({ key: k, shiftKey: false, metaKey: false, ctrlKey: false, altKey: false, isComposing: false, ...mods });
@@ -63,7 +63,7 @@ describe("a results list under its box", () => {
   const taken = (k: string, mods = {}) => {
     const seen: string[] = [];
     const e = { ...key(k, mods), preventDefault: () => seen.push("prevented") };
-    resultKey(e, { walk: (dir) => seen.push("walk " + dir), enter: () => seen.push("enter") });
+    resultKey(e, { walk: (dir) => seen.push("walk " + dir), enter: (newTab) => seen.push(newTab ? "enter, a new tab" : "enter") });
     return seen;
   };
   it("takes ↑ and ↓ to walk it and Enter to go, each kept from the box; Home, End, a modified arrow and a composing key stay the box's", () => {
@@ -72,9 +72,18 @@ describe("a results list under its box", () => {
     expect(taken("Enter")).toEqual(["prevented", "enter"]);
     expect([taken("Home"), taken("End"), taken("ArrowDown", { shiftKey: true }), taken("Enter", { isComposing: true }), taken("a")]).toEqual([[], [], [], [], []]);
   });
+  it("Enter asks for a new tab with ⌘ held, ⌃ or not, and with nothing else", () => {
+    expect([taken("Enter", { metaKey: true }), taken("Enter", { metaKey: true, ctrlKey: true })]).toEqual([["prevented", "enter, a new tab"], ["prevented", "enter, a new tab"]]);
+    expect([taken("Enter", { ctrlKey: true }), taken("Enter", { shiftKey: true }), taken("Enter", { altKey: true })]).toEqual([["prevented", "enter"], ["prevented", "enter"], ["prevented", "enter"]]);
+  });
   it("scrolls to a row the keys made active, never to one the pointer moved onto, and to none when none is active", () => {
     expect(scrolledTo(4, false)).toBe(4);
     expect(scrolledTo(4, true)).toBeNull();
     expect(scrolledTo(-1, false)).toBeNull();
+  });
+});
+describe("Escape in the search box", () => {
+  it("clears it as a search field does, except on the results page, whose query it is", () => {
+    expect([keepsQuery("Escape", true), keepsQuery("Escape", false), keepsQuery("Enter", true)]).toEqual([true, false, false]);
   });
 });

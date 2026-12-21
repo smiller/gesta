@@ -73,7 +73,13 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   each at its level, as one record, and what is wrong with them),
   `headings.ts` (titles), `search.ts`,
   `searchIndex.ts`, `indexBuild.ts` (the index built in idle steps and
-  kept between launches), `indexStore.ts`, `bookmarks.ts`, `bookmarkStore.ts`,
+  kept between launches), `indexStore.ts`, `closeWords.ts` (a close
+  match's words: old spellings, a letter changed, a split compound),
+  `nearIndex.ts` (the pages each word is on, read against the pages as
+  they now stand), `nearBuild.ts` (that index built in idle steps),
+  `closeMatch.ts` (a quotation's passage found despite its differences),
+  `closeResults.ts` (a close match as a result: its passage, link and
+  snippet), `bookmarks.ts`, `bookmarkStore.ts`,
   `shortcuts.ts`, `contents.ts`, `readingOrder.ts` (the store's entries
   in the order their pages list them, for Search and the Title box), `foldMemory.ts` (which entries fold, and the
   sections each holds otherwise than it starts them), `placeState.ts`,
@@ -114,7 +120,8 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   `openerActs.ts` (a menu or panel opened, toggled, answered again),
   `backupsPanelActs.ts`. The components: `Masthead`,
   `Alerts`, `Search`, `GotoRow`, `ResultList` (the results list Search and
-  the Title box drop below the masthead), `Menu`, `FormatToolbar`, `GotoToolbar`, `ReplaceToolbar`, `Help`
+  the Title box drop below the masthead), `ResultsPage` (Search's results
+  as a page in the entry's place), `Menu`, `FormatToolbar`, `GotoToolbar`, `ReplaceToolbar`, `Help`
   (over `help.html`), `Bookmarks`, `Shortcuts`, `Backups`, `CopyButton`;
   `ui.css`.
 - `src/published.ts` — the page's state published on the root for a

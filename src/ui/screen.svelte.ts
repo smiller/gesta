@@ -13,9 +13,15 @@ import type { Trouble } from "../model/alertText.ts";
 /* the Search row: open, the query as typed, the scope options with the
    picked one, and the rows the last scan produced — a result carries its
    label and its snippet cut into runs, so the component only draws */
-export interface SearchRow { result: Result; where: string; runs: { text: string; mark: boolean }[] }
+/* `q`: what its link highlights, the query it was found for or a close
+   match's own words, though more is typed since (pin: alerts and surfaces
+   › a result clicked after more typing) */
+export interface SearchRow { result: Result; where: string; runs: { text: string; mark: boolean }[]; q: string; close: boolean }
+export type CloseState = "unasked" | "pending" | "answered";
 export interface SearchState {
   open: boolean;
+  /* the rows drawn as the results page, in the entry's place, not the results list */
+  page: boolean;
   query: string;
   options: ScopeOption[];
   scopeAt: number;
@@ -23,6 +29,8 @@ export interface SearchState {
   /* the query, trimmed, that the rows or the explanatory line answer; null
      while a scan, the load or the index is still to answer it */
   answered: string | null;
+  /* whether the answered query's close matches are asked for, still to come or in */
+  close: CloseState;
 }
 
 export interface Screen {
@@ -64,7 +72,7 @@ export const EMPTY_MASTHEAD: MastheadModel = { crumbs: [], leaf: null, title: ""
 export function screenState(interval: number): Screen {
   const screen = $state<Screen>({
     masthead: EMPTY_MASTHEAD, opened: null, menuRows: [], menuEmpty: "", menu: { sel: -1 },
-    search: { open: false, query: "", options: [], scopeAt: 0, list: noList, answered: null },
+    search: { open: false, page: false, query: "", options: [], scopeAt: 0, list: noList, answered: null, close: "unasked" },
     goto: { open: false, levels: [], title: null },
     formatToolbar: { show: false, left: 0, top: 0, incode: false, on: {}, canTag: false, canRefAll: false, tagTitle: "" },
     copy: { show: false, top: 0, right: 0, minWidth: 0, title: "", label: "copy" },

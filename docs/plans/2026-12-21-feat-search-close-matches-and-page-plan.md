@@ -1,0 +1,76 @@
+# U93 + U92 — Search results as a page; close matches
+
+Asked (U92): Sayers, *Gaudy Night*, 15 quotes *Religio Medici* with other
+punctuation, "embraces" for "imbraces" and a clause left out; a search for
+her wording should find Browne's. Asked (U93): the results as a page, so
+several can be opened in tabs; "if it would be simpler to build this first
+and then change search results for both versions that's good too".
+
+## Decisions
+
+- Close matches shown always, for a query of three words or more, below the
+  exact ones; thresholds measured before they were fixed; a passage link
+  stays exact (asked: "1 always; 2 yes, measure first; 3 keep exact").
+- The close rule (measured over 4,005 queries drawn from the backup, the
+  matches judged by hand: ≥0.8 coverage 20/20 real, 0.75–0.8 9/10, below
+  about half): 75% of the query's words covered, a word counting in a run
+  of three matched words in order, or a rare word (on ≤1% of bookshelf
+  pages) within 8 words of one; words equal by case, by old spelling
+  (u=v=w, i=j=y, e dropped, a doubled letter once), by one letter in five
+  or more, or as a split compound; up to 40 words skipped between runs;
+  an inner apostrophe joins a word ("strain'd" = "strained").
+- Speed: a page is a candidate only through one of the query's four
+  rarest words found on ≤5% of pages, and only the text around that word
+  is read; over 4,005 queries median 21.9 ms, p95 146.8, max 364 (node,
+  `tools/out/near/fast.ts`); its index built in 22.9 s there.
+- The results list: option A, close matches under their own heading row; the count
+  line names both ("1 exact match · 5 close matches") with "Open as a page"
+  on its right (asked: "1. A, not B").
+- The page: option A, "Exact matches" then "Close matches", each row its
+  full label (asked: "also A, not B"; "Matches" => "Exact matches").
+- The page has its own address, the query and the scope in it (asked: "3.
+  yes").
+- ⌃⌘A, from the search row, opens the page in a new tab ("notionally 'open
+  ALL links on their own tab'"); ⌃⌘G stays the go to toolbar everywhere
+  ("I'd also like ⌃⌘G to still be able to open the goto popup even in
+  search results"); ⌃⌘P is Helium's own new tab.
+- No ⌘-key differing from its ⌃⌘-key (asked). In the results list every Enter
+  follows the active row, as now; on the page Enter follows it in this tab,
+  ⌘-Enter and ⌃⌘Enter open it in a new tab; a row is a link, ⌘-click a new
+  tab ("go").
+
+## Record
+- 11:25 — U93 built test-first: the page's address (`#search?q=…&in=…`,
+  src/store/nav.ts) and the scope's word in it (src/ui/searchModel.ts), the
+  page in the entry's place (ResultsPage.svelte), the search row driving it,
+  its address rewritten in place as it answers; ⌃⌘A; on the page only the
+  chords needing no entry act; Escape keeps the page's query. Headless
+  Helium (section "search results page"): two faults found and fixed — the
+  keys left the search box when the page opened from the results list, and a
+  row's passage went unselected while the page still hid the entry.
+- 11:45 — U92 built test-first: src/store/closeWords.ts, nearIndex.ts,
+  nearBuild.ts, closeMatch.ts, closeResults.ts; the search row answers exact
+  rows, then close ones; an answer owed to an earlier query or scope is
+  dropped. Results list: a divider row before the close rows; the page: an
+  Exact matches and a Close matches section.
+- 11:55 — headless Helium over the backup's real pages (tools/out/u92/probe.ts):
+  Sayers's wording of Religio Medici 1.44 and 2.6 finds them as close
+  matches; Enter on 2.6 selects its passage; "quality of mercy is not
+  strained" finds The Merchant of Venice 4.1 as a close match, its link
+  selecting "quality of mercy is not strain’d".
+- 11:58 — the whole backup (22,612 entries) in a fresh profile
+  (tools/out/u92/whole.ts): first close answer after launch 19.4 s, second
+  launch 11.1 s, the next query 0.2 s; heap 1,360 / 1,530 MB. The index's
+  own share in node (tools/out/u92/memory.ts): 50 MB over the rows' 904 MB,
+  built in 11.0 s.
+- 12:00 — Helium section "close matches" added; Code Health restructure of
+  searchActs.ts, closeMatch.ts and nearIndex.ts to 10.
+- 12:10 — after the restructure, over the same 4,005 queries
+  (tools/out/u92/compare.ts): the same matches as the prototype, median
+  35.8 ms, p95 190.7, p99 277.2, max 770 (before it: 35.3, 185.6, 268.8, 447).
+- 12:40 — asked: exact answers first, close after? They were already. But on
+  the whole backup (tools/out/u92/exact.ts), HEAD's build against this one,
+  a query typed while a close answer was owed got its exact rows in
+  362–473 ms against HEAD's 197–215: the close build ran in back-to-back
+  50 ms steps. With 12 ms steps: 283–292 ms; the first close answer after
+  launch 11.5–11.9 s against 9.3–9.6. Kept 12 ms.

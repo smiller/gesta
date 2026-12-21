@@ -149,8 +149,21 @@ _Avoid_: hits; menu; dropdown (a `<select>`).
 
 **Search results**:
 The results list under the Search row: for each match, where it is and its
-words around it.
+words around it; the exact matches, then the close.
 _Avoid_: hits; menu.
+
+**Close match**:
+What a search of three words or more finds besides its exact matches: the
+query's words in their order, but for punctuation, an old spelling, a letter
+changed in a longer word, a word split in two or a few words left out. Its
+link selects the passage's own words.
+_Avoid_: fuzzy match, near match.
+
+**Results page**:
+The search results as a page in the entry's place, at an address of its own
+that keeps the query and its scope, each result a link; "Open as a page" in
+the results list, or ⌃⌘A, in a new tab.
+_Avoid_: search page.
 
 **Toolbar**:
 One of three that work on the entry in front of you: the Go to toolbar

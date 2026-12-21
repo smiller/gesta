@@ -56,6 +56,10 @@ export function mastheadModel(date: string, tag: string | null, w: Where): Masth
   return { ...head, showToday: date !== w.today, buttons: subButtons(date, tag) };
 }
 
+export function searchPageMasthead(): MastheadModel {
+  const buttons: SubButtons = { create: "", createTitle: "", tagTitle: "", canCreate: false, canEdit: false, renameTitle: "", deleteTitle: "" };
+  return { crumbs: [], leaf: "Search results", title: "", tags: [], showToday: true, buttons };
+}
 export function menuRows(ns: string, keys: string[], journal: Journal, shelvesMd = ""): MenuRow[] {
   return listing(ns, { keys, journal, shelvesMd }, null, false).flatMap((g) => {
     const rows = g.roots.map((r): MenuRow => ({ text: r.label, href: entryHash(ns, r.name), ...(g.shelf === null ? {} : { shelved: true as const }) }));

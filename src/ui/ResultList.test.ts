@@ -14,7 +14,7 @@ const draw = (p: { rows?: { title: string }[]; active?: number; empty?: string }
 describe("a results list", () => {
   it("a row for each match drawn by its caller, the active one marked, under its count", () => {
     const html = draw({ rows: [{ title: "Dalek" }, { title: "The Daleks" }], active: 1 });
-    expect(html).toMatch(/<ul class="[^"]*title-results[^"]*"[^>]*>(<!--[^>]*-->)*<li class="count[^"]*">2 matches<\/li>/);
+    expect(html).toMatch(/<ul class="[^"]*title-results[^"]*"[^>]*>(<!--[^>]*-->)*<li class="count[^"]*">2 matches(<!--[^>]*-->)*<\/li>/);
     expect(html).toMatch(/<li class="hit[^"]*">(<!--[^>]*-->)*<span>Dalek<\/span>/);
     expect(html).toMatch(/<li class="hit[^"]*active[^"]*">(<!--[^>]*-->)*<span>The Daleks<\/span>/);
     expect(html).not.toContain("hidden");

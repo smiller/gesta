@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { hashParts, namesEntry, entryAt, internalHash, makeHref, holdsEntry, sameEntry } from "./nav.ts";
+import { hashParts, namesEntry, entryAt, internalHash, makeHref, holdsEntry, sameEntry, searchPageHash, searchPageAt } from "./nav.ts";
 import { todayKey, entryHash, asAddress } from "./keys.ts";
 
 const today = todayKey();
@@ -140,4 +140,17 @@ test("two addresses name the same entry however they are spelt, whatever line or
   expect(sameEntry(entryHash("bookshelf", "Ovid"), asAddress("#bookshelf/Ovid?line=5"))).toBe(true);
   expect(sameEntry(entryHash("bookshelf", "Ovid"), asAddress("#bookshelf/Ovid/Metamorphoses"))).toBe(false);
   expect(sameEntry(asAddress(""), asAddress("#bookshelf/Ovid"))).toBe(false);
+});
+
+test("searchPageAt: the results page's address carries the query and the scope, and names no entry", () => {
+  const a = searchPageHash("Certainly there is; no happiness?", "bookshelf/Browne, Thomas");
+  expect(a.startsWith("#search?q=")).toBe(true);
+  expect(searchPageAt(a)).toEqual({ q: "Certainly there is; no happiness?", scope: "bookshelf/Browne, Thomas" });
+  expect(namesEntry(a)).toBe(false);
+  expect(searchPageAt(asAddress("#search?q=mercy"))).toEqual({ q: "mercy", scope: "" });
+  expect(searchPageAt(asAddress("#search?in=journal"))).toEqual({ q: "", scope: "journal" });
+  expect(searchPageAt(asAddress("#search?q=%zz"))).toBe(null);
+  expect(searchPageAt(asAddress("#2020-02-03?h=mercy"))).toBe(null);
+  expect(searchPageAt(asAddress("#searching?q=mercy"))).toBe(null);
+  expect(searchPageAt(asAddress("search?q=mercy"))).toBe(null);
 });

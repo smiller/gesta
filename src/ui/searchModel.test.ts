@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { listOf } from "./resultsListModel.ts";
-import { defaultScope, scopeOptions, resultLabel, sameScope, optionGroups, searchShown, widened } from "./searchModel.ts";
+import { defaultScope, scopeOptions, resultLabel, sameScope, optionGroups, searchShown, widened, scopeWord, scopeAtWord, pageHref, rowHref, searchList, closeFrom } from "./searchModel.ts";
+import { SEARCH_CAP } from "../store/search.ts";
+import { searchPageHash } from "../store/nav.ts";
+import { entryHash } from "../store/keys.ts";
 import { screenState } from "./screen.svelte.ts";
 import { journalOf } from "../store/headings.ts";
 
@@ -94,10 +97,48 @@ describe("optionGroups", () => {
 });
 
 describe("searchShown", () => {
-  it("what the row shows: open, the query its rows answer, and its results list as every results list is published", () => {
+  it("what the row shows: open, whether as the page, the query its rows answer, and its results list as every results list is published", () => {
     const sr = screenState(5).search;
-    expect(searchShown(sr)).toEqual({ open: false, answered: null, rows: 0, active: -1, count: "", empty: "" });
-    Object.assign(sr, { open: true, query: "outside ", answered: "outside", list: listOf([{ result: r("commonplace", "Links"), where: "Links", runs: [] }]) });
-    expect(searchShown(sr)).toEqual({ open: true, answered: "outside", rows: 1, active: 0, count: "1 match", empty: "" });
+    expect(searchShown(sr)).toEqual({ open: false, page: false, answered: null, close: "unasked", rows: 0, active: -1, count: "", empty: "" });
+    Object.assign(sr, { open: true, page: true, query: "outside ", answered: "outside", list: listOf([{ result: r("commonplace", "Links"), where: "Links", runs: [], q: "sister", close: false }]) });
+    expect(searchShown(sr)).toEqual({ open: true, page: true, answered: "outside", close: "unasked", rows: 1, active: 0, count: "1 match", empty: "" });
+  });
+});
+describe("the results page's scope", () => {
+  it("a scope is named in the page's address by a word, a book by its key and a shelf by its name, and read back to its option; one gone reads as Everything", () => {
+    const c = { "bookshelf/Horace": "# Horace", "bookshelf/Virgil": "# Virgil", "bookshelf/Milton, John": "# John Milton", "commonplace/Notes": "n", "bookshelf/Shelves": "# Shelves\n\n## Latin\n- [Virgil](#bookshelf/Virgil)\n- [Horace](#bookshelf/Horace)\n\n## English\n" };
+    const o = scopeOptions("2026-09-07", null, { keys: Object.keys(c), journal: journalOf(c), shelvesMd: c["bookshelf/Shelves"] });
+    expect(o.map((x) => scopeWord(x.scope))).toEqual(["everything", "journal-and-commonplaces", "journal", "commonplaces", "commonplace/Notes", "bookshelf:Latin", "bookshelf/Horace", "bookshelf/Virgil", "bookshelf/Milton, John"]);
+    for (let i = 0; i < o.length; i++) expect(scopeAtWord(o, scopeWord(o[i].scope))).toBe(i);
+    expect(scopeAtWord(o, "bookshelf/Catullus")).toBe(0);
+    expect(scopeAtWord(o, "")).toBe(0);
+  });
+});
+describe("the results page's links", () => {
+  it("the page's own link carries the query as typed, trimmed, and the scope picked; a row's link is its passage, as the jump lands on it", () => {
+    const sr = screenState(5).search;
+    sr.options = scopeOptions("bookshelf", "Milton, John/PL/1", { keys, journal });
+    sr.scopeAt = sr.options.findIndex((o) => o.label === "John Milton");
+    sr.query = "  sons of Belial ";
+    expect(pageHref(sr)).toBe(searchPageHash("sons of Belial", "bookshelf/Milton, John"));
+    sr.options = [];
+    expect(pageHref(sr)).toBe(searchPageHash("sons of Belial", "everything"));
+    expect(rowHref({ date: "bookshelf", tag: "Milton, John/PL/1", nth: 2, snippet: "" }, "Belial")).toBe(entryHash("bookshelf", "Milton, John/PL/1", { q: "Belial", nth: 2 }));
+  });
+});
+describe("the results with close matches", () => {
+  const sr = (tag: string, close = false) => ({ result: { date: "commonplace", tag, nth: 0, snippet: "" }, where: tag, runs: [], q: "x", close });
+  it("unasked, as ever; asked, the exact rows then the close, the count naming both, the active row kept as the close ones come", () => {
+    expect(searchList([sr("A")], [], "unasked")).toEqual(listOf([sr("A")], { empty: "No matches.", cap: SEARCH_CAP }));
+    const pending = searchList([sr("A"), sr("B")], [], "pending");
+    expect([pending.count, pending.rows.length, pending.empty]).toEqual(["2 exact matches · close matches still to come", 2, ""]);
+    const answered = searchList([sr("A"), sr("B")], [sr("C", true)], "answered", 1);
+    expect([answered.count, answered.rows.map((r) => r.where), answered.active, closeFrom(answered)]).toEqual(["2 exact matches · 1 close match", ["A", "B", "C"], 1, 2]);
+    expect(searchList([], [sr("C", true), sr("D", true)], "answered").count).toBe("No exact matches · 2 close matches");
+    expect(searchList([sr("A")], [], "answered").count).toBe("1 exact match · no close matches");
+    const none = searchList([], [], "answered");
+    expect([none.count, none.rows.length, none.active, closeFrom(none)]).toEqual(["No exact matches · no close matches", 0, -1, -1]);
+    const many = Array.from({ length: SEARCH_CAP + 1 }, (_, i) => sr("P" + i));
+    expect(searchList(many, [], "pending").count).toBe("Showing the first 10,000 exact matches — narrow your search · close matches still to come");
   });
 });

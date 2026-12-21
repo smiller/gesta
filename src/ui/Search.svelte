@@ -2,9 +2,9 @@
      focus, and the select's arrows open its own list. -->
 <script lang="ts">
   import type { SearchState } from "./screen.svelte.ts";
-  import { optionGroups, searchShown } from "./searchModel.ts";
+  import { optionGroups, searchShown, pageHref, closeFrom, CLOSE_DIVIDER } from "./searchModel.ts";
   import { publish } from "../published.ts";
-  import { resultKey } from "./pickKeys.ts";
+  import { resultKey, keepsQuery } from "./pickKeys.ts";
   import ResultList from "./ResultList.svelte";
   let { search, onToggle, onQuery, onScope, onWalk, onEnter, onPick, onHover }: {
     search: SearchState;
@@ -12,7 +12,7 @@
     onQuery: (q: string) => void;
     onScope: (at: number) => void;
     onWalk: (dir: 1 | -1) => void;
-    onEnter: () => void;
+    onEnter: (newTab: boolean) => void;
     onPick: (i: number) => void;
     onHover: (i: number) => void;
   } = $props();
@@ -20,6 +20,7 @@
   let input: HTMLInputElement | undefined = $state();
   export function focusInput(): void { input?.focus(); }
   const groups = $derived(optionGroups(search.options));
+  const closeAt = $derived(closeFrom(search.list));
 </script>
 
 <!-- the label opens the row through the state, never the browser: a render
@@ -35,13 +36,16 @@
       {/each}
     </select>
     <input type="search" class="search-input" placeholder="Search" aria-label="Search entries" autocomplete="off"
-      bind:this={input} value={search.query} oninput={(e) => onQuery(e.currentTarget.value)} onkeydown={(e) => resultKey(e, { walk: onWalk, enter: onEnter })}>
-    <ResultList name="search-results" list={search.list} key={(_, i) => i} {onPick} {onHover}>
-      {#snippet row(r)}
-        <span class="where">{r.where}</span>
-        <span class="snip">{#each r.runs as run, k (k)}{#if run.mark}<mark>{run.text}</mark>{:else}{run.text}{/if}{/each}</span>
-      {/snippet}
-    </ResultList>
+      bind:this={input} value={search.query} oninput={(e) => onQuery(e.currentTarget.value)} onkeydown={(e) => { if (keepsQuery(e.key, search.page)) e.preventDefault(); resultKey(e, { walk: onWalk, enter: onEnter }); }}>
+    {#if !search.page}
+      <ResultList name="search-results" list={search.list} key={(_, i) => i} {onPick} {onHover} divider={closeAt >= 0 ? { at: closeAt, text: CLOSE_DIVIDER } : null}>
+        {#snippet row(r)}
+          <span class="where">{r.where}</span>
+          <span class="snip">{#each r.runs as run, k (k)}{#if run.mark}<mark>{run.text}</mark>{:else}{run.text}{/if}{/each}</span>
+        {/snippet}
+        {#snippet aside()}<a class="as-page" href={pageHref(search)} title="The results as a page (⌃⌘A: in a new tab)">Open as a page</a>{/snippet}
+      </ResultList>
+    {/if}
   </div>
 </details>
 
@@ -82,4 +86,5 @@
   .where { display: block; font-family: var(--sans); font-variant-numeric: tabular-nums; color: var(--accent); margin-bottom: 2px; }
   .snip { color: var(--muted); }
   mark { background: var(--glow); color: inherit; }
+  .as-page { float: right; font-style: normal; color: var(--accent); }
 </style>

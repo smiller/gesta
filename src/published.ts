@@ -9,7 +9,7 @@ export interface SaidLog { n: number; recent: { n: number; kind: Kind; text: str
 export interface ListShown { rows: number; active: number; count: string; empty: string }
 /* the search row: open, and the query its rows answer (null until a scan,
    the load or the index answers it) */
-export interface SearchShown extends ListShown { open: boolean; answered: string | null }
+export interface SearchShown extends ListShown { open: boolean; page: boolean; answered: string | null; close: "unasked" | "pending" | "answered" }
 /* the Go to row's Title box: what it searches under, what is typed, the
    first titles that match */
 export interface TitleBoxShown extends ListShown { under: string; query: string; titles: string[] }

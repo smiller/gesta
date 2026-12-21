@@ -5,14 +5,15 @@
    book unioned into its own namespace's group so a preselect can never
    name a row the list does not hold (pin: searchModel.test › the open
    unregistered book joins its own group) */
-import { nsOf, tagParts, entryKey, isDayKey, KEYED_NS, NS_KEYS, COMMONPLACE_KEY, capitalized, plural } from "../store/keys.ts";
+import { nsOf, tagParts, entryKey, entryHash, isDayKey, KEYED_NS, NS_KEYS, COMMONPLACE_KEY, capitalized, plural } from "../store/keys.ts";
+import { searchPageHash } from "../store/nav.ts";
 import type { Journal } from "../store/reference.ts";
-import { SCOPE_EVERYTHING, SCOPE_JOURNAL_AND_COMMONPLACES, SCOPE_JOURNAL, SCOPE_COMMONPLACES, bookScope, type Scope, type Result } from "../store/search.ts";
+import { SCOPE_EVERYTHING, SCOPE_JOURNAL_AND_COMMONPLACES, SCOPE_JOURNAL, SCOPE_COMMONPLACES, SEARCH_CAP, bookScope, type Scope, type Result } from "../store/search.ts";
 import { rootLabel, listing, LABEL_CAP, type Listed } from "./rootListing.ts";
 import { trimLabel } from "../model/trim.ts";
-import type { SearchState } from "./screen.svelte.ts";
+import type { SearchState, SearchRow, CloseState } from "./screen.svelte.ts";
 import type { SearchShown } from "../published.ts";
-import { listShown } from "./resultsListModel.ts";
+import { listShown, listOf, type ResultsList } from "./resultsListModel.ts";
 
 export interface ScopeOption { label: string; scope: Scope; group: string | null }
 export function defaultScope(date: string, tag: string | null): Scope {
@@ -29,6 +30,19 @@ export function sameScope(a: Scope, b: Scope): boolean {
   if (a.kind === "book" && b.kind === "book") return a.ns === b.ns && a.book === b.book;
   if (a.kind === "shelf" && b.kind === "shelf") return a.ns === b.ns && a.shelf === b.shelf;
   return a.kind === b.kind;
+}
+/* a scope as the results page's address names it */
+const SCOPE_WORDS: Record<string, string> = { everything: "everything", journalAndCommonplaces: "journal-and-commonplaces", journal: "journal", commonplaces: "commonplaces" };
+export function scopeWord(scope: Scope): string {
+  if (scope.kind === "book") return scope.ns + "/" + scope.book;
+  if (scope.kind === "shelf") return scope.ns + ":" + scope.shelf;
+  return SCOPE_WORDS[scope.kind];
+}
+export const pageHref = (sr: Pick<SearchState, "query" | "options" | "scopeAt">): string =>
+  searchPageHash(sr.query.trim(), scopeWord(sr.options[sr.scopeAt]?.scope ?? SCOPE_EVERYTHING));
+export const rowHref = (r: Result, q: string): string => entryHash(r.date, r.tag, { q, nth: r.nth });
+export function scopeAtWord(options: ScopeOption[], word: string): number {
+  return Math.max(0, options.findIndex((o) => scopeWord(o.scope) === word));
 }
 export function nsGroupLabel(ns: string): string { return capitalized(plural(KEYED_NS[ns].noun)); }
 export interface ScopeWorld { keys: string[]; journal: Journal; shelvesMd?: string }
@@ -82,4 +96,25 @@ export function resultLabel(r: Result, scope: Scope, journal: Journal): string {
   if (isDayKey(r.date)) return r.tag ? r.date + " · " + trimLabel(r.tag, LABEL_CAP) : r.date;
   return r.tag ? pageLabel(r.date, r.tag, scope, journal) : "";
 }
-export const searchShown = (sr: SearchState): SearchShown => ({ open: sr.open, answered: sr.answered, ...listShown(sr.list) });
+export const searchShown = (sr: SearchState): SearchShown => ({ open: sr.open, page: sr.page, answered: sr.answered, close: sr.close, ...listShown(sr.list) });
+export const CLOSE_NOTE = "The same words, but for punctuation, spelling or words left out; what differs is unmarked.";
+export const CLOSE_DIVIDER = "Close matches — the same words, but for punctuation, spelling or words left out; what differs is unmarked";
+
+const many = (n: number, what: string): string => n.toLocaleString("en-US") + " " + what + (n === 1 ? "" : "es");
+function exactPart(found: number, capped: boolean): string {
+  if (capped) return "Showing the first " + many(SEARCH_CAP, "exact match") + " — narrow your search";
+  return found ? many(found, "exact match") : "No exact matches";
+}
+function closePart(n: number, state: CloseState): string {
+  if (state === "pending") return "close matches still to come";
+  return n ? many(n, "close match") : "no close matches";
+}
+/* the exact rows, then the close ones: `keep` the active row, kept as the close rows come */
+export function searchList(exact: SearchRow[], close: SearchRow[], state: CloseState, keep = -1): ResultsList<SearchRow> {
+  const base = listOf(exact, { empty: "No matches.", cap: SEARCH_CAP });
+  if (state === "unasked") return base;
+  const rows = base.rows.concat(close);
+  const active = keep >= 0 && keep < rows.length ? keep : rows.length ? 0 : -1;
+  return { rows, active, count: exactPart(base.rows.length, exact.length > SEARCH_CAP) + " · " + closePart(close.length, state), empty: "" };
+}
+export const closeFrom = (l: ResultsList<SearchRow>): number => l.rows.findIndex((r) => r.close);

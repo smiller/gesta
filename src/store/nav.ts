@@ -1,4 +1,4 @@
-import { isDayKey, nsOf, todayKey, asAddress, beforeQuery, type Address, type Highlight } from "./keys.ts";
+import { isDayKey, nsOf, todayKey, asAddress, beforeQuery, encPart, type Address, type Highlight } from "./keys.ts";
 import { entryName } from "./names.ts";
 
 export interface HashParts { date: string; tag: string | null; hl: Highlight | null }
@@ -60,6 +60,21 @@ function namedBy(whole: string): HashParts | null {
   }
   if (!isDayKey(date)) return null;
   return { date, tag: tag || null, hl };
+}
+/* the results page: no entry, so "search" can never be a day or a namespace */
+const SEARCH_PAGE = "#search?";
+export interface SearchPage { q: string; scope: string }
+export function searchPageHash(q: string, scope: string): Address {
+  return asAddress(SEARCH_PAGE + "q=" + encPart(q) + "&in=" + encPart(scope));
+}
+export function searchPageAt(a: Address): SearchPage | null {
+  if (!a.startsWith(SEARCH_PAGE)) return null;
+  const params = a.slice(SEARCH_PAGE.length).split("&");
+  const value = (name: string): string => {
+    const p = params.find((x) => x.startsWith(name + "="));
+    return p ? decodeURIComponent(p.slice(name.length + 1)) : "";
+  };
+  try { return { q: value("q"), scope: value("in") }; } catch { return null; }
 }
 /* A full URL copied from the address bar is an internal link in external
    clothing; a link to a different deploy or file is genuinely external.

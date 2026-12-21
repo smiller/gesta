@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { mastheadModel, menuRows } from "./mastheadModel.ts";
+import { describe, it, expect, test } from "vitest";
+import { mastheadModel, menuRows, searchPageMasthead } from "./mastheadModel.ts";
 import { rootLabel } from "./rootListing.ts";
 import { journalOf } from "../store/headings.ts";
 import { prettyDate } from "../store/keys.ts";
@@ -112,4 +112,10 @@ describe("the panels", () => {
     ]);
     expect(menuRows("bookshelf", Object.keys(c), journalOf(c))).toEqual([{ text: "Horace", href: "#bookshelf/Horace" }, { text: "John Milton", href: "#bookshelf/Milton%2C%20John" }]);
   });
+});
+
+test("the results page's masthead names the page and offers none of an entry's buttons", () => {
+  const m = searchPageMasthead();
+  expect([m.crumbs, m.leaf, m.title, m.tags, m.showToday]).toEqual([[], "Search results", "", [], true]);
+  expect([m.buttons.canCreate, m.buttons.canEdit]).toEqual([false, false]);
 });

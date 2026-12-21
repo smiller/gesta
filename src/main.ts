@@ -2,7 +2,7 @@
    pill; `?warm=slow` holds the warm two seconds. */
 import "./editor/editor.css";
 import "./ui/ui.css";
-import { mount } from "svelte";
+import { mount, flushSync } from "svelte";
 import { idbEntryStore, idbImageStore, idbBackupStore, memEntryStore, dexieKeyedStore, type ImageStore } from "./store/store.ts";
 import { readBundle, bundleImages, bundleKeeper, heldLabel, READER_DB, READER_STORE, type BundleRow } from "./store/bundle.ts";
 import { backupRunner } from "./store/backup.ts";
@@ -22,7 +22,7 @@ import { copyText } from "./ui/clipboard.ts";
 import { screenState } from "./ui/screen.svelte.ts";
 import { noList } from "./ui/resultsListModel.ts";
 import { loadErrors, refuseCold } from "./ui/journalLoad.ts";
-import { mastheadModel } from "./ui/mastheadModel.ts";
+import { mastheadModel, searchPageMasthead } from "./ui/mastheadModel.ts";
 import { lifecycle } from "./ui/lifecycle.ts";
 import { keptState } from "./ui/keptState.ts";
 import { overlays } from "./ui/overlays.ts";
@@ -33,6 +33,7 @@ import { gotoToolbarActs, type GotoToolbar } from "./ui/gotoToolbarActs.ts";
 import { folderActs } from "./ui/folderActs.ts";
 import { searchActs, type SearchRow } from "./ui/searchActs.ts";
 import { indexBuild, pageSchedule } from "./store/indexBuild.ts";
+import { nearBuild } from "./store/nearBuild.ts";
 import { searchIndex } from "./store/searchIndex.ts";
 import { dexieIndexKeeper } from "./store/indexStore.ts";
 import { parseMarkdown } from "./model/parse.ts";
@@ -58,6 +59,7 @@ import { todayKey, entryKey, entryHash } from "./store/keys.ts";
 import { hashParts } from "./store/nav.ts";
 import Alerts from "./ui/Alerts.svelte";
 import Masthead from "./ui/Masthead.svelte";
+import ResultsPage from "./ui/ResultsPage.svelte";
 import FormatToolbar from "./ui/FormatToolbar.svelte";
 import CopyButton from "./ui/CopyButton.svelte";
 import icon from "./favicon.ico?inline";
@@ -161,9 +163,10 @@ const masthead = mount(Masthead, { target: document.body, anchor: document.query
   bookmarks: { onKey: (e: KeyboardEvent) => acts.bookmarks.key(e), onAct: (key: string, what: "jump" | "del" | "key" | "link") => acts.bookmarks.act(key, what), onDraft: (v: string) => acts.bookmarks.draft(v), onCommit: (v: string) => acts.bookmarks.commit(v) },
   search: {
     onToggle: (open: boolean) => acts.search.toggle(open), onQuery: (q: string) => acts.search.query(q), onScope: (at: number) => acts.search.scope(at),
-    onWalk: (dir: 1 | -1) => acts.search.walk(dir), onEnter: () => acts.search.enter(), onPick: (i: number) => acts.search.pick(i), onHover: (i: number) => acts.search.hover(i),
+    onWalk: (dir: 1 | -1) => acts.search.walk(dir), onEnter: (newTab: boolean) => acts.search.enter(newTab), onPick: (i: number) => acts.search.pick(i), onHover: (i: number) => acts.search.hover(i),
   },
 } });
+mount(ResultsPage, { target: document.querySelector("main")!, anchor: document.querySelector("#editor")!, props: { search: screen.search } });
 /* the alert area, between the masthead and the entry (pin: alertArea.test › the alert area is stuck at the masthead's foot) */
 mount(Alerts, { target: document.body, anchor: document.querySelector("main")!, props: { alerts, onResume: () => acts.resume() } });
 placeArea(document.documentElement, document.querySelector(".site-head")!, document.querySelector(".alerts")!);
@@ -201,10 +204,11 @@ const CHORD_ACTS: Record<ChordAct, () => void> = {
   view: () => session.switchView(),
   replace: () => acts.replace.open(),
   help: () => acts.opener("help", true),
+  resultsPage: () => acts.search.openPage(true),
 };
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") overlay.open("escape");
-  const act = plainChord(e) ? chordAct(e.key, READER) : null;
+  const act = plainChord(e) ? chordAct(e.key, READER, screen.search.page) : null;
   if (!act) return;
   e.preventDefault();
   if (act !== "editor") CHORD_ACTS[act]();
@@ -255,7 +259,7 @@ let shown = { ekey: "", stored: "" };
 let dropStaleCopy = (): void => {};
 const refreshMasthead = (): void => {
   const c = session.current;
-  screen.masthead = mastheadModel(c.date, c.tag, { keys: Object.keys(layer.cache), journal, today: todayKey() });
+  screen.masthead = screen.search.page ? searchPageMasthead() : mastheadModel(c.date, c.tag, { keys: Object.keys(layer.cache), journal, today: todayKey() });
 };
 /* the search's query belongs to the entry left */
 const leftEntry = (): void => {
@@ -290,6 +294,9 @@ const session = startSession({
   onSelect: () => requestAnimationFrame(() => fmt.place()),
   onHighlight: () => { fmt.suppress(); landing.centreSoon(); },
   onLine: (line) => landing.followSoon(line),
+  /* drawn at once: a passage is selected in the entry only once the page
+     no longer hides it */
+  onSearchPage: (page) => { acts.search.showPage(page); refreshMasthead(); flushSync(); },
   readOnly: READER,
 });
 /* the one menu area, given before any entry is drawn */
@@ -328,9 +335,11 @@ const index = indexBuild({
   onHidden: (cb) => document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") cb(); }),
 });
 const search = searchActs({
-  sr: screen.search, session, layer, journal, alerts, index,
+  sr: screen.search, session, layer, journal, alerts, index, near: nearBuild(() => index.rows(), pageSchedule),
   opened: () => overlay.open("search"),
   focusRow: () => masthead.focusSearch(),
+  openTab: (href) => { window.open(href, "_blank", "noopener"); },
+  replaceHash: (hash) => history.replaceState(null, "", hash),
 });
 acts.search = search;
 const goRow = gotoRowActs({
