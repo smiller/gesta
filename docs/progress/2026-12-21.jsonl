@@ -66,3 +66,4 @@
 {"at":"2026-12-21T15:01","ev":"drop","id":"W10","note":"set aside, asked 15:05: an architecture candidate not built goes on no list; a later run judges it on the code as it is then"}
 {"at":"2026-12-21T15:04","ev":"add","id":"A49","list":"A","title":"The batch review: /code-review at HIGH over 17b8b20..HEAD","detail":"Asked: /code-review high 17b8b20..HEAD, typed at 15:04. Why: CLAUDE.md's batch review, owed when a batch touches a DOM seam or closes a phase. Done when: its findings land in one fix commit and its cost is recorded in the plan."}
 {"at":"2026-12-21T15:04","ev":"start","id":"A49"}
+{"at":"2026-12-21T15:38","ev":"done","id":"U94"}
