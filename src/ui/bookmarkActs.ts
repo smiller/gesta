@@ -25,12 +25,14 @@ export interface BookmarkPanelDeps {
   keysNow(): string[];
   warmBlock(): boolean;
   warmed(): boolean;
+  /* the results page up: no entry in front of you */
+  onPage(): boolean;
 }
 export interface BookmarkPanel { open(): void; key(e: KeyboardEvent): void; draft(v: string): void; commit(typed: string): void; act(key: string, what: BookmarkAct): void }
 export function bookmarkActs(d: BookmarkPanelDeps): BookmarkPanel {
-  const { bm, marks, session, journal, raise, overlay, panel, closeOpened, focusPanel, caretInEntry, keysNow, warmBlock, warmed } = d;
+  const { bm, marks, session, journal, raise, overlay, panel, closeOpened, focusPanel, caretInEntry, keysNow, warmBlock, warmed, onPage } = d;
   let cardCaret = false;
-  const hereKey = (): string => entryKey(session.current.date, session.current.tag);
+  const hereKey = (): string => (onPage() ? "" : entryKey(session.current.date, session.current.tag));
   /* every render hands focus back: a delete removes the row its own
      button sits in, and "open" and "listening" must not disagree */
   const renderBookmarks = (): void => {
@@ -38,7 +40,7 @@ export function bookmarkActs(d: BookmarkPanelDeps): BookmarkPanel {
     bm.unreadable = marks.unreadable();
     if (bm.editing && bookmarkIndex(bookmarks, bm.editing) === -1) { bm.editing = ""; bm.draft = ""; }
     bm.rows = bookmarkRows(bookmarks, hereKey(), journal);
-    bm.foot = bookmarkFoot(bookmarks, hereKey(), journal);
+    bm.foot = hereKey() ? bookmarkFoot(bookmarks, hereKey(), journal) : null;
     if (bm.buf && !aliasCandidates(bookmarks, bm.buf).length) bm.buf = "";
     setTimeout(() => { focusPanel(); bm.opening = 0; }, 0);
   };
@@ -60,10 +62,14 @@ export function bookmarkActs(d: BookmarkPanelDeps): BookmarkPanel {
     if (r.jump) jumpBookmark(r.jump);
     else if (r.warn) raise(r.warn);
   };
+  const addRefusal = (here: string, list: Bookmark[]): "nothingToBookmark" | "alreadyBookmarked" | "bookmarksFull" | null => {
+    if (!here) return "nothingToBookmark";
+    if (bookmarkIndex(list, here) !== -1) return "alreadyBookmarked";
+    return bookmarksFull(list) ? "bookmarksFull" : null;
+  };
   const addOpenBookmark = (): void => {
-    const here = hereKey();
-    if (bookmarkIndex(marks.list(), here) !== -1) { raise("alreadyBookmarked"); return; }
-    if (bookmarksFull(marks.list())) { raise("bookmarksFull"); return; }
+    const here = hereKey(), refused = addRefusal(here, marks.list());
+    if (refused) { raise(refused); return; }
     session.save.flush().then(() => {
       if (!panel.isOpen()) return;
       if (!reachableBookmarks([{ key: here, alias: "" }], keysNow()).length) { if (!warmBlock()) raise("nothingToBookmark"); return; }

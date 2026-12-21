@@ -351,11 +351,21 @@ section("search results page", async () => {
   await log("Enter on the second row", { ...(await resultsPageNow()), entry: await A.entry(page), selected: await R.selectionText(page) });
   await page.goBack();
   await resultsPageUp(true);
+  await waitState(page, { name: "search box focused", ms: 5000 }, () => document.activeElement?.classList.contains("search-input") ?? false);
   await log("Back", await resultsPageNow());
   await page.goto("about:blank");
   await page.goto(A.url("search?q=sister&in=journal"));
   await resultsPageUp(true);
   await log("the page's address opened afresh", await resultsPageNow());
+  /* a book's scope is listed only once the load ends: the address opened afresh keeps it */
+  await page.selectOption(S.searchScope, { label: "Williams" });
+  await searchAnswered(page);
+  const williams = await page.evaluate(() => location.hash.slice(1));
+  await page.goto("about:blank");
+  await page.goto(A.url(williams));
+  await resultsPageUp(true);
+  await rest(page);
+  await log("a book's scope opened afresh", { scope: await page.evaluate(() => (document.querySelector(".page-search select") as unknown as HTMLSelectElement).selectedOptions[0]?.textContent), ...(await resultsPageNow()) });
 });
 /* a quotation with other punctuation, a spelling and a clause left out: Sayers's words for Browne's */
 const BROWNE_26 = "# Religio Medici, 2.6\n\nI love him so much that I should be content to want him; and if I have not loved him at all: when I am from him, I am dead till I be with him; when I am with him, I am not satisfied, but would still be nearer him. United souls are not satisfied with imbraces, but desire to be truly each other.\n";

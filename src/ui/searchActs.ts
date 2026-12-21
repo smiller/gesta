@@ -6,15 +6,16 @@ import type { Journal } from "../store/reference.ts";
 import type { Screen } from "./screen.svelte.ts";
 import type { Alerts, Progress } from "./alertLedger.svelte.ts";
 import type { IndexBuild } from "../store/indexBuild.ts";
-import { searchEntries, snippetRuns, type IndexRow, type Scope } from "../store/search.ts";
+import { searchEntries, snippetRuns, exactLink, SCOPE_EVERYTHING, type IndexRow, type Scope } from "../store/search.ts";
 import { closeAsked } from "../store/closeMatch.ts";
 import { closeResults } from "../store/closeResults.ts";
 import type { NearBuild } from "../store/nearBuild.ts";
 import type { SearchRow as Row } from "./screen.svelte.ts";
 import { failWhy, errText } from "../store/files.ts";
 import { said } from "../model/alertText.ts";
-import { scopeOptions, defaultScope, sameScope, resultLabel, widened, scopeAtWord, pageHref, rowHref, searchList } from "./searchModel.ts";
-import type { SearchPage } from "../store/nav.ts";
+import { scopeOptions, defaultScope, sameScope, resultLabel, widened, scopeAtWord, scopeWord, pageHref, rowHref, searchList } from "./searchModel.ts";
+import { searchPageAt, type SearchPage } from "../store/nav.ts";
+import { asAddress } from "../store/keys.ts";
 import { loadState } from "./journalLoad.ts";
 
 export interface SearchDeps {
@@ -30,6 +31,8 @@ export interface SearchDeps {
   openTab(href: string): void;
   /* the address changed in place, no step added to the history */
   replaceHash(hash: string): void;
+  /* the address as it stands */
+  address(): string;
 }
 export interface SearchRow {
   toggle(open: boolean): void;
@@ -45,7 +48,7 @@ export interface SearchRow {
   showPage(page: SearchPage | null): void;
 }
 export function searchActs(d: SearchDeps): SearchRow {
-  const { sr, session, layer, journal, alerts, index, near, opened, focusRow, openTab, replaceHash } = d;
+  const { sr, session, layer, journal, alerts, index, near, opened, focusRow, openTab, replaceHash, address } = d;
   let indexing: Progress | null = null;
   const ended = (say: (p: Progress) => void): void => { if (indexing) say(indexing); indexing = null; };
   index.listen({
@@ -79,14 +82,22 @@ export function searchActs(d: SearchDeps): SearchRow {
   };
   const showResults = (q: string): void => {
     const scope = scopeNow(), rows = index.rows();
-    const exact = searchEntries(rows, q, scope).map((result): Row => ({ result, where: resultLabel(result, scope, journal), runs: snippetRuns(result.snippet, q), q, close: false }));
+    const link = exactLink(rows, q);
+    const exact = searchEntries(rows, q, scope).map((result): Row => {
+      const l = link(result);
+      return { result: { ...result, nth: l.nth }, where: resultLabel(result, scope, journal), runs: snippetRuns(result.snippet, q), q: l.q, close: false };
+    });
     sr.close = closeAsked(q) ? "pending" : "unasked";
     sr.list = searchList(exact, [], sr.close);
     const asked: Asked = { n: ++answers, q, rows, scope, exact };
     if (sr.close === "pending") setTimeout(() => near.whenBuilt(() => answerClose(asked)), 0);
   };
   const pageHash = (): string => pageHref(sr);
-  const answerQuery = (q: string): void => { showResults(q); sr.answered = q; if (sr.page) replaceHash(pageHash()); };
+  const scopeWordNow = (): string => scopeWord(sr.options[sr.scopeAt]?.scope ?? SCOPE_EVERYTHING);
+  /* rewritten only while the address is still the page's: a result
+     followed before the address moved keeps its own */
+  const rewritesAddress = (): boolean => sr.page && searchPageAt(asAddress(address())) !== null;
+  const answerQuery = (q: string): void => { showResults(q); sr.answered = q; if (rewritesAddress()) replaceHash(pageHash()); };
   const renderSearch = (): void => {
     if (!sr.open) return;
     const q = sr.query.trim();
@@ -97,6 +108,13 @@ export function searchActs(d: SearchDeps): SearchRow {
   const cancelScan = (): void => { if (searchTimer) clearTimeout(searchTimer); searchTimer = null; };
   const flushScan = (): void => { if (searchTimer) { cancelScan(); renderSearch(); } };
   const pageKeeps = (open: boolean): boolean => !open && sr.page;
+  /* `keep`: the scope by its word, else the entry's own */
+  const listScopes = (keep: string | null): void => {
+    const c = session.current;
+    sr.options = scopeOptions(c.date, c.tag, { keys: Object.keys(layer.cache), journal: journal, shelvesMd: shelvesText(layer.cache) });
+    const pre = defaultScope(c.date, c.tag);
+    sr.scopeAt = keep !== null ? scopeAtWord(sr.options, keep) : Math.max(0, sr.options.findIndex((o) => sameScope(o.scope, pre)));
+  };
   const openRow = (open: boolean): void => {
     if (sr.open === open || pageKeeps(open)) return;
     cancelScan();
@@ -105,10 +123,7 @@ export function searchActs(d: SearchDeps): SearchRow {
     if (!open) { session.focusText(); return; }
     opened();
     session.save.flush();
-    const c = session.current;
-    sr.options = scopeOptions(c.date, c.tag, { keys: Object.keys(layer.cache), journal: journal, shelvesMd: shelvesText(layer.cache) });
-    const pre = defaultScope(c.date, c.tag);
-    sr.scopeAt = pageScope !== null ? scopeAtWord(sr.options, pageScope) : Math.max(0, sr.options.findIndex((o) => sameScope(o.scope, pre)));
+    listScopes(pageScope);
     setTimeout(() => focusRow(), 0);
     renderSearch();
   };
@@ -123,7 +138,7 @@ export function searchActs(d: SearchDeps): SearchRow {
     focusRow();
   };
   const querySearch = (q: string): void => { sr.query = q; sr.answered = null; cancelScan(); searchTimer = setTimeout(() => { searchTimer = null; renderSearch(); }, 150); };
-  const scopeSearch = (at: number): void => { sr.scopeAt = at; cancelScan(); renderSearch(); };
+  const scopeSearch = (at: number): void => { sr.scopeAt = at; if (sr.page) pageScope = scopeWordNow(); cancelScan(); renderSearch(); };
   const walkSearch = (dir: 1 | -1): void => {
     flushScan();
     sr.list = walked(sr.list, dir);
@@ -160,7 +175,8 @@ export function searchActs(d: SearchDeps): SearchRow {
   return {
     toggle: toggleSearch, press, query: querySearch, scope: scopeSearch, walk: walkSearch, pick: pickSearch, enter: enterSearch,
     hover: (i: number) => { sr.list = hovered(sr.list, i); },
-    reanswer: () => { if (sr.open) renderSearch(); },
+    /* the scopes listed again: the load lists books the row opened without */
+    reanswer: () => { if (!sr.open) return; listScopes(pageScope ?? scopeWordNow()); renderSearch(); },
     openPage, showPage,
   };
 }

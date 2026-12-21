@@ -2,15 +2,17 @@
 <script lang="ts">
   import type { SearchState, SearchRow } from "./screen.svelte.ts";
   import { rowHref, CLOSE_NOTE } from "./searchModel.ts";
-  import { scrolledTo } from "./pickKeys.ts";
+  import { scrollFor } from "./pickKeys.ts";
   let { search }: { search: SearchState } = $props();
   const rows = $derived(search.list.rows), active = $derived(search.list.active);
   const placed = $derived(rows.map((r, i) => ({ r, i })));
   const exact = $derived(placed.filter((x) => !x.r.close)), close = $derived(placed.filter((x) => x.r.close));
   const said = $derived(["Search in " + (search.options[search.scopeAt]?.label ?? "Everything"), search.list.count].filter(Boolean).join(" · "));
   const hits: HTMLElement[] = $state([]);
+  let last: unknown = null;
   $effect(() => {
-    const at = scrolledTo(search.list.active, false);
+    const at = scrollFor(last, rows, active, false);
+    last = rows[active];
     if (at !== null) hits[at]?.scrollIntoView({ block: "nearest" });
   });
 </script>

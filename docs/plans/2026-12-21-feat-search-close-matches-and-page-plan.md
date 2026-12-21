@@ -74,3 +74,17 @@ and then change search results for both versions that's good too".
   362–473 ms against HEAD's 197–215: the close build ran in back-to-back
   50 ms steps. With 12 ms steps: 283–292 ms; the first close answer after
   launch 11.5–11.9 s against 9.3–9.6. Kept 12 ms.
+- 12:43 — A46, /code-review at HIGH over 0a5f1f1..HEAD: five findings,
+  186,641 tokens (2 input, 7,872 cache creation, 174,237 cache read, 4,530
+  output), 521 s. All five held: a page opened afresh lost a book's scope
+  (played on the backup: in=bookshelf/Browne, Thomas became everything);
+  an exact row found by `_` markers linked its raw query, which a link reads
+  literally; the close rows arriving scrolled the page back to its active
+  row; ⌃⌘B then A on the page bookmarked the hidden entry; a scan landing
+  between a result followed and its hashchange rewrote the address back.
+- 13:05 — fixed test-first: the scopes relisted on the warm; an exact row
+  found by markers links its own words; the lists scroll only to another
+  active row; on the page the bookmarks offer no add and A warns "nothing
+  to bookmark here yet"; the address rewritten only while it is the page's.
+  Helium reading "a book's scope opened afresh" added; with the old
+  re-answer it failed (the scope's option missing). F11 found meanwhile.

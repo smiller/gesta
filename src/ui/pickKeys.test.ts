@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { listKey, stepped, enterKey, holdsFocus, focusLeaves, resultKey, scrolledTo, keepsQuery } from "./pickKeys.ts";
+import { listKey, stepped, enterKey, holdsFocus, focusLeaves, resultKey, scrolledTo, scrollFor, keepsQuery } from "./pickKeys.ts";
 
 const key = (k: string, mods: Partial<{ shiftKey: boolean; metaKey: boolean; ctrlKey: boolean; altKey: boolean; isComposing: boolean }> = {}) =>
   ({ key: k, shiftKey: false, metaKey: false, ctrlKey: false, altKey: false, isComposing: false, ...mods });
@@ -85,5 +85,16 @@ describe("a results list under its box", () => {
 describe("Escape in the search box", () => {
   it("clears it as a search field does, except on the results page, whose query it is", () => {
     expect([keepsQuery("Escape", true), keepsQuery("Escape", false), keepsQuery("Enter", true)]).toEqual([true, false, false]);
+  });
+});
+
+describe("scrollFor", () => {
+  it("scrolls to the active row only when it is another row than last time: rows added after it, the close matches arriving, leave the reader's scroll", () => {
+    const a = { n: 1 }, b = { n: 2 }, c = { n: 3 };
+    expect(scrollFor(null, [a, b], 0, false)).toBe(0);
+    expect(scrollFor(a, [a, b, c], 0, false)).toBeNull();
+    expect(scrollFor(a, [a, b], 1, false)).toBe(1);
+    expect(scrollFor(a, [{ n: 1 }, b], 0, false)).toBe(0);
+    expect(scrollFor(a, [a, b], 1, true)).toBeNull();
   });
 });

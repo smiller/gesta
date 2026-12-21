@@ -1,5 +1,5 @@
 import { closeMatches, type CloseHit } from "./closeMatch.ts";
-import { parseSearchQuery, searchHits, inScope, type Scope, type Result } from "./search.ts";
+import { parseSearchQuery, searchHits, inScope, literalLink, type Scope, type Result } from "./search.ts";
 import type { NearPages } from "./nearIndex.ts";
 
 export interface Run { text: string; mark: boolean }
@@ -21,8 +21,7 @@ function runsOf(text: string, h: CloseHit): Run[] {
   return out.filter((r) => r.text);
 }
 function resultOf(near: NearPages, h: CloseHit): CloseResult {
-  const r = near.rows[h.page], q = r.text.slice(h.at, h.end);
-  const nth = searchHits(r.lower, parseSearchQuery(q)).filter((at) => at < h.at).length;
+  const r = near.rows[h.page], { q, nth } = literalLink(r, h.at, h.end);
   const runs = runsOf(r.text, h);
   return { date: r.date, tag: r.tag, nth, snippet: runs.map((x) => x.text).join(""), q, runs };
 }

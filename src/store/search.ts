@@ -85,6 +85,24 @@ export function searchHits(hay: string, q: Query, limit?: number): number[] {
   }
   return out;
 }
+/* the words between `at` and `end` as a link highlights them, literally,
+   and their place among the page's like stretches */
+export function literalLink(r: Pick<IndexRow, "text" | "lower">, at: number, end: number): { q: string; nth: number } {
+  const q = r.text.slice(at, end);
+  return { q, nth: searchHits(r.lower, parseSearchQuery(q)).filter((x) => x < at).length };
+}
+/* an exact match's link: the query, or for one found by its word-edge
+   markers the words as the page has them, a link's highlight being literal */
+export function exactLink(rows: readonly IndexRow[], query: string): (r: Result) => { q: string; nth: number } {
+  const p = parseSearchQuery(query);
+  if (!p.left && !p.right) return (r) => ({ q: query, nth: r.nth });
+  const byKey = new Map(rows.map((x) => [x.date + "\u0000" + x.tag, x]));
+  return (r) => {
+    const row = byKey.get(r.date + "\u0000" + r.tag);
+    const at = row ? searchHits(row.lower, p, r.nth + 1)[r.nth] : undefined;
+    return row && at !== undefined ? literalLink(row, at, at + p.needle.length) : { q: query, nth: r.nth };
+  };
+}
 /* the most matches one query collects: a common word matches millions of
    times, a row each. Over a store of 20,598 entries in Helium a capped
    answer drew in 0.2 s at 200 rows, 0.65 s at 10,000 and 1.5 s at 20,000 */

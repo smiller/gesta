@@ -340,6 +340,7 @@ const search = searchActs({
   focusRow: () => masthead.focusSearch(),
   openTab: (href) => { window.open(href, "_blank", "noopener"); },
   replaceHash: (hash) => history.replaceState(null, "", hash),
+  address: () => location.hash,
 });
 acts.search = search;
 const goRow = gotoRowActs({
@@ -423,6 +424,7 @@ const card = bookmarkActs({
   keysNow: () => Object.keys(layer.cache),
   warmBlock: () => refuseCold(layer, raise),
   warmed: () => layer.warmed,
+  onPage: () => screen.search.page,
 });
 acts.bookmarks = card;
 const openBookmarks = card.open;

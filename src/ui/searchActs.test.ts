@@ -18,8 +18,8 @@ beforeEach(() => {
 });
 
 const atOnce = { now: () => 0, idle: (run: () => void) => { setTimeout(run, 0); }, soon: (run: () => void) => { setTimeout(run, 0); } };
-function rig(o: { warmed?: boolean; at?: { date: string; tag: string | null }; broken?(index: SearchIndex): void } = {}) {
-  const cache = { "commonplace/Links": "A link to [Horace](#commonplace/Horace) and one [outside](https://example.org/).\n", "commonplace/Horace": "Maecenas atavis edite regibus.\n" };
+function rig(o: { warmed?: boolean; at?: { date: string; tag: string | null }; broken?(index: SearchIndex): void; address?: () => string } = {}) {
+  const cache: Record<string, string> = { "commonplace/Links": "A link to [Horace](#commonplace/Horace) and one [outside](https://example.org/).\n", "commonplace/Horace": "Maecenas atavis edite regibus.\n" };
   const sr = screenState(5).search;
   const layer = { cache, warmed: o.warmed ?? true, storeReadFailed: false };
   const words = searchIndex(cache, (md) => flattenDocText(parseMarkdown(md)), () => 0), said: string[] = [];
@@ -30,6 +30,7 @@ function rig(o: { warmed?: boolean; at?: { date: string; tag: string | null }; b
     near: nearBuild(rows, atOnce, () => 0),
     sr, layer, journal: journalOf(cache), opened() {}, focusRow: () => focused.push(1),
     openTab: (href) => tabs.push(href), replaceHash: (hash) => replaced.push(hash),
+    address: o.address ?? (() => replaced.at(-1) ?? searchPageHash("x", "everything")),
     index: indexBuild({ index: words, keeper: memIndexKeeper(), schedule: atOnce, onHidden() {} }),
     session: { current: o.at ?? { date: "commonplace", tag: "Links" }, save: { flush: () => Promise.resolve(true) }, focusText() {}, jump: (date: string, tag: string | null) => jumped.push(date + "/" + tag), goto: (hash: string) => went.push(hash) } as never,
     alerts: { progress: () => ({ step() {}, ok: (t: Said) => said.push(alertWords(t)), fail: (t: Said) => said.push(alertWords(t)), cancel() {} }), state: { busy: false } } as never,
@@ -199,4 +200,28 @@ test("close rows answer only the scope they were asked under", async () => {
   row.scope(sr.options.findIndex((o) => o.label === "Links"));
   await vi.advanceTimersByTimeAsync(1);
   expect([sr.options[sr.scopeAt].label, sr.close, sr.list.rows.length]).toEqual(["Links", "answered", 0]);
+});
+
+test("a page opened before the load ends keeps its address's scope, found once the load has listed it", async () => {
+  const { sr, layer, row, replaced } = rig({ warmed: false });
+  row.showPage({ q: "Maecenas", scope: "bookshelf/Horace" });
+  layer.cache["bookshelf/Horace/Odes"] = "# Odes\n\nMaecenas atavis edite regibus.\n";
+  layer.warmed = true;
+  row.reanswer();
+  await vi.advanceTimersByTimeAsync(0);
+  expect([sr.options[sr.scopeAt].label, sr.answered, replaced]).toEqual(["Horace", "Maecenas", [searchPageHash("Maecenas", "bookshelf/Horace")]]);
+});
+
+test("a page's address is rewritten only while it is still the page's: a result followed meanwhile keeps its own", async () => {
+  const { row, replaced } = rig({ address: () => entryHash("commonplace", "Horace") });
+  row.showPage({ q: "Maecenas", scope: "everything" });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(replaced).toEqual([]);
+});
+
+test("on the page, an exact row found by its word-edge markers links to the words as the page has them", async () => {
+  const { sr, row } = rig();
+  row.showPage({ q: "_atavis_", scope: "everything" });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(sr.list.rows.map((r) => [r.result.tag, r.q, r.result.nth])).toEqual([["Horace", "atavis", 0]]);
 });
