@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { movePlan, moveHref, moveLinks, joined, pictureNames, renamePictures, type MovePlan } from "./move.ts";
+import { movePlan, withHeading, joined, pictureNames, renamePictures, type MovePlan } from "./move.ts";
 import { alertWords, said } from "../model/alertText.ts";
 
 const ESSAY = "https://x.org/2022/07/31/essay/\n\n# On Growing Older\n\nText.\n";
@@ -59,53 +59,20 @@ describe("movePlan", () => {
   });
 });
 
-describe("moveHref", () => {
-  it("an address into the entry moves with its payload; a twin's goes to the one there", () => {
-    const p = plan();
-    expect(moveHref("#commonplace/Essays/2024-07-26-birds?line=3", "commonplace/Essays", p)).toBe("#bookshelf/Miller%2C%20Sean/Essays/2024-07-26-birds?line=3");
-    expect(moveHref("#commonplace/Essays?h=birds&n=2", "commonplace/Essays", p)).toBe("#bookshelf/Miller%2C%20Sean/Essays?h=birds&n=2");
-    expect(moveHref("#commonplace/Essays/2026-07-22-essay", "commonplace/Essays", p)).toBe("#bookshelf/Miller%2C%20Sean/Essays/2022-07-31-essay");
-  });
-  it("matches by the key the address names, however it is spelled", () => {
-    expect(moveHref("#commonplace/Essays%2F2024-07-26-birds", "commonplace/Essays", plan())).toBe("#bookshelf/Miller%2C%20Sean/Essays/2024-07-26-birds");
-  });
-  it("another entry, another namespace and an outside link are left", () => {
-    for (const href of ["#commonplace/Essays%20Jr", "#bookshelf/Miller%2C%20Sean", "https://x.org/#commonplace/Essays", "#2026-09-01"])
-      expect(moveHref(href, "commonplace/Essays", plan())).toBeNull();
-  });
-});
-
-describe("moveHref under an author re-filed", () => {
+describe("an author re-filed", () => {
   const AUTHOR: Record<string, string> = { "bookshelf/C. P. Cavafy": "# C. P. Cavafy\n", "bookshelf/C. P. Cavafy/Walls": "w\n", "bookshelf/C. P. Cavafy/Walls/1": "1\n", "bookshelf/C. P. Cavafy Jr": "j\n" };
   const cav = plan(AUTHOR, "bookshelf/C. P. Cavafy", "bookshelf/Cavafy, C. P");
   it("the root and every key under it move to the same place under the new name, a name sharing its start left", () => {
     expect(cav.moves).toEqual({ "bookshelf/C. P. Cavafy": "bookshelf/Cavafy, C. P", "bookshelf/C. P. Cavafy/Walls": "bookshelf/Cavafy, C. P/Walls", "bookshelf/C. P. Cavafy/Walls/1": "bookshelf/Cavafy, C. P/Walls/1" });
   });
-  it("an encoded slash, a hand-spelled address, a highlight and a line all move by the key they name", () => {
-    const from = "bookshelf/C. P. Cavafy";
-    expect(moveHref("#bookshelf/C.%20P.%20Cavafy%2FWalls", from, cav)).toBe("#bookshelf/Cavafy%2C%20C.%20P/Walls");
-    expect(moveHref("#bookshelf/C. P. Cavafy/Walls", from, cav)).toBe("#bookshelf/Cavafy%2C%20C.%20P/Walls");
-    expect(moveHref("#bookshelf/C.%20P.%20Cavafy/Walls?h=the%20walls&n=2", from, cav)).toBe("#bookshelf/Cavafy%2C%20C.%20P/Walls?h=the%20walls&n=2");
-    expect(moveHref("#bookshelf/C.%20P.%20Cavafy/Walls?line=7", from, cav)).toBe("#bookshelf/Cavafy%2C%20C.%20P/Walls?line=7");
-  });
-  it("another author, a longer name, another namespace and an outside link are left", () => {
-    for (const href of ["#bookshelf/Carroll%2C%20Lewis", "#bookshelf/C.%20P.%20Cavafy%20Jr", "#commonplace/C.%20P.%20Cavafy", "https://x.org/#bookshelf/C.%20P.%20Cavafy", "#2026-09-14"])
-      expect(moveHref(href, "bookshelf/C. P. Cavafy", cav)).toBeNull();
-  });
 });
 
-describe("moveLinks", () => {
-  it("rewrites each link into the entry, its label kept; null when there is none", () => {
-    expect(moveLinks(CACHE["2026-09-01"], "commonplace/Essays", plan())).toBe("See [birds](#bookshelf/Miller%2C%20Sean/Essays/2024-07-26-birds?line=3).");
-    expect(moveLinks("nothing here\n", "commonplace/Essays", plan())).toBeNull();
-  });
-});
-
-describe("moveLinks relabelled", () => {
-  it("a link labelled with the page's old name takes the new; another label, or a link to a sub-entry, is left", () => {
-    const p = plan(CACHE, "commonplace/Essays", "commonplace/Letters");
-    expect(moveLinks("[Essays](#commonplace/Essays) [mine](#commonplace/Essays) [Essays](#commonplace/Essays/2024-07-26-birds)\n", "commonplace/Essays", p, { old: "Essays", new: "Letters" }))
-      .toBe("[Letters](#commonplace/Letters) [mine](#commonplace/Letters) [Essays](#commonplace/Letters/2024-07-26-birds)");
+describe("withHeading", () => {
+  it("a page with no level-one heading gets one, first; a headed page is left", () => {
+    expect(withHeading("", "Sean Miller")).toBe("# Sean Miller\n");
+    expect(withHeading("- [Book](#bookshelf/Sean%20Miller/Book)\n", "Sean Miller")).toBe("# Sean Miller\n\n- [Book](#bookshelf/Sean%20Miller/Book)\n");
+    expect(withHeading("## Works\n", "Sean Miller")).toBe("# Sean Miller\n\n## Works\n");
+    expect(withHeading("# C. P. Cavafy\n", "C. P. Cavafy")).toBeNull();
   });
 });
 

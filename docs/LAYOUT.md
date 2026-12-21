@@ -83,8 +83,9 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   `shortcuts.ts`, `contents.ts`, `readingOrder.ts` (the store's entries
   in the order their pages list them, for Search and the Title box), `foldMemory.ts` (which entries fold, and the
   sections each holds otherwise than it starts them), `placeState.ts`,
-  `links.ts` (links rewritten on a rename or delete), `shelves.ts`,
-  `refile.ts`, `move.ts` (an entry to another key), `pictures.ts` (an
+  `links.ts` (a text's links, visited and rewritten), `entryLinks.ts` (the
+  links to one entry and what is under it: found, moved, removed,
+  relabelled), `shelves.ts`, `move.ts` (an entry to another key), `pictures.ts` (an
   entry's pictures: those its text shows, those kept, the next free name,
   the sweep),
   `toCommonplaces.ts` (once: the retired `page/` entries moved to

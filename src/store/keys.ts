@@ -104,6 +104,7 @@ export function tagParts(tag: string): TagParts {
     leaf: segs[segs.length - 1],
   };
 }
+export const under = (at: string, root: string): boolean => at === root || at.startsWith(root + "/");
 /* the ONE join every entry is filed under */
 export function entryKey(date: string, tag?: string | null): string { return date + (tag ? "/" + tag : ""); }
 export function splitKey(ekey: string): [string, string | null] {
@@ -135,7 +136,6 @@ export function entryHash(date: string, tag?: string | null, hl?: Highlight): Ad
 }
 /* the first ? ends the address */
 export const beforeQuery = (s: string): string => s.split("?")[0];
-export const hashTarget = (a: Address): Address => asAddress(beforeQuery(a));
 export function capitalized(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }

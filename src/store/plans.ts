@@ -1,5 +1,5 @@
 import { nsOf } from "./keys.ts";
-import { imgHash, importTarget, type EntryFile } from "./names.ts";
+import { imgHash, importTarget, onDisk, type EntryFile } from "./names.ts";
 import { fileBody, filePath, type ExportFile } from "./files.ts";
 
 /* the MIRROR restores the journal as it stands; the ARCHIVES, one zip per
@@ -80,7 +80,7 @@ export interface Reconcile { drop: string[]; refused: number }
 type PathSet = Record<string, true>;
 const folded = (paths: string[]): PathSet => {
   const out: PathSet = Object.create(null);
-  for (const p of paths) out[p.toLowerCase()] = true;
+  for (const p of paths) out[onDisk(p)] = true;
   return out;
 };
 /* the files standing under a name we write in other capitals: a disk that
@@ -89,7 +89,7 @@ const folded = (paths: string[]): PathSet => {
    changed only in their capitals) */
 export function recasedPaths(present: Record<string, number>, expected: ExportFile[]): string[] {
   const exact = new Set(expected.map(filePath)), any = folded([...exact]);
-  return Object.keys(present).filter((p) => !exact.has(p) && any[p.toLowerCase()]);
+  return Object.keys(present).filter((p) => !exact.has(p) && any[onDisk(p)]);
 }
 /* the deepest first, a folder going only once empty */
 export function recasedFolders(paths: string[], expected: ExportFile[]): string[] {
@@ -111,10 +111,10 @@ function knownDocs(here: string[], keep: PathSet): PathSet {
 }
 function sparedSidecar(path: string, spared: PathSet): boolean {
   const at = path.lastIndexOf("/"), stem = SIDECAR.exec(path.slice(at + 1));
-  return !!stem && !!spared[(path.slice(0, at + 1) + stem[1]).toLowerCase()];
+  return !!stem && !!spared[onDisk(path.slice(0, at + 1) + stem[1])];
 }
 function isGhost(path: string, sets: { keep: PathSet; spared: PathSet; known: PathSet }): boolean {
-  const any = path.toLowerCase();
+  const any = onDisk(path);
   if (sets.keep[any] || !path.includes("/")) return false;
   if (sets.spared[any] || sparedSidecar(path, sets.spared)) return false;
   return !!sets.known[path] || sidecarOfOurs(path, sets.known);

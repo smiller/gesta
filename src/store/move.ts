@@ -1,12 +1,8 @@
-import { entryKey, entryHash, tagParts, hashTarget, asAddress } from "./keys.ts";
-import { hashParts } from "./nav.ts";
-import { rewriteLinks, followedLabel } from "./links.ts";
+import { entryKey, tagParts, splitKey, under } from "./keys.ts";
 import { firstHeading } from "./headings.ts";
 import { childrenOf, registered } from "./lists.ts";
 import { entryFile, type EntryFile } from "./names.ts";
 import { imageRefs, imageLinks, shownPictures } from "./pictures.ts";
-import { splitKey } from "./keys.ts";
-import { under } from "./refile.ts";
 import { destination, serializeMarkdown } from "../model/serialize.ts";
 import { parseMarkdown } from "../model/parse.ts";
 import { schema } from "../model/schema.ts";
@@ -79,32 +75,11 @@ export function movePlan(cache: Record<string, string>, from: string, to: string
   return { moves: planned.moves, twins: found.twins, into: to in cache };
 }
 
-/* matched by the key the address names, its payload kept (pin: move.test ›
-   an address into the entry moves with its payload) */
-function destOf(key: string, from: string, plan: MovePlan): string | null {
-  if (key in plan.twins) return plan.twins[key];
-  if (!under(key, from)) return null;
-  return plan.moves[key] ?? plan.moves[from] + key.slice(from.length);
-}
-export function moveHref(href: string, from: string, plan: MovePlan): string | null {
-  if (!href.startsWith("#" + splitKey(from)[0] + "/")) return null;
-  const p = hashParts(asAddress(href));
-  const dest = destOf(entryKey(p.date, p.tag), from, plan);
-  if (!dest) return null;
-  const [date, tag] = splitKey(dest);
-  return entryHash(date, tag, p.hl || undefined);
-}
-/* labels are left, what a reader wrote staying, but for `relabel`: a link to
-   the page itself whose label is its old name takes the new (pin: move.test ›
-   a link labelled with the page's old name) */
-export function moveLinks(md: string, from: string, plan: MovePlan, relabel?: { old: string; new: string }): string | null {
-  return rewriteLinks(md, (run) => {
-    const href = moveHref(run.href, from, plan);
-    if (href === null) return null;
-    if (!relabel) return { href };
-    const [date, tag] = splitKey(plan.moves[from]);
-    return hashTarget(asAddress(href)) === entryHash(date, tag) ? { href, text: followedLabel(run.text, relabel.old, relabel.new) } : { href };
-  });
+export const placeIn = (plan: MovePlan, from: string) => (key: string): string =>
+  plan.twins[key] ?? plan.moves[key] ?? plan.moves[from] + key.slice(from.length);
+export function withHeading(md: string, name: string): string | null {
+  if (firstHeading(md)) return null;
+  return "# " + name + "\n" + (md.trim() ? "\n" + md : "");
 }
 export function joined(there: string, moved: string): string {
   if (!moved.trim()) return there;

@@ -7,22 +7,21 @@ import type { Journal } from "../store/reference.ts";
 import { mdLabel } from "../store/reference.ts";
 import { typedName, typedAddress, filingForm, shownForm } from "./naming.ts";
 import { subEntrySpec, takenText, subTreeHasContent, blankSubTree, renamePrompt, movePrompt, moveConfirm, deleteConfirm, deleteLanding, hostKey } from "./subEntries.ts";
-import { pointsInto, withHeading, linkingKeys, linkHere, linkedFrom } from "../store/refile.ts";
-import { movePlan, moveLinks, joined, pictureNames, renamePictures, type MovePlan } from "../store/move.ts";
+import { linksTo, type EntryLinks, type Relabel } from "../store/entryLinks.ts";
+import { movePlan, placeIn, withHeading, joined, pictureNames, renamePictures, type MovePlan } from "../store/move.ts";
 import { splitKey } from "../store/keys.ts";
 import { pictureKey, entryFile } from "../store/names.ts";
 import { unnamed, picturesOf, takenNames } from "../store/pictures.ts";
 import { rootLabel } from "./rootListing.ts";
 import { resultLabel } from "./searchModel.ts";
 import { SCOPE_EVERYTHING } from "../store/search.ts";
-import { dropLinks, relabelLinks } from "../store/links.ts";
 import { cutsHeading, linkAfterRefusal, placeLinkAfter } from "../editor/insertLink.ts";
 import { cutMd, replaceWithLink } from "../editor/format.ts";
 import { htmlView, sameShown, type Shown } from "../editor/surface.ts";
 import { firstHeading } from "../store/headings.ts";
 import { nsOf, tagParts, entryKey, entryHash, KEYED_NS, NS_BOOK, plural } from "../store/keys.ts";
 import { SHELVES } from "../store/shelves.ts";
-import { registered, childrenOf } from "../store/lists.ts";
+import { childrenOf, standing, standingKey } from "../store/lists.ts";
 import type { KeptState } from "./keptState.ts";
 import { said, alertWords, type Raise, type Said } from "../model/alertText.ts";
 
@@ -97,7 +96,7 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
   const unlinkHost = (date: string, tag: string): Promise<unknown> => {
     const host = hostKey(date, tag);
     if (!host) return Promise.resolve();
-    const out = dropLinks(layer.entryMd(host), linkHere(date, tag));
+    const out = linksTo(entryKey(date, tag)).removed(layer.entryMd(host));
     return out === null ? Promise.resolve() : layer.setEntry(host, out);
   };
   const newName = (ns: ReturnType<typeof nsOf>): string => ns ? "Name for the new " + ns.subNoun + ":" : "Tag for the new entry:";
@@ -110,6 +109,12 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
     if (!typed) return null;
     if ("refuse" in typed) { ui.raise(typed.refuse); return null; }
     return typed.name;
+  }
+  function taken(listKey: string, name: string, own?: string): boolean {
+    const there = standing(keysNow(), listKey, name);
+    if (there === undefined || there === own) return false;
+    dialogs.alert(takenText(listKey, there));
+    return true;
   }
   function askSpec(c: Current): Spec | null {
     const name = typedNameAt(dialogs.prompt(newName(nsOf(c.date))));
@@ -148,7 +153,8 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
     if (no) return refused(no);
     const spec = askSpec(c);
     if (!spec) return done;
-    if (registered(keysNow(), c.date, spec.full)) { session.goto(spec.href, said("alreadyHere")); return done; }
+    const there = standing(keysNow(), spec.listKey, spec.tag);
+    if (there !== undefined) { session.goto(entryHash(...(splitKey(entryKey(spec.listKey, there)) as [string, string])), said("alreadyHere")); return done; }
     const shown = deps.shown();
     const why = placeRefusal(inEntry, shown);
     if (why || !shown) return refused(why ?? said("placeCursor"));
@@ -186,7 +192,7 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
     if (cutsHeading(view.state)) return refused(said("noLinkInHeading"));
     const spec = askSpec(c);
     if (!spec) return done;
-    if (childrenOf(keysNow(), spec.listKey).includes(spec.tag)) { dialogs.alert(takenText(spec.listKey, spec.tag)); return done; }
+    if (taken(spec.listKey, spec.tag)) return done;
     return cutToEntry(view, c, spec);
   }
 
@@ -213,7 +219,7 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
   }
   function renameTyped(r: Renaming, raw: string | null): Promise<void> {
     const addr = r.pp ? typedAddress(raw) : null;
-    if (addr) return "refuse" in addr ? refused(addr.refuse) : relocate(r.date, r.old, entryKey(addr.date, addr.tag), "move");
+    if (addr) return "refuse" in addr ? refused(addr.refuse) : relocate(r.date, r.old, standingKey(keysNow(), entryKey(addr.date, addr.tag), entryKey(r.date, r.old)), "move");
     const leaf = typedNameAt(raw);
     if (leaf === null || leaf === r.oldLeaf) return done;
     return renameLeaf(r, leaf);
@@ -226,7 +232,7 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
   }
   function renameLeaf(r: Renaming, leaf: string): Promise<void> {
     const listKey = r.pp?.sub ? entryKey(r.date, r.pp.parent) : r.date;
-    if (childrenOf(keysNow(), listKey).includes(leaf)) { dialogs.alert(takenText(listKey, leaf)); return done; }
+    if (taken(listKey, leaf, r.oldLeaf)) return done;
     const full = r.pp?.sub ? r.pp.parent + "/" + leaf : leaf;
     return relocate(r.date, r.old, entryKey(r.date, full), r.deep ? "move" : "rename");
   }
@@ -272,7 +278,7 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
     const root = typedNameAt(dialogs.prompt(renamePrompt(date, old, shownName(date, old)), old));
     if (root === null || root === old) return done;
     if (onShelves(date, root)) return refused(SHELVES_TAKEN);
-    if (childrenOf(keysNow(), date).includes(root)) { dialogs.alert(takenText(date, root)); return done; }
+    if (taken(date, root, old)) return done;
     return relocate(date, old, entryKey(date, root), "refile");
   }
 
@@ -294,7 +300,7 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
   interface Move { date: string; old: string; to: string; toDate: string; toTag: string; from: string; mode: Mode; asked: MovePlan }
   interface Moved { from: string; to: string; named: Record<string, string>; md: string }
   interface Relocation extends Move {
-    plan: MovePlan; pageless: boolean; relabel?: { old: string; new: string }; hand: HandOver; there: string;
+    plan: MovePlan; pageless: boolean; links: EntryLinks; relabel?: Relabel; hand: HandOver; there: string;
     rootNames: Record<string, string>; moved: Moved[]; copied: string[]; twinPictures: string[]; stored: string[];
   }
   type Carried = { lost: number; olds: string[] };
@@ -318,19 +324,20 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
     renaming = true;
     return session.save.handOver(m.from).then((hand) => (hand ? relocateNow(m, hand) : undefined)).finally(() => { renaming = false; });
   }
-  function relabelOf(m: Move): { old: string; new: string } | undefined {
+  function relabelOf(m: Move): Relabel | undefined {
     const newLeaf = tagParts(m.toTag).leaf, oldLeaf = tagParts(m.old).leaf;
-    return newLeaf !== oldLeaf ? { old: oldLeaf, new: newLeaf } : undefined;
+    return newLeaf !== oldLeaf ? { was: oldLeaf, now: newLeaf } : undefined;
   }
   const headedMd = (r: Relocation, md: string): string => (r.mode === "refile" ? withHeading(md, r.old) ?? md : md);
-  const otherText = (r: Relocation, md: string): string => moveLinks(md, r.from, r.plan) ?? md;
+  const followed = (r: Relocation, md: string, relabel?: Relabel): string | null => r.links.moved(md, placeIn(r.plan, r.from), relabel);
+  const otherText = (r: Relocation, md: string): string => followed(r, md) ?? md;
   function picturesFor(r: Relocation, k: string): Record<string, string> {
     const [toDate, toTag] = splitKey(r.plan.moves[k]);
     const taken = takenNames(entryFile(toDate, toTag), k === r.from && r.plan.into ? r.there : "", r.stored);
     return pictureNames(k, r.plan.moves[k], layer.entryMd(k), taken);
   }
   function rootText(r: Relocation, md: string): string {
-    const own = renamePictures(headedMd(r, moveLinks(md, r.from, r.plan, r.relabel) ?? md), r.rootNames);
+    const own = renamePictures(headedMd(r, followed(r, md, r.relabel) ?? md), r.rootNames);
     return r.plan.into ? joined(otherText(r, r.there), own) : own;
   }
   function movedOf(r: Relocation, k: string): Moved {
@@ -342,7 +349,7 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
     const pageless = !(m.from in plan.moves);
     if (pageless) plan.moves[m.from] = m.to;
     const r: Relocation = {
-      ...m, plan, pageless, relabel: relabelOf(m), hand, there: plan.into ? layer.entryMd(m.to) : "",
+      ...m, plan, pageless, links: linksTo(m.from), relabel: relabelOf(m), hand, there: plan.into ? layer.entryMd(m.to) : "",
       rootNames: {}, moved: [], copied: [], stored, twinPictures: Object.keys(plan.twins).flatMap((k) => picturesOf(k, layer.entryMd(k))),
     };
     r.rootNames = picturesFor(r, m.from);
@@ -396,17 +403,16 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
     return Promise.all(r.moved.map((m) => layer.setEntry(m.to, m.md))).then((landed) => (landed.includes(false) ? takeBack(r, landed) : linksAfter(r, carried)));
   }
   function tallied(r: Relocation, linking: string[], results: Rewrite[]): Omit<Tally, "stayed"> {
-    const points = pointsInto(r.date, r.old);
     const left = [
-      ...r.moved.filter((m) => points(m.md)).map((m) => m.to),
-      ...linking.filter((k, i) => results[i] === "failed" || points(layer.entryMd(k))),
+      ...r.moved.filter((m) => r.links.in(m.md)).map((m) => m.to),
+      ...linking.filter((k, i) => results[i] === "failed" || r.links.in(layer.entryMd(k))),
     ];
     return { left, updated: linking.filter((k, i) => results[i] === "landed" && !left.includes(k)).length };
   }
   function linksAfter(r: Relocation, carried: Carried): Promise<void> {
-    const linking = linkingKeys(layer.cache, r.date, r.old, r.plan.moves).filter((k) => !(k in r.plan.twins));
+    const linking = r.links.entries(layer.cache, [...Object.keys(r.plan.moves), ...Object.values(r.plan.moves), ...Object.keys(r.plan.twins)]);
     const host = hostKey(r.date, r.old);
-    return Promise.all(linking.map((k) => layer.rewriteEntry(k, (md) => moveLinks(md, r.from, r.plan, k === host ? r.relabel : undefined))))
+    return Promise.all(linking.map((k) => layer.rewriteEntry(k, (md) => followed(r, md, k === host ? r.relabel : undefined))))
       .then((results) => clearOlds(r, carried, tallied(r, linking, results)));
   }
   function clearOlds(r: Relocation, carried: Carried, t: Omit<Tally, "stayed">): Promise<void> {
@@ -438,7 +444,7 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
   function linkingLabels(date: string, tag: string): string[] {
     const key = entryKey(date, tag), host = hostKey(date, tag);
     const going = [key, ...(nsOf(date) ? blankSubTree(keysNow(), key) : []), ...(host ? [host] : [])];
-    return linkedFrom(layer.cache, date, tag, going).map((k) => { const [d, t] = splitKey(k); return resultLabel({ date: d, tag: t }, SCOPE_EVERYTHING, journal); });
+    return linksTo(key).entries(layer.cache, going).map((k) => { const [d, t] = splitKey(k); return resultLabel({ date: d, tag: t }, SCOPE_EVERYTHING, journal); });
   }
   function removeAt(date: string, tag: string): Promise<void> {
     const key = entryKey(date, tag);
@@ -468,7 +474,8 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
   }
   const goRoot = (ns: string, root: string): void => session.goto(entryHash(ns, root), said("alreadyOn", { label: rootLabel(ns, root, journal) }));
   function knownRoot(ns: string, name: string, raw: string | null): string | null {
-    if (registered(keysNow(), ns, name)) return name;
+    const there = standing(keysNow(), ns, name);
+    if (there !== undefined) return there;
     const asTyped = [(raw || "").trim().toLowerCase(), name.toLowerCase()];
     return childrenOf(keysNow(), ns).find((root) => asTyped.includes(rootLabel(ns, root, journal).toLowerCase())) ?? null;
   }
@@ -479,7 +486,8 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
     const filed = typedNameAt(dialogs.prompt("Sorted under:", filingForm(shown)));
     if (filed === null) return done;
     if (onShelves(ns, filed)) return refused(SHELVES_TAKEN);
-    if (registered(keysNow(), ns, filed)) { goRoot(ns, filed); return done; }
+    const there = standing(keysNow(), ns, filed);
+    if (there !== undefined) { goRoot(ns, there); return done; }
     return layer.setEntry(entryKey(ns, filed), "# " + shown + "\n").then((landed) => { if (landed) goRoot(ns, filed); });
   }
   /* create a namespace ROOT: prompt → the naming rule → register → go. An
@@ -522,7 +530,7 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
     if (!pp.sub || !stored) return;
     if (before === heading) return;
     const parent = entryKey(date, pp.parent);
-    const out = relabelLinks(layer.entryMd(parent), entryHash(date, tag), pp.leaf, { was: before, now: heading });
+    const out = linksTo(ekey).headed(layer.entryMd(parent), { was: before, now: heading });
     if (out !== null) layer.setEntry(parent, out);
   }
 

@@ -713,6 +713,59 @@ describe("a day's tagged entry renamed", () => {
   });
 });
 
+describe("a name standing in other capitals is taken", () => {
+  const BOOKS = { "commonplace/Books": "b\n", "commonplace/Books/Emma": "e\n", "commonplace/Books/Persuasion": "p\n", "bookshelf/Austen, Jane": "# Jane Austen\n", "bookshelf/Miller, Sean": "# Sean Miller\n" };
+  it("a new sub-entry's name goes to the one there", async () => {
+    const w = await world({ at: ["commonplace", "Books"], entries: BOOKS });
+    w.answer("emma");
+    await w.life.create();
+    expect(w.md("commonplace/Books/emma")).toBeNull();
+    expect(w.log).toEqual(["goto #commonplace/Books/Emma | already here"]);
+  });
+  it("a rename to it is refused by the name there, and one that changes an entry's own capitals is not", async () => {
+    const w = await world({ at: ["commonplace", "Books/Emma"], entries: BOOKS });
+    w.answer("persuasion");
+    await w.life.rename();
+    expect(w.log.at(-1)).toBe('alert A \"Persuasion" sub-entry already exists.');
+    expect(w.md("commonplace/Books/Emma")).toBe("e\n");
+    w.answer("EMMA");
+    await w.life.rename();
+    expect(w.md("commonplace/Books/EMMA")).toBe("e");
+    expect(w.md("commonplace/Books/Emma")).toBeNull();
+  });
+  it("a day's tagged entry, and an author re-filed, the same", async () => {
+    const day = await world({ at: ["2026-09-05", "draft"], entries: { "2026-09-05/draft": "d\n", "2026-09-05/Notes": "n\n" } });
+    day.answer("notes");
+    await day.life.rename();
+    expect(day.log.at(-1)).toBe('alert A \"Notes" entry already exists for this day.');
+    const author = await world({ at: ["bookshelf", "Austen, Jane"], entries: BOOKS });
+    author.answer("miller, sean");
+    await author.life.rename();
+    expect(author.log.at(-1)).toBe('alert A \"Miller, Sean" author already exists.');
+  });
+  it("an address typed for a move is read as the places there, but for the entry's own name, which takes the capitals typed", async () => {
+    const own = await world({ at: ["commonplace", "Books"], entries: BOOKS });
+    own.answer("commonplace/BOOKS", true);
+    await own.life.rename();
+    expect(own.md("commonplace/BOOKS/Emma")).toBe("e\n");
+    expect(own.md("commonplace/Books")).toBeNull();
+    const w = await world({ at: ["commonplace", "Essay"], entries: { ...BOOKS, "commonplace/Essay": "x\n", "commonplace/Essay/1": "one\n" } });
+    w.answer("commonplace/books/Essay", true);
+    await w.life.rename();
+    expect(w.md("commonplace/Books/Essay")).toBe("x");
+    expect(w.md("commonplace/Books/Essay/1")).toBe("one\n");
+  });
+  it("a new commonplace, or a new author by the name filed under, goes to the one there", async () => {
+    const w = await world({ at: ["2026-09-05", null], entries: BOOKS });
+    w.answer("books");
+    await w.life.newRoot("commonplace");
+    expect(w.md("commonplace/books")).toBeNull();
+    w.answer("Somebody Else", "austen, jane");
+    await w.life.newRoot("bookshelf");
+    expect(w.md("bookshelf/austen, jane")).toBeNull();
+  });
+});
+
 describe("delete", () => {
   it("refuses over sub-entries holding text, and does nothing when the confirm is declined", async () => {
     const full = await world({ at: ["commonplace", "A"], entries: { "commonplace/A": "a\n", "commonplace/A/B": "text\n" } });
@@ -971,8 +1024,8 @@ describe("rename re-files an author with books", () => {
     expect(w.md("bookshelf/C. P. Cavafy")).toBeNull();
     expect(w.log[w.log.length - 1]).toBe("error filed under Cavafy, C. P — 3 entries moved, links updated in 2 others; old copy kept: bookshelf/C. P. Cavafy/Walls");
   });
-  it("a link refused once as stale is rewritten on the retry; one whose write fails, or that the rewrite cannot reach, is named in an error", async () => {
-    const w = await world({ at: ["bookshelf", "C. P. Cavafy"], entries: { ...CAVAFY, "2026-09-15": "[x](file:///g/index.html#bookshelf/C.%20P.%20Cavafy)\n", "commonplace/Broken": "[y](#bookshelf/C.%20P.%20Cavafy/Walls)\n" }, failSet: "commonplace/Broken" });
+  it("a link refused once as stale is rewritten on the retry; one whose write fails, or that stands in a text that does not parse, is named in an error", async () => {
+    const w = await world({ at: ["bookshelf", "C. P. Cavafy"], entries: { ...CAVAFY, "2026-09-15": "::: grid\n[x](#bookshelf/C.%20P.%20Cavafy)\n:::\n", "commonplace/Broken": "[y](#bookshelf/C.%20P.%20Cavafy/Walls)\n" }, failSet: "commonplace/Broken" });
     await w.foreign("2026-09-14", "Theirs: [the walls](#bookshelf/C.%20P.%20Cavafy/Walls)\n");
     w.answer("Cavafy, C. P.");
     await w.life.rename();

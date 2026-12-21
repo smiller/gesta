@@ -169,6 +169,9 @@ export function pictureKey(date: string, tag: string | null, src: string): strin
 export function pictureIn(at: EntryFile, src: string): string { return at.dir + src; }
 export interface FileJob { at: EntryFile; key: string }
 export interface Collision { name: string; keys: [string, string] }
+/* a name as the backup's disk tells it from another: it ignores case (pin:
+   io.test › writeBackup: names changed only in their capitals) */
+export const onDisk = (name: string): string => name.toLowerCase();
 /* TWO ENTRIES, ONE FILENAME — the failure a folder cannot report: the
    second write overwrites the first and the run counts both. The fold maps a
    whole character class to "-", so "a/b" and "a:b" spell one name, and it
@@ -182,7 +185,7 @@ export function collidingFile(jobs: FileJob[]): Collision | null {
   let hit: Collision | null = null;
   for (const job of jobs) {
     const flat = job.at.flatBase + ".md", path = job.at.dir + job.at.base + ".md";
-    let prev: { key: string; path: string } | null = seen[flat] || null;
+    let prev: { key: string; path: string } | null = seen[onDisk(flat)] || null;
     /* the SAME key twice is a drifted registry, not two entries claiming one
        file: refusing the run over it would be out of proportion (pin:
        names.test › collidingFile: the same key twice is a drifted registry) */
@@ -191,8 +194,8 @@ export function collidingFile(jobs: FileJob[]): Collision | null {
        looking for: the path where the pair collides there, the stem only
        when the two paths differ */
     if (prev && !hit)
-      hit = { name: prev.path === path ? path : flat, keys: [prev.key, job.key] };
-    seen[flat] = { key: job.key, path };
+      hit = { name: onDisk(prev.path) === onDisk(path) ? path : flat, keys: [prev.key, job.key] };
+    seen[onDisk(flat)] = { key: job.key, path };
   }
   return hit;
 }

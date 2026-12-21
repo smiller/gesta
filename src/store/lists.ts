@@ -1,6 +1,7 @@
 /* Derived from the keys on every call, never stored: nothing to heal or owe */
 import { isDayKey, entryKey, byName, nsOf } from "./keys.ts";
 import { tagParts } from "./keys.ts";
+import { onDisk } from "./names.ts";
 
 export function dayKeys(keys: string[]): string[] {
   return keys.filter(isDayKey).sort();
@@ -24,6 +25,22 @@ export function childrenOf(keys: string[], parentKey: string): string[] {
     seen[cut === -1 ? rest : rest.slice(0, cut)] = true;
   }
   return Object.keys(seen).sort(byName);
+}
+/* the name under `parentKey` that `name` is, in any capitals: two differing in
+   those alone would be one file in the backup (pin: lifecycle.test › a name
+   standing in other capitals is taken) */
+export function standing(keys: string[], parentKey: string, name: string): string | undefined {
+  const names = childrenOf(keys, parentKey);
+  return names.includes(name) ? name : names.find((n) => onDisk(n) === onDisk(name));
+}
+/* `own` is left as typed: a move may be changing its capitals (pin:
+   lifecycle.test › an address typed for a move) */
+export function standingKey(keys: string[], key: string, own: string): string {
+  const [head, ...names] = key.split("/");
+  return names.reduce((at, name) => {
+    const there = at + "/" + (standing(keys, at, name) ?? name);
+    return there === own ? at + "/" + name : there;
+  }, head);
 }
 export function registered(keys: string[], date: string, tag: string | null): boolean {
   const k = entryKey(date, tag), pre = k + "/";

@@ -54,3 +54,29 @@ links left in place.
     around a picture goes and the picture stays, as does a picture beside a
     link in the same paragraph, which went with it before. A link to another
     copy of the app is left. Played in Helium.
+- 18:20 — The architecture run over the batch's 18 files: 263,538 tokens
+  (2 input, 4,369 cache creation, 252,934 cache read, 6,233 output), five
+  candidates: 1 one reading of a link that names an entry (Strong), 2 the
+  panel as one module (Strong, for the frame), 3 the shortcuts panel's acts
+  out of main.ts, 4 names on the backup's disk decided once, 5 an entry's
+  move as its own module (Speculative). Two bugs on the side list: S42, S43.
+- 18:34 — The run's candidates decided (grilled in two rounds, "yes" to each):
+  1 and 2 built, S42 with them; 3, 4 and 5 set aside.
+  - Candidate 1: src/store/entryLinks.ts, given an entry's key, finds, moves,
+    removes and relabels the links to it and to what is under it; refile.ts
+    is gone. Decided: a link to another site or another copy of the app is no
+    link to the entry; a rename rewrites a full URL to this copy as its short
+    address, and a link around a picture; a heading's change relabels the
+    parent's link however its address is spelled. "Not updated" now means a
+    write that failed or a text that does not parse. The old test for such a
+    text held one that parses, and no link; it has a real one now.
+    Over the backup's 22,612 entries, finding and rewriting: Shakespeare's 302
+    linking entries 320 ms before, 267 after; Horace's 91, 227 and 225.
+  - Candidate 2: the frame is one rule in ui.css. All 509 computed values of
+    each panel, and its place, read the same in Helium before and after.
+  - S42: a name standing in other capitals is taken, for a new entry, a
+    selection's, a rename, an author re-filed and a typed address; an entry's
+    own capitals can still change. The backup refuses such a pair and names
+    both. None in the backup. An unknown commonplace opened by an address in
+    other capitals and typed into can still make one, which the backup then
+    refuses.

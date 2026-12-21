@@ -1,7 +1,7 @@
 import { test, expect } from "vitest";
 import {
   splitKey, isDayKey, COMMONPLACE_KEY, NS, NS_COMMONPLACE, NS_BOOK, NS_KEYS, nsOf,
-  tagParts, entryKey, encPart, entryHash, hashTarget, asAddress,
+  tagParts, entryKey, encPart, entryHash,
   capitalized, entryNoun, monthLabel, dateLabel,
   todayKey, prettyDate, byName, titlesRoots, plural,
 } from "./keys.ts";
@@ -76,11 +76,6 @@ test("entryHash appends the highlight payload", () => {
   // nth 0 omits the n param, like no nth at all.
   expect(entryHash("2026-01-05", null, { q: "x", nth: 0 })).toBe("#2026-01-05?h=x");
   expect(entryHash("2026-01-05", null, {})).toBe("#2026-01-05");
-});
-
-test("hashTarget: the first ? ends the address", () => {
-  expect(hashTarget(asAddress("#2026-01-05?h=q&n=1"))).toBe("#2026-01-05");
-  expect(hashTarget(asAddress("#commonplace/A"))).toBe("#commonplace/A");
 });
 
 test("entryNoun reads the row and the level; a day has no noun", () => {

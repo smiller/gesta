@@ -123,6 +123,13 @@ test("collidingFile: two entries claiming one flat stem refuse the run", () => {
   expect(flatOnly!.name).toBe("commonplace--A--B.md");
 });
 
+test("collidingFile: names differing only in their capitals refuse the run", () => {
+  expect(collidingFile([
+    { at: entryFile("commonplace", "draft"), key: "commonplace/draft" },
+    { at: entryFile("commonplace", "Draft"), key: "commonplace/Draft" },
+  ])).toEqual({ name: "commonplace/Draft.md", keys: ["commonplace/draft", "commonplace/Draft"] });
+});
+
 test("collidingFile: the same key twice is a drifted registry, not a clash", () => {
   const job = { at: entryFile("commonplace", "Recipes"), key: "commonplace/Recipes" };
   expect(collidingFile([job, { ...job }])).toBe(null);
