@@ -83,3 +83,9 @@
 {"at":"2026-12-21T17:10","ev":"add","id":"U64.3","list":"U","title":"The help opens on a table of contents, a link to each section","parent":"U64","detail":"Asked: 21 December: 'Given Help is so long, can we start it with a TOC of internal links going to the h2 headers in the text?' Why: 3,425 words in one scroll. Done when: a mock is picked, each link brings its heading to the panel's top with the keys still in the panel, and a test holds the list to the headings."}
 {"at":"2026-12-21T17:22","ev":"add","id":"U64.4","list":"U","title":"Back to top at the end of each section of the help","parent":"U64","detail":"Asked: 21 December: a UI-standard 'back to top' link at a section's end, to jump back to the top of the Help. Why: the help is long, and its contents stand at the top. Done when: each section ends in the link, and it brings the help to its top with the keys still in the panel."}
 {"at":"2026-12-21T17:23","ev":"add","id":"S38","list":"S","title":"The bookmarks, shortcuts and backups panels run below the window while an alert stands","detail":"Asked: found 17:27 (not asked), in U64.4: the help's last 61 px stood under an 800 px window with an alert up. Why: each panel's top counts the alert area and its max-height only the masthead (Bookmarks.svelte, Shortcuts.svelte, Backups.svelte); the help's is fixed. Done when: the three use the same height rule as the help, read in Helium with an alert standing."}
+{"at":"2026-12-21T17:28","ev":"done","id":"U64.1","commits":["076b45b"]}
+{"at":"2026-12-21T17:28","ev":"done","id":"U64.2","commits":["076b45b"]}
+{"at":"2026-12-21T17:28","ev":"done","id":"U64.3","commits":["076b45b"]}
+{"at":"2026-12-21T17:28","ev":"done","id":"U64.4","commits":["076b45b"]}
+{"at":"2026-12-21T17:28","ev":"done","id":"U64","commits":["076b45b"]}
+{"at":"2026-12-21T17:28","ev":"done","id":"B2","commits":["076b45b"]}
