@@ -166,7 +166,7 @@ const masthead = mount(Masthead, { target: document.body, anchor: document.query
     onWalk: (dir: 1 | -1) => acts.search.walk(dir), onEnter: (newTab: boolean) => acts.search.enter(newTab), onPick: (i: number) => acts.search.pick(i), onHover: (i: number) => acts.search.hover(i),
   },
 } });
-mount(ResultsPage, { target: document.querySelector("main")!, anchor: document.querySelector("#editor")!, props: { search: screen.search } });
+mount(ResultsPage, { target: document.querySelector("main")!, anchor: document.querySelector("#editor")!, props: screen });
 /* the alert area, between the masthead and the entry (pin: alertArea.test › the alert area is stuck at the masthead's foot) */
 mount(Alerts, { target: document.body, anchor: document.querySelector("main")!, props: { alerts, onResume: () => acts.resume() } });
 placeArea(document.documentElement, document.querySelector(".site-head")!, document.querySelector(".alerts")!);
@@ -208,7 +208,7 @@ const CHORD_ACTS: Record<ChordAct, () => void> = {
 };
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") overlay.open("escape");
-  const act = plainChord(e) ? chordAct(e.key, READER, screen.search.page) : null;
+  const act = plainChord(e) ? chordAct(e.key, READER, session.here.kind) : null;
   if (!act) return;
   e.preventDefault();
   if (act !== "editor") CHORD_ACTS[act]();
@@ -258,8 +258,8 @@ const journal = journalOf(layer.cache);
 let shown = { ekey: "", stored: "" };
 let dropStaleCopy = (): void => {};
 const refreshMasthead = (): void => {
-  const c = session.current;
-  screen.masthead = screen.search.page ? searchPageMasthead() : mastheadModel(c.date, c.tag, { keys: Object.keys(layer.cache), journal, today: todayKey() });
+  const h = session.here;
+  screen.masthead = h.kind === "results" ? searchPageMasthead() : mastheadModel(h.date, h.tag, { keys: Object.keys(layer.cache), journal, today: todayKey() });
 };
 /* the search's query belongs to the entry left */
 const leftEntry = (): void => {
@@ -267,6 +267,7 @@ const leftEntry = (): void => {
   overlay.open("navigated");
 };
 const entryShown = (stored: string, ekey: string): void => {
+  screen.here = session.here;
   dropStaleCopy();
   const view = htmlView(session.shown);
   screen.gutter = !!view && offersInterval(view.dom);
@@ -290,13 +291,13 @@ const session = startSession({
   onShow: (stored, ekey) => entryShown(stored, ekey),
   onView: (md) => { dropStaleCopy(); screen.markdownMode = md; if (md) overlay.open("markdownMode"); else acts.replace.dismiss(); },
   onSwitch: () => overlay.open("view"),
-  onHere: () => overlay.open("here"),
+  onAlreadyHere: () => overlay.open("here"),
   onSelect: () => requestAnimationFrame(() => fmt.place()),
   onHighlight: () => { fmt.suppress(); landing.centreSoon(); },
   onLine: (line) => landing.followSoon(line),
   /* drawn at once: a passage is selected in the entry only once the page
      no longer hides it */
-  onSearchPage: (page) => { acts.search.showPage(page); refreshMasthead(); flushSync(); },
+  onHere: (here) => { screen.here = here; acts.search.arrived(); refreshMasthead(); flushSync(); },
   readOnly: READER,
 });
 /* the one menu area, given before any entry is drawn */
@@ -339,8 +340,6 @@ const search = searchActs({
   opened: () => overlay.open("search"),
   focusRow: () => masthead.focusSearch(),
   openTab: (href) => { window.open(href, "_blank", "noopener"); },
-  replaceHash: (hash) => history.replaceState(null, "", hash),
-  address: () => location.hash,
 });
 acts.search = search;
 const goRow = gotoRowActs({
@@ -424,7 +423,6 @@ const card = bookmarkActs({
   keysNow: () => Object.keys(layer.cache),
   warmBlock: () => refuseCold(layer, raise),
   warmed: () => layer.warmed,
-  onPage: () => screen.search.page,
 });
 acts.bookmarks = card;
 const openBookmarks = card.open;

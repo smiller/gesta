@@ -113,7 +113,7 @@
   </div>
   <span class="page-title" hidden={!screen.masthead.title}>{screen.masthead.title}</span>
   <GotoRow bind:this={gotoRow} goto={screen.goto} {...goto} />
-  <Search bind:this={searchRow} search={screen.search} {...search} />
+  <Search bind:this={searchRow} search={screen.search} here={screen.here} {...search} />
   <Help open={screen.opened === "help"} />
   {#if screen.opened === "bookmarks"}<Bookmarks bind:this={bookmarksPanel} bookmarks={screen.bookmarks} {...bookmarks} onLeave={leavePanel} />{/if}
   {#if screen.opened === "shortcuts"}<Shortcuts bind:this={shortcutsPanel} shortcuts={screen.shortcuts} {...shortcuts} onLeave={leavePanel} />{/if}

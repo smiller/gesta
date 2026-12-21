@@ -8,6 +8,8 @@ import type { AskKind } from "../editor/goto.ts";
 import type { BookmarkRow } from "./bookmarksModel.ts";
 import type { Shortcut } from "../store/shortcuts.ts";
 import type { Result } from "../store/search.ts";
+import type { Here } from "../store/nav.ts";
+import { todayKey } from "../store/keys.ts";
 import type { Trouble } from "../model/alertText.ts";
 
 /* the Search row: open, the query as typed, the scope options with the
@@ -19,11 +21,10 @@ export interface SearchRow { result: Result; where: string; close: boolean }
 export type CloseState = "unasked" | "pending" | "answered";
 export interface SearchState {
   open: boolean;
-  /* the rows drawn as the results page, in the entry's place, not the results list */
-  page: boolean;
   query: string;
   options: ScopeOption[];
-  scopeAt: number;
+  /* the scope chosen, by the word the results page's address names it with */
+  scope: string;
   list: ResultsList<SearchRow>;
   /* the query, trimmed, that the rows or the explanatory line answer; null
      while a scan, the load or the index is still to answer it */
@@ -44,6 +45,8 @@ export interface Screen {
   menuEmpty: string;
   /* the open menu's selected item, -1 with none open */
   menu: { sel: number };
+  /* what is in front of a reader, for drawing */
+  here: Here;
   search: SearchState;
   /* the Go to row: open, and its run of selects; the body is EMPTY when
      closed, so a dismissed control is a dead mechanism */
@@ -71,7 +74,8 @@ export const EMPTY_MASTHEAD: MastheadModel = { crumbs: [], leaf: null, title: ""
 export function screenState(interval: number): Screen {
   const screen = $state<Screen>({
     masthead: EMPTY_MASTHEAD, opened: null, menuRows: [], menuEmpty: "", menu: { sel: -1 },
-    search: { open: false, page: false, query: "", options: [], scopeAt: 0, list: noList, answered: null, close: "unasked" },
+    here: { kind: "entry", date: todayKey(), tag: null },
+    search: { open: false, query: "", options: [], scope: "everything", list: noList, answered: null, close: "unasked" },
     goto: { open: false, levels: [], title: null },
     formatToolbar: { show: false, left: 0, top: 0, incode: false, on: {}, canTag: false, canRefAll: false, tagTitle: "" },
     copy: { show: false, top: 0, right: 0, minWidth: 0, title: "", label: "copy" },

@@ -2,12 +2,14 @@
      focus, and the select's arrows open its own list. -->
 <script lang="ts">
   import type { SearchState } from "./screen.svelte.ts";
-  import { optionGroups, searchShown, pageHref, closeFrom, CLOSE_DIVIDER } from "./searchModel.ts";
+  import type { Here } from "../store/nav.ts";
+  import { optionGroups, searchShown, pageHref, closeFrom, scopeAtWord, CLOSE_DIVIDER } from "./searchModel.ts";
   import { publish } from "../published.ts";
   import { resultKey, keepsQuery } from "./pickKeys.ts";
   import ResultList from "./ResultList.svelte";
-  let { search, onToggle, onQuery, onScope, onWalk, onEnter, onPick, onHover }: {
+  let { search, here, onToggle, onQuery, onScope, onWalk, onEnter, onPick, onHover }: {
     search: SearchState;
+    here: Here;
     onToggle: (open: boolean) => void;
     onQuery: (q: string) => void;
     onScope: (at: number) => void;
@@ -16,7 +18,7 @@
     onPick: (i: number) => void;
     onHover: (i: number) => void;
   } = $props();
-  $effect(() => { publish("search", searchShown(search)); });
+  $effect(() => { publish("search", searchShown(search, here)); });
   let input: HTMLInputElement | undefined = $state();
   export function focusInput(): void { input?.focus(); }
   const groups = $derived(optionGroups(search.options));
@@ -29,15 +31,15 @@
 <details class="page-search" open={search.open}>
   <summary onclick={(e) => { e.preventDefault(); onToggle(!search.open); }}>Search</summary>
   <div class="page-search-body">
-    <select aria-label="Search scope" value={search.scopeAt} onchange={(e) => onScope(+e.currentTarget.value)}>
+    <select aria-label="Search scope" value={scopeAtWord(search.options, search.scope)} onchange={(e) => onScope(+e.currentTarget.value)}>
       {#each groups as g (g.at[0])}
         {#if g.group}<optgroup label={g.group}>{#each g.at as i (i)}<option value={i}>{search.options[i].label}</option>{/each}</optgroup>
         {:else}{#each g.at as i (i)}<option value={i}>{search.options[i].label}</option>{/each}{/if}
       {/each}
     </select>
     <input type="search" class="search-input" placeholder="Search" aria-label="Search entries" autocomplete="off"
-      bind:this={input} value={search.query} oninput={(e) => onQuery(e.currentTarget.value)} onkeydown={(e) => { if (keepsQuery(e.key, search.page)) e.preventDefault(); resultKey(e, { walk: onWalk, enter: onEnter }); }}>
-    {#if !search.page}
+      bind:this={input} value={search.query} oninput={(e) => onQuery(e.currentTarget.value)} onkeydown={(e) => { if (keepsQuery(e.key, here.kind === "results")) e.preventDefault(); resultKey(e, { walk: onWalk, enter: onEnter }); }}>
+    {#if here.kind !== "results"}
       <ResultList name="search-results" list={search.list} key={(_, i) => i} {onPick} {onHover} divider={closeAt >= 0 ? { at: closeAt, text: CLOSE_DIVIDER } : null}>
         {#snippet row(r)}
           <span class="where">{r.where}</span>

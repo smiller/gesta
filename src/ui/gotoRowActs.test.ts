@@ -2,6 +2,7 @@ import { test, expect } from "vitest";
 import { gotoRowActs, type GotoRowDeps } from "./gotoRowActs.ts";
 import { journalOf } from "../store/headings.ts";
 import type { Screen } from "./screen.svelte.ts";
+import type { Here } from "../store/nav.ts";
 
 const books = ["Poems", "Plays"];
 const poet = (): Record<string, string> => ({
@@ -10,11 +11,11 @@ const poet = (): Record<string, string> => ({
   ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => ["bookshelf/Poet/Poems/" + (i + 1), "# Ode " + (i + 1)])),
   ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => ["bookshelf/Poet/Plays/" + (i + 1), "# Act of " + (i + 1)])),
 });
-function rowOn(tag: string, cache = poet(), held: (gt: Screen["goto"]) => () => boolean = () => () => false) {
+function rowOn(tag: string, cache = poet(), held: (gt: Screen["goto"]) => () => boolean = () => () => false, here: Here = { kind: "entry", date: "bookshelf", tag }) {
   const gt: Screen["goto"] = { open: false, levels: [], title: null };
   const went: { hash: string; open: boolean }[] = [];
   const session = {
-    current: { date: "bookshelf", tag },
+    here,
     save: { flush: () => {} },
     focusText: () => {},
     goto: (hash: string) => { went.push({ hash, open: gt.open }); },
@@ -105,4 +106,12 @@ test("a re-read on the warm asks whether the row holds the focus before its leve
   row.reanswer();
   expect(asked).toBe(before);
   expect(gt.levels).not.toBe(before);
+});
+
+test("on a results page the row opens on what was searched in: a book's author chosen and its next dropdown waiting; under Everything or a shelf nothing chosen", () => {
+  const results = (scope: string): Here => ({ kind: "results", page: { q: "ode", scope } });
+  const chosen = (gt: Screen["goto"]) => gt.levels.map((l) => l.value);
+  expect(chosen(rowOn("Poet", poet(), undefined, results("bookshelf/Poet")).gt)).toEqual(["Poet", null]);
+  expect(chosen(rowOn("Poet", poet(), undefined, results("everything")).gt)).toEqual([null]);
+  expect(chosen(rowOn("Poet", poet(), undefined, results("bookshelf:Latin")).gt)).toEqual([null]);
 });

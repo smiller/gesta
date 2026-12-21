@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { hashParts, namesEntry, entryAt, internalHash, makeHref, holdsEntry, sameEntry, searchPageHash, searchPageAt } from "./nav.ts";
+import { hashParts, namesEntry, entryAt, internalHash, makeHref, holdsEntry, sameEntry, searchPageHash, searchPageAt, repaged } from "./nav.ts";
 import { todayKey, entryHash, asAddress } from "./keys.ts";
 
 const today = todayKey();
@@ -153,4 +153,10 @@ test("searchPageAt: the results page's address carries the query and the scope, 
   expect(searchPageAt(asAddress("#2020-02-03?h=mercy"))).toBe(null);
   expect(searchPageAt(asAddress("#searching?q=mercy"))).toBe(null);
   expect(searchPageAt(asAddress("search?q=mercy"))).toBe(null);
+});
+
+test("repaged: the results page's address is rewritten only while the address is still a results page's; one followed meanwhile keeps its own", () => {
+  const page = { q: "Maecenas", scope: "bookshelf/Horace" };
+  expect(repaged(searchPageHash("Maec", "everything"), page)).toBe(searchPageHash("Maecenas", "bookshelf/Horace"));
+  expect(repaged(entryHash("commonplace", "Horace"), page)).toBe(null);
 });

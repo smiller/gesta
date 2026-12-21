@@ -67,6 +67,11 @@ export interface SearchPage { q: string; scope: string }
 export function searchPageHash(q: string, scope: string): Address {
   return asAddress(SEARCH_PAGE + "q=" + encPart(q) + "&in=" + encPart(scope));
 }
+/* what is in front of a reader: an entry, or the results page */
+export type Here = { kind: "entry"; date: string; tag: string | null } | { kind: "results"; page: SearchPage };
+/* null once the address is no longer a results page's: a result followed
+   before the rewrite keeps its own */
+export const repaged = (at: Address, page: SearchPage): Address | null => (searchPageAt(at) ? searchPageHash(page.q, page.scope) : null);
 export function searchPageAt(a: Address): SearchPage | null {
   if (!a.startsWith(SEARCH_PAGE)) return null;
   const params = a.slice(SEARCH_PAGE.length).split("&");

@@ -7,7 +7,7 @@ import { picturePaste } from "./ui/picturePaste.ts";
 import { setLineInterval } from "./editor/lineNumbers.ts";
 import { entryKey, entryHash, todayKey, nsOf, tagParts, NS, asAddress } from "./store/keys.ts";
 import { entryFile } from "./store/names.ts";
-import { hashParts, searchPageAt, type SearchPage } from "./store/nav.ts";
+import { hashParts, searchPageAt, repaged, type SearchPage, type Here } from "./store/nav.ts";
 import { navNeighbors, unmintedKey, registered } from "./store/lists.ts";
 import { subEntryOrder, type ContentsLink } from "./store/contents.ts";
 import { foldMemory, parseFoldStore } from "./store/foldMemory.ts";
@@ -45,7 +45,7 @@ export interface SessionOptions {
   onShow?: (stored: string, ekey: string) => void;
   onView?: (md: boolean) => void;
   /* a navigation to the entry already open */
-  onHere?: () => void;
+  onAlreadyHere?: () => void;
   /* ⌃⌘M pressed, before the switch */
   onSwitch?: () => void;
   /* read AFTER the editor has the selection: the DOM's selectionchange
@@ -54,13 +54,17 @@ export interface SessionOptions {
   onSelect?: () => void;
   onHighlight?: () => void;
   onLine?: (line: string) => void;
-  /* each address followed: the results page's, or null for an entry's */
-  onSearchPage?: (page: SearchPage | null) => void;
+  /* each address followed, `here` already moved */
+  onHere?: (here: Here) => void;
   /* every entry locked and markdown mode refused */
   readOnly?: boolean;
 }
 export interface Session {
+  /* the entry the editor holds, hidden under the results page */
   readonly current: { date: string; tag: string | null };
+  readonly here: Here;
+  /* the results page's address rewritten in place to what it answers */
+  repage(page: SearchPage): void;
   readonly shown: Shown | null;
   /* the open entry is one an import is writing */
   readonly locked: boolean;
@@ -109,6 +113,8 @@ export function startSession(opts: SessionOptions): Session {
   const journal = journalOf(layer.cache);
   let interval = opts.interval;
   let current = { date: todayKey(), tag: null as string | null };
+  let results: SearchPage | null = null;
+  const here = (): Here => (results ? { kind: "results", page: results } : { kind: "entry", ...current });
   let html: HtmlMode | null = null;
   const live = (): EditorView | null => html && surface.current === html ? html.view : null;
   /* the highlight owed to the next paint, and the navigation it belongs
@@ -295,9 +301,9 @@ export function startSession(opts: SessionOptions): Session {
   const unreadAfterWarm = (want: string): boolean => layer.warmed && !(want in layer.cache);
   function openAddress(primed: boolean): void {
     hashDeferred = false;
-    const page = searchPageAt(asAddress(location.hash));
-    opts.onSearchPage?.(page);
-    if (page) return;
+    results = searchPageAt(asAddress(location.hash));
+    opts.onHere?.(here());
+    if (results) return;
     const h = hashParts(asAddress(location.hash));
     /* AFTER THE WARM an address the cache lacks is read from the store
        first: another window may have written it since
@@ -364,7 +370,7 @@ export function startSession(opts: SessionOptions): Session {
      (pin: bookmarks › b typed, already here) (pin: bookmarks › fb over a selection, already here)
      (pin: where the keys go › ⌃⌘T on today from Search) */
   function alreadyHere(hash: string, sameMsg?: Same): void {
-    opts.onHere?.();
+    opts.onAlreadyHere?.();
     /* a link naming a line lands again where another says it is already here
        (pin: a link to a line › a link to a line, clicked again) */
     const line = hashParts(asAddress(hash)).hl?.line;
@@ -444,6 +450,8 @@ export function startSession(opts: SessionOptions): Session {
   }
   return {
     get current() { return current; },
+    get here() { return here(); },
+    repage: (page) => { const to = repaged(asAddress(location.hash), page); if (to) { results = page; history.replaceState(null, "", to); } },
     get shown() { return shownOf(surface.current, html); },
     get locked() { return isLocked(); },
     focusText: () => { surface.current?.focus(); },

@@ -2,16 +2,17 @@ import type { Session } from "../session.ts";
 import type { EntryLayer } from "../store/entries.ts";
 import type { Journal } from "../store/reference.ts";
 import type { Screen } from "./screen.svelte.ts";
-import { gotoLevels, gotoPick, type Level } from "./gotoRowModel.ts";
+import { gotoLevels, gotoPick, unchosenLevels, searchedLevels, type Level } from "./gotoRowModel.ts";
+import { wordBook } from "./searchModel.ts";
 import { said } from "../model/alertText.ts";
-import { entryHash, splitKey } from "../store/keys.ts";
+import { entryHash, splitKey, todayKey } from "../store/keys.ts";
 import { titleReader, boxFor, requeried, dropped, type Titles } from "./titleBoxActs.ts";
 import { walked, hovered, activeRow, type ResultsList } from "./resultsListModel.ts";
 import type { TitleBox, TitleRow } from "./titleBoxModel.ts";
 
 export interface GotoRowDeps {
   gt: Screen["goto"];
-  session: Pick<Session, "current" | "save" | "focusText" | "goto">;
+  session: Pick<Session, "here" | "save" | "focusText" | "goto">;
   layer: Pick<EntryLayer, "cache">;
   journal: Journal;
   opened(): void;
@@ -54,7 +55,18 @@ export function gotoRowActs(d: GotoRowDeps): GotoRow {
     if (fresh) reader.forget();
     gt.title = boxFor({ open: gt.open, levels, query: gt.title?.query ?? "", active: activeKey(gt.title) }, gotoWorld(), reader);
   };
-  const here = (): Level[] => gotoLevels(gotoWorld(), session.current.date, session.current.tag);
+  /* on the results page, the book searched in; under any other scope, nothing */
+  const from = (): { date: string; tag: string | null } | null => {
+    const h = session.here;
+    if (h.kind === "entry") return h;
+    const b = wordBook(h.page.scope);
+    return b && { date: b.ns, tag: b.book };
+  };
+  const here = (): Level[] => {
+    const h = session.here, at = from();
+    if (!at) return unchosenLevels(gotoWorld());
+    return h.kind === "entry" ? gotoLevels(gotoWorld(), at.date, at.tag) : searchedLevels(gotoWorld(), at.date, at.tag!);
+  };
   const gotoRow = (open: boolean): void => {
     if (gt.open === open) return;
     gt.open = open;
@@ -67,7 +79,7 @@ export function gotoRowActs(d: GotoRowDeps): GotoRow {
   };
   const go = (hash: string): void => { gotoRow(false); session.goto(hash, said("alreadyHere")); };
   const pickGoto = (level: number, value: string, ns?: string): void => {
-    const c = session.current;
+    const c = from() ?? { date: todayKey(), tag: null };
     gotoPicked = true;
     const out = gotoPick(gotoWorld(), { date: c.date, tag: c.tag }, gt.levels, { level: level, value: value, ns: ns });
     if (!out) return;

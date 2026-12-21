@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { listOf } from "./resultsListModel.ts";
-import { defaultScope, scopeOptions, resultLabel, sameScope, optionGroups, searchShown, widened, scopeWord, scopeAtWord, pageHref, rowHref, searchList, closeFrom } from "./searchModel.ts";
+import { defaultScope, scopeOptions, resultLabel, optionGroups, searchShown, widened, scopeWord, scopeAtWord, pageHref, rowHref, searchList, closeFrom, chosenScope, searchHome, wordBook } from "./searchModel.ts";
+import { SCOPE_JOURNAL } from "../store/search.ts";
 import { SEARCH_CAP } from "../store/search.ts";
 import { searchPageHash } from "../store/nav.ts";
 import { entryHash } from "../store/keys.ts";
@@ -45,7 +46,7 @@ describe("scopeOptions", () => {
   it("the open unregistered book joins its own group, so the preselect has a row", () => {
     const o = scopeOptions("commonplace", "Brand New", { keys: keys, journal: journal });
     expect(o.filter((x) => x.group === "Commonplaces").map((x) => x.label)).toEqual(["Books", "Brand New"]);
-    expect(o.some((x) => sameScope(x.scope, defaultScope("commonplace", "Brand New")))).toBe(true);
+    expect(o.some((x) => scopeWord(x.scope) === scopeWord(defaultScope("commonplace", "Brand New")))).toBe(true);
   });
 });
 describe("resultLabel", () => {
@@ -81,9 +82,7 @@ describe("scopeOptions on the shelves", () => {
       [null, "Everything"], [null, "Journal and Commonplaces"], [null, "Journal"], [null, "Commonplaces"], ["Latin", "All Latin"], ["Latin", "Horace"], ["Latin", "Virgil"], ["English", "John Milton"],
     ]);
     expect(o[4].scope).toEqual({ kind: "shelf", ns: "bookshelf", shelf: "Latin", books: new Set(["Horace", "Virgil"]) });
-    expect(sameScope(o[4].scope, { kind: "shelf", ns: "bookshelf", shelf: "Latin", books: new Set() })).toBe(true);
-    expect(sameScope(o[4].scope, { kind: "shelf", ns: "bookshelf", shelf: "English", books: new Set(["Horace", "Virgil"]) })).toBe(false);
-    expect(sameScope(o[4].scope, o[5].scope)).toBe(false);
+    expect([o[4], o[5]].map((x) => scopeWord(x.scope))).toEqual(["bookshelf:Latin", "bookshelf/Horace"]);
   });
 });
 describe("optionGroups", () => {
@@ -99,9 +98,10 @@ describe("optionGroups", () => {
 describe("searchShown", () => {
   it("what the row shows: open, whether as the page, the query its rows answer, and its results list as every results list is published", () => {
     const sr = screenState(5).search;
-    expect(searchShown(sr)).toEqual({ open: false, page: false, answered: null, close: "unasked", rows: 0, active: -1, count: "", empty: "" });
-    Object.assign(sr, { open: true, page: true, query: "outside ", answered: "outside", list: listOf([{ result: r("commonplace", "Links"), where: "Links", runs: [], q: "sister", close: false }]) });
-    expect(searchShown(sr)).toEqual({ open: true, page: true, answered: "outside", close: "unasked", rows: 1, active: 0, count: "1 match", empty: "" });
+    const entry = { kind: "entry", date: "2026-09-07", tag: null } as const;
+    expect(searchShown(sr, entry)).toEqual({ open: false, page: false, answered: null, close: "unasked", rows: 0, active: -1, count: "", empty: "" });
+    Object.assign(sr, { open: true, query: "outside ", answered: "outside", list: listOf([{ result: { ...r("commonplace", "Links"), at: 0, q: "outside", runs: [] }, where: "Links", close: false }]) });
+    expect(searchShown(sr, { kind: "results", page: { q: "outside", scope: "everything" } })).toEqual({ open: true, page: true, answered: "outside", close: "unasked", rows: 1, active: 0, count: "1 match", empty: "" });
   });
 });
 describe("the results page's scope", () => {
@@ -113,16 +113,28 @@ describe("the results page's scope", () => {
     expect(scopeAtWord(o, "bookshelf/Catullus")).toBe(0);
     expect(scopeAtWord(o, "")).toBe(0);
   });
+  it("the scope chosen is kept by its word: listed, it stands; not yet listed, it stands while the load may list it, and once loaded reads as Everything; none kept, the entry's own where listed", () => {
+    const c = { "bookshelf/Horace": "# Horace", "commonplace/Notes": "n" };
+    const o = scopeOptions("2026-09-07", null, { keys: Object.keys(c), journal: journalOf(c) });
+    expect(chosenScope(o, "bookshelf/Horace", SCOPE_JOURNAL, true)).toBe("bookshelf/Horace");
+    expect(chosenScope(o, "bookshelf/Catullus", SCOPE_JOURNAL, false)).toBe("bookshelf/Catullus");
+    expect(chosenScope(o, "bookshelf/Catullus", SCOPE_JOURNAL, true)).toBe("everything");
+    expect(chosenScope(o, null, SCOPE_JOURNAL, true)).toBe("journal");
+    expect(chosenScope(o, null, { kind: "book", ns: "bookshelf", book: "Gone" }, true)).toBe("everything");
+  });
+  it("Search lists its scopes from the entry in front, or on the results page from today; a book's word names its namespace and book, any other none", () => {
+    expect(searchHome({ kind: "entry", date: "bookshelf", tag: "Horace/Odes" }, "2026-12-21")).toEqual({ date: "bookshelf", tag: "Horace/Odes" });
+    expect(searchHome({ kind: "results", page: { q: "x", scope: "bookshelf/Horace" } }, "2026-12-21")).toEqual({ date: "2026-12-21", tag: null });
+    expect([wordBook("bookshelf/Sayers, Dorothy L"), wordBook("commonplace/Notes"), wordBook("bookshelf:Latin"), wordBook("journal"), wordBook("everything")]).toEqual([{ ns: "bookshelf", book: "Sayers, Dorothy L" }, { ns: "commonplace", book: "Notes" }, null, null, null]);
+  });
 });
 describe("the results page's links", () => {
   it("the page's own link carries the query as typed, trimmed, and the scope picked; a row's link is its passage, as the jump lands on it", () => {
     const sr = screenState(5).search;
     sr.options = scopeOptions("bookshelf", "Milton, John/PL/1", { keys, journal });
-    sr.scopeAt = sr.options.findIndex((o) => o.label === "John Milton");
+    sr.scope = "bookshelf/Milton, John";
     sr.query = "  sons of Belial ";
     expect(pageHref(sr)).toBe(searchPageHash("sons of Belial", "bookshelf/Milton, John"));
-    sr.options = [];
-    expect(pageHref(sr)).toBe(searchPageHash("sons of Belial", "everything"));
     expect(rowHref({ date: "bookshelf", tag: "Milton, John/PL/1", at: 0, q: "Belial", nth: 2, runs: [] })).toBe(entryHash("bookshelf", "Milton, John/PL/1", { q: "Belial", nth: 2 }));
   });
 });

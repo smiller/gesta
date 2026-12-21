@@ -5,10 +5,11 @@ import { screenState } from "./screen.svelte.ts";
 import { listOf, hovered } from "./resultsListModel.ts";
 
 const none = () => {};
-function draw(patch: Partial<ReturnType<typeof screenState>["search"]>): string {
+function draw(patch: Partial<ReturnType<typeof screenState>["search"]>, page = false): string {
   const screen = screenState(5);
   Object.assign(screen.search, patch);
-  return render(Search, { props: { search: screen.search, onToggle: none, onQuery: none, onScope: none, onWalk: none, onEnter: none, onPick: none, onHover: none } }).body;
+  if (page) screen.here = { kind: "results", page: { q: "x", scope: "everything" } };
+  return render(Search, { props: { search: screen.search, here: screen.here, onToggle: none, onQuery: none, onScope: none, onWalk: none, onEnter: none, onPick: none, onHover: none } }).body;
 }
 const options = [
   { label: "Everything", scope: { kind: "everything" as const }, group: null },
@@ -17,7 +18,7 @@ const options = [
 ];
 describe("Search", () => {
   it("closed by default, the scope select grouped, the picked option selected", () => {
-    const html = draw({ options, scopeAt: 2 });
+    const html = draw({ options, scope: "commonplace/Books" });
     expect(html).toMatch(/<details class="page-search[^"]*">/);
     expect(html).not.toMatch(/<details class="page-search[^"]*" open/);
     expect(html).toMatch(/<optgroup label="Commonplaces">(<!--[^>]*-->)*<option value="2" selected[^>]*>Books/);
@@ -37,7 +38,7 @@ describe("Search", () => {
   it("on the page, no results list", () => {
     const list = listOf([{ result: { date: "2026-09-07", tag: null, at: 0, q: "sister", nth: 0, runs: [] }, where: "2026-09-07", close: false }]);
     expect(draw({ open: true, query: "sister", options, list })).toContain("search-results");
-    expect(draw({ open: true, page: true, query: "sister", options, list })).not.toContain("search-results");
+    expect(draw({ open: true, query: "sister", options, list }, true)).not.toContain("search-results");
   });
   it("the empty line", () => {
     expect(draw({ open: true, options, list: listOf([], { empty: "No matches." }) })).toMatch(/<li class="empty[^"]*">No matches\./);

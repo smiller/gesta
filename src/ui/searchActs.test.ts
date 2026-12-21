@@ -1,6 +1,6 @@
 import { test, expect, vi, beforeEach } from "vitest";
 import { searchActs } from "./searchActs.ts";
-import { searchPageHash } from "../store/nav.ts";
+import { searchPageHash, type Here, type SearchPage } from "../store/nav.ts";
 import { nearBuild } from "../store/nearBuild.ts";
 import { entryHash } from "../store/keys.ts";
 import { screenState } from "./screen.svelte.ts";
@@ -11,6 +11,7 @@ import { memIndexKeeper } from "../store/indexStore.ts";
 import { parseMarkdown } from "../model/parse.ts";
 import { flattenDocText } from "../model/flatten.ts";
 import { alertWords, type Said } from "../model/alertText.ts";
+import { scopeWord } from "./searchModel.ts";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -18,7 +19,7 @@ beforeEach(() => {
 });
 
 const atOnce = { now: () => 0, idle: (run: () => void) => { setTimeout(run, 0); }, soon: (run: () => void) => { setTimeout(run, 0); } };
-function rig(o: { warmed?: boolean; at?: { date: string; tag: string | null }; broken?(index: SearchIndex): void; address?: () => string } = {}) {
+function rig(o: { warmed?: boolean; at?: { date: string; tag: string | null }; broken?(index: SearchIndex): void } = {}) {
   const cache: Record<string, string> = { "commonplace/Links": "A link to [Horace](#commonplace/Horace) and one [outside](https://example.org/).\n", "commonplace/Horace": "Maecenas atavis edite regibus.\n" };
   const sr = screenState(5).search;
   const layer = { cache, warmed: o.warmed ?? true, storeReadFailed: false };
@@ -26,16 +27,19 @@ function rig(o: { warmed?: boolean; at?: { date: string; tag: string | null }; b
   const went: string[] = [], tabs: string[] = [], replaced: string[] = [], jumped: string[] = [], focused: number[] = [];
   o.broken?.(words);
   const rows = () => words.rows();
+  const entry: Here = { kind: "entry", ...(o.at ?? { date: "commonplace", tag: "Links" }) };
+  let here: Here = entry;
   const row = searchActs({
     near: nearBuild(rows, atOnce, () => 0),
     sr, layer, journal: journalOf(cache), opened() {}, focusRow: () => focused.push(1),
-    openTab: (href) => tabs.push(href), replaceHash: (hash) => replaced.push(hash),
-    address: o.address ?? (() => replaced.at(-1) ?? searchPageHash("x", "everything")),
+    openTab: (href) => tabs.push(href),
     index: indexBuild({ index: words, keeper: memIndexKeeper(), schedule: atOnce, onHidden() {} }),
-    session: { current: o.at ?? { date: "commonplace", tag: "Links" }, save: { flush: () => Promise.resolve(true) }, focusText() {}, jump: (date: string, tag: string | null) => jumped.push(date + "/" + tag), goto: (hash: string) => went.push(hash) } as never,
+    session: { get here() { return here; }, save: { flush: () => Promise.resolve(true) }, focusText() {}, jump: (date: string, tag: string | null) => jumped.push(date + "/" + tag), goto: (hash: string) => went.push(hash), repage: (p: SearchPage) => replaced.push(searchPageHash(p.q, p.scope)) } as never,
     alerts: { progress: () => ({ step() {}, ok: (t: Said) => said.push(alertWords(t)), fail: (t: Said) => said.push(alertWords(t)), cancel() {} }), state: { busy: false } } as never,
   });
-  return { sr, layer, row, said, went, tabs, replaced, jumped, focused };
+  const at = (page: SearchPage | null): void => { here = page ? { kind: "results", page } : entry; row.arrived(); };
+  const pick = (label: string): void => row.scope(sr.options.findIndex((o) => o.label === label));
+  return { sr, layer, row, said, went, tabs, replaced, jumped, focused, at, pick };
 }
 
 async function asked(q: string, o: Parameters<typeof rig>[0] = {}) {
@@ -74,7 +78,8 @@ test("a closed search answers nothing", async () => {
   expect(sr.answered).toBe(null);
 });
 
-const scopeLabel = (sr: ReturnType<typeof rig>["sr"]): string | null => (sr.open ? sr.options[sr.scopeAt]?.label ?? null : null);
+const chosen = (sr: ReturnType<typeof rig>["sr"]): string | undefined => sr.options.find((o) => scopeWord(o.scope) === sr.scope)?.label;
+const scopeLabel = (sr: ReturnType<typeof rig>["sr"]): string | null => (sr.open ? chosen(sr) ?? null : null);
 test("⌃⌘K opens the row on the entry's own scope, again widens it, again closes it on Everything: a journal day and a commonplace through Journal and Commonplaces, a book straight to Everything", () => {
   const cases: [{ date: string; tag: string | null }, string[]][] = [
     [{ date: "bookshelf", tag: "Milton, John/Paradise Lost" }, ["Everything"]],
@@ -91,27 +96,22 @@ test("⌃⌘K opens the row on the entry's own scope, again widens it, again clo
 });
 
 test("⌃⌘K widening keeps the query and answers it again over Everything", async () => {
-  const { sr, row } = rig();
-  row.press();
-  row.query("Maecenas");
-  await vi.advanceTimersByTimeAsync(150);
-  expect(sr.list.rows.map((r) => r.result.tag)).toEqual([]);
-  row.press();
-  row.press();
+  const { sr, row } = await asked("Maecenas");
+  const own = sr.list.rows.length;
+  for (const _ of [1, 2]) row.press();
   await vi.advanceTimersByTimeAsync(0);
-  expect([scopeLabel(sr), sr.query, sr.answered, sr.list.rows.map((r) => r.result.tag)]).toEqual(["Everything", "Maecenas", "Maecenas", ["Horace"]]);
+  expect([own, scopeLabel(sr), sr.query, sr.answered, sr.list.rows.map((r) => r.result.tag)]).toEqual([0, "Everything", "Maecenas", "Maecenas", ["Horace"]]);
 });
 
 test("⌃⌘K reads the scope as it stands: Everything picked by hand closes the row, Journal picked by hand widens it to Journal and Commonplaces", () => {
-  const { sr, row } = rig();
-  row.press();
-  row.scope(sr.options.findIndex((o) => o.label === "Everything"));
-  row.press();
-  expect(sr.open).toBe(false);
-  row.press();
-  row.scope(sr.options.findIndex((o) => o.label === "Journal"));
-  row.press();
-  expect(scopeLabel(sr)).toBe("Journal and Commonplaces");
+  const after = ["Everything", "Journal"].map((label) => {
+    const { sr, row, pick } = rig();
+    row.press();
+    pick(label);
+    row.press();
+    return scopeLabel(sr);
+  });
+  expect(after).toEqual([null, "Journal and Commonplaces"]);
 });
 
 test("an index that could not be built says so on its progress line; the next search builds it and is answered", async () => {
@@ -135,19 +135,19 @@ test("the page opens from the row, in this tab or a new one, at an address carry
 });
 
 test("the page's address shows its rows on the page, the row open on its query and scope, the keys in its box, opened from the row or afresh; an entry's address leaves it", async () => {
-  const { sr, row, focused } = await asked("outside");
+  const { sr, focused, at } = await asked("outside");
   const before = focused.length;
-  row.showPage({ q: "outside", scope: "everything" });
+  at({ q: "outside", scope: "everything" });
   await vi.advanceTimersByTimeAsync(0);
   expect(focused.length).toBe(before + 1);
-  expect([sr.page, sr.open, sr.query, sr.options[sr.scopeAt].label, sr.answered, sr.list.rows.map((r) => r.result.tag)]).toEqual([true, true, "outside", "Everything", "outside", ["Links"]]);
-  row.showPage(null);
-  expect([sr.page, sr.open]).toEqual([false, false]);
+  expect([sr.open, sr.query, chosen(sr), sr.answered, sr.list.rows.map((r) => r.result.tag)]).toEqual([true, "outside", "Everything", "outside", ["Links"]]);
+  at(null);
+  expect(sr.open).toBe(false);
 });
 
 test("on the page, the address follows what is answered: the scope it was read as, what is typed and the scope picked, in place", async () => {
-  const { row, replaced } = rig();
-  row.showPage({ q: "outside", scope: "bookshelf/Gone" });
+  const { row, replaced, at } = rig();
+  at({ q: "outside", scope: "bookshelf/Gone" });
   await vi.advanceTimersByTimeAsync(0);
   row.query("maecenas");
   await vi.advanceTimersByTimeAsync(150);
@@ -156,23 +156,23 @@ test("on the page, the address follows what is answered: the scope it was read a
 });
 
 test("on the page Enter follows the active row here, and with ⌘ or ⌃⌘ opens it in a new tab; in the results list every Enter follows it", async () => {
-  const { row, went, tabs, jumped } = await asked("outside");
+  const { row, went, tabs, jumped, at } = await asked("outside");
   row.enter(true);
   expect([jumped, tabs]).toEqual([["commonplace/Links"], []]);
-  row.showPage({ q: "outside", scope: "everything" });
+  at({ q: "outside", scope: "everything" });
   row.enter(false);
   row.enter(true);
-  const at = entryHash("commonplace", "Links", { q: "outside", nth: 0 });
-  expect([went, tabs]).toEqual([[at], [at]]);
+  const link = entryHash("commonplace", "Links", { q: "outside", nth: 0 });
+  expect([went, tabs]).toEqual([[link], [link]]);
 });
 
 test("on the page the row stays open, its query and scope the page's: Escape, a click outside and ⌃⌘K on Everything leave it so", async () => {
-  const { sr, row } = rig();
-  row.showPage({ q: "outside", scope: "everything" });
+  const { sr, row, at } = rig();
+  at({ q: "outside", scope: "everything" });
   row.toggle(false);
   const afterEscape = sr.open;
   row.press();
-  expect([afterEscape, sr.page, sr.open, sr.options[sr.scopeAt].label]).toEqual([true, true, true, "Everything"]);
+  expect([afterEscape, sr.open, chosen(sr)]).toEqual([true, true, "Everything"]);
 });
 
 test("a query of three words or more is answered by its exact rows, then its close ones, linked to their own words; one of fewer, by its exact rows alone", async () => {
@@ -196,32 +196,32 @@ test("close rows answer only the query they were asked for", async () => {
 });
 
 test("close rows answer only the scope they were asked under", async () => {
-  const { sr, row } = await asked("Maecenas, atavis edite regibus", { at: { date: "commonplace", tag: "Horace" } });
-  row.scope(sr.options.findIndex((o) => o.label === "Links"));
+  const { sr, pick } = await asked("Maecenas, atavis edite regibus", { at: { date: "commonplace", tag: "Horace" } });
+  pick("Links");
   await vi.advanceTimersByTimeAsync(1);
-  expect([sr.options[sr.scopeAt].label, sr.close, sr.list.rows.length]).toEqual(["Links", "answered", 0]);
+  expect([chosen(sr), sr.close, sr.list.rows.length]).toEqual(["Links", "answered", 0]);
 });
 
 test("a page opened before the load ends keeps its address's scope, found once the load has listed it", async () => {
-  const { sr, layer, row, replaced } = rig({ warmed: false });
-  row.showPage({ q: "Maecenas", scope: "bookshelf/Horace" });
+  const { sr, layer, row, replaced, at } = rig({ warmed: false });
+  at({ q: "Maecenas", scope: "bookshelf/Horace" });
   layer.cache["bookshelf/Horace/Odes"] = "# Odes\n\nMaecenas atavis edite regibus.\n";
   layer.warmed = true;
   row.reanswer();
   await vi.advanceTimersByTimeAsync(0);
-  expect([sr.options[sr.scopeAt].label, sr.answered, replaced]).toEqual(["Horace", "Maecenas", [searchPageHash("Maecenas", "bookshelf/Horace")]]);
+  expect([chosen(sr), sr.answered, replaced]).toEqual(["Horace", "Maecenas", [searchPageHash("Maecenas", "bookshelf/Horace")]]);
 });
 
-test("a page's address is rewritten only while it is still the page's: a result followed meanwhile keeps its own", async () => {
-  const { row, replaced } = rig({ address: () => entryHash("commonplace", "Horace") });
-  row.showPage({ q: "Maecenas", scope: "everything" });
-  await vi.advanceTimersByTimeAsync(0);
-  expect(replaced).toEqual([]);
+test("the scope chosen stands while the scopes are listed again: a load's reanswer keeps it", async () => {
+  const { sr, row, pick } = await asked("outside");
+  pick("Horace");
+  row.reanswer();
+  expect(chosen(sr)).toBe("Horace");
 });
 
 test("on the page, an exact row found by its word-edge markers links to the words as the page has them", async () => {
-  const { sr, row } = rig();
-  row.showPage({ q: "_atavis_", scope: "everything" });
+  const { sr, at } = rig();
+  at({ q: "_atavis_", scope: "everything" });
   await vi.advanceTimersByTimeAsync(0);
   expect(sr.list.rows.map((r) => [r.result.tag, r.result.q, r.result.nth])).toEqual([["Horace", "atavis", 0]]);
 });

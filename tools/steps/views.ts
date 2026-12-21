@@ -366,7 +366,29 @@ section("search results page", async () => {
   await resultsPageUp(true);
   await rest(page);
   await log("a book's scope opened afresh", { scope: await page.evaluate(() => (document.querySelector(".page-search select") as unknown as HTMLSelectElement).selectedOptions[0]?.textContent), ...(await resultsPageNow()) });
+  await log("⌃⌘O on the page under a book", await gotoRowOpened());
+  await page.goto("about:blank");
+  await page.goto(A.url("search?q=sister&in=everything"));
+  await resultsPageUp(true);
+  await rest(page);
+  await log("⌃⌘O on the page under Everything", await gotoRowOpened());
+  await go("commonplace/Links");
+  await page.keyboard.press("Control+Meta+k");
+  await rest(page);
+  await page.selectOption(S.searchScope, { label: "Everything" });
+  await page.keyboard.type("sister");
+  await searchAnswered(page);
+  await page.click(".search-results li.count a");
+  await resultsPageUp(true);
+  await rest(page);
+  await log("⌃⌘O on the page reached from an entry", await gotoRowOpened());
 });
+/* each dropdown's chosen row, "— go to —" where none is */
+const gotoRowOpened = async () => {
+  await page.keyboard.press("Control+Meta+o");
+  await waitState(page, { name: "go to row focused", ms: 5000 }, () => !!document.activeElement?.closest(".page-goto[open]"));
+  return { chosen: await page.evaluate(() => [...document.querySelectorAll(".page-goto select")].map((s) => (s as unknown as HTMLSelectElement).selectedOptions[0]?.textContent)), ...(await resultsPageNow()) };
+};
 /* a quotation with other punctuation, a spelling and a clause left out: Sayers's words for Browne's */
 const BROWNE_26 = "# Religio Medici, 2.6\n\nI love him so much that I should be content to want him; and if I have not loved him at all: when I am from him, I am dead till I be with him; when I am with him, I am not satisfied, but would still be nearer him. United souls are not satisfied with imbraces, but desire to be truly each other.\n";
 const SAYERS = "When I am from him, I am dead till I be with him. United souls are not satisfied with embraces";

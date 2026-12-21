@@ -141,6 +141,12 @@ function chainLevels(w: GotoWorld, date: string, root: string, segs: string[]): 
   return out;
 }
 const todayOf = (w: GotoWorld): string => w.today || todayKey();
+/* a book searched in: chosen, its next dropdown waiting, not on its own page */
+export function searchedLevels(w: GotoWorld, ns: string, book: string): Level[] {
+  const next = subLevel(w, ns, book, { sub: null, home: false, level: 1, deep: null }).level;
+  return [gotoLevels(w, ns, book)[0], ...(next ? [next] : [])];
+}
+export const unchosenLevels = (w: GotoWorld): Level[] => [{ level: 0, aria: "Destination", rows: destinationRows(w, "", null), value: null, sentinel: null, path: null }];
 export function gotoLevels(w: GotoWorld, date: string, tag: string | null): Level[] {
   const pp = nsOf(date) && tag ? tagParts(tag) : null;
   const out: Level[] = [{ level: 0, aria: "Destination", rows: destinationRows(w, date, tag), value: pp ? pp.name : "", valueNs: pp ? date : undefined, sentinel: null, path: null }];

@@ -13,7 +13,7 @@ export type BookmarkAct = "jump" | "del" | "key" | "link";
 export interface BookmarkPanelDeps {
   bm: Screen["bookmarks"];
   marks: ReturnType<typeof bookmarkStore>;
-  session: Pick<Session, "current" | "goto" | "focusText" | "shown" | "insertText" | "save">;
+  session: Pick<Session, "here" | "goto" | "focusText" | "shown" | "insertText" | "save">;
   journal: Journal;
   /* why an act did nothing */
   raise: Raise;
@@ -25,14 +25,12 @@ export interface BookmarkPanelDeps {
   keysNow(): string[];
   warmBlock(): boolean;
   warmed(): boolean;
-  /* the results page up: no entry in front of you */
-  onPage(): boolean;
 }
 export interface BookmarkPanel { open(): void; key(e: KeyboardEvent): void; draft(v: string): void; commit(typed: string): void; act(key: string, what: BookmarkAct): void }
 export function bookmarkActs(d: BookmarkPanelDeps): BookmarkPanel {
-  const { bm, marks, session, journal, raise, overlay, panel, closeOpened, focusPanel, caretInEntry, keysNow, warmBlock, warmed, onPage } = d;
+  const { bm, marks, session, journal, raise, overlay, panel, closeOpened, focusPanel, caretInEntry, keysNow, warmBlock, warmed } = d;
   let cardCaret = false;
-  const hereKey = (): string => (onPage() ? "" : entryKey(session.current.date, session.current.tag));
+  const hereKey = (): string => { const h = session.here; return h.kind === "entry" ? entryKey(h.date, h.tag) : ""; };
   /* every render hands focus back: a delete removes the row its own
      button sits in, and "open" and "listening" must not disagree */
   const renderBookmarks = (): void => {

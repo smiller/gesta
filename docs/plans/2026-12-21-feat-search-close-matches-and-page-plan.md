@@ -110,3 +110,18 @@ and then change search results for both versions that's good too".
   stored links by single steps moves none (tools/out/a46/stepone.ts). A
   link now counts every stretch of its words, overlapping ones too
   (`linkHits`), for the store, ⌃⌘R and the replay alike.
+- 13:55 — A46.1.2 (the run's #1 with #3) grilled: the session publishes
+  `here`, an entry or the results page; `current` stays the editor's
+  entry; masthead, chords, bookmarks, the Go to row and Search's scopes
+  read `here`; the page's address rewritten through the session; the
+  scope held by its word. ⌃⌘O on a results page (played: it opened on
+  today from ⌃⌘A, on the hidden entry in the same tab) opens on what was
+  searched in, nothing chosen under Everything, the journal scopes or a
+  shelf — (a), asked without mocks.
+- 14:55 — A46.1.2 built: `Here` in nav.ts; the session's `here`, `onHere`
+  (its old already-here callback now `onAlreadyHere`) and `repage`, the
+  rewrite rule `repaged` tested in node; the search state's `page` and
+  `scopeAt` gone for `scope`, a word (`chosenScope`); masthead, chords,
+  bookmarks, the Go to row and Search's scopes read `here`. Played in
+  Helium twice: ⌃⌘O on the page under Williams chose Williams with the
+  next dropdown waiting, under Everything and from an entry nothing.

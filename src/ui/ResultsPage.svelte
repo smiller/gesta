@@ -1,13 +1,14 @@
 <!-- the search's rows drawn in the entry's place, each a link -->
 <script lang="ts">
   import type { SearchState, SearchRow } from "./screen.svelte.ts";
-  import { rowHref, CLOSE_NOTE } from "./searchModel.ts";
+  import type { Here } from "../store/nav.ts";
+  import { rowHref, scopeAtWord, CLOSE_NOTE } from "./searchModel.ts";
   import { scrollFor } from "./pickKeys.ts";
-  let { search }: { search: SearchState } = $props();
+  let { search, here }: { search: SearchState; here: Here } = $props();
   const rows = $derived(search.list.rows), active = $derived(search.list.active);
   const placed = $derived(rows.map((r, i) => ({ r, i })));
   const exact = $derived(placed.filter((x) => !x.r.close)), close = $derived(placed.filter((x) => x.r.close));
-  const said = $derived(["Search in " + (search.options[search.scopeAt]?.label ?? "Everything"), search.list.count].filter(Boolean).join(" · "));
+  const said = $derived(["Search in " + (search.options[scopeAtWord(search.options, search.scope)]?.label ?? "Everything"), search.list.count].filter(Boolean).join(" · "));
   const hits: HTMLElement[] = $state([]);
   let last: unknown = null;
   $effect(() => {
@@ -27,7 +28,7 @@
   </ul>
 {/snippet}
 
-{#if search.page}
+{#if here.kind === "results"}
   <section class="results-page">
     <h1>“{search.answered ?? search.query.trim()}”</h1>
     <p class="said">{said}</p>

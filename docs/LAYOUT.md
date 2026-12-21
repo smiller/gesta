@@ -64,7 +64,7 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   hash, `Address` and `asAddress`), `names.ts` (names on disk),
   `store.ts` (the adapter contract and stores), `entries.ts` (the entry
   layer: cache, the one write path, the warm, other tabs' landings),
-  `files.ts`, `importFiles.ts`, `pick.ts`, `nav.ts` (the address grammar),
+  `files.ts`, `importFiles.ts`, `pick.ts`, `nav.ts` (the address grammar, and what is in front of a reader: an entry or the results page),
   `lists.ts`, `fsa.ts`, `local.ts`, `plans.ts` (the backup's pure
   decisions), `zip.ts`, `bundle.ts` (the reader's bundle), `io.ts` (the
   disk edge and the backup writer), `exportEntries.ts`, `backup.ts`,

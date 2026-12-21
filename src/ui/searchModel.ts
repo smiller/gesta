@@ -6,7 +6,7 @@
    name a row the list does not hold (pin: searchModel.test › the open
    unregistered book joins its own group) */
 import { nsOf, tagParts, entryKey, entryHash, isDayKey, KEYED_NS, NS_KEYS, COMMONPLACE_KEY, capitalized, plural } from "../store/keys.ts";
-import { searchPageHash } from "../store/nav.ts";
+import { searchPageHash, type Here } from "../store/nav.ts";
 import type { Journal } from "../store/reference.ts";
 import { SCOPE_EVERYTHING, SCOPE_JOURNAL_AND_COMMONPLACES, SCOPE_JOURNAL, SCOPE_COMMONPLACES, SEARCH_CAP, bookScope, type Scope, type Result } from "../store/search.ts";
 import { rootLabel, listing, LABEL_CAP, type Listed } from "./rootListing.ts";
@@ -26,11 +26,6 @@ export function widened(scope: Scope): Scope | null {
   const own = scope.kind === "journal" || scope.kind === "commonplaces" || (scope.kind === "book" && scope.ns === COMMONPLACE_KEY);
   return own ? SCOPE_JOURNAL_AND_COMMONPLACES : SCOPE_EVERYTHING;
 }
-export function sameScope(a: Scope, b: Scope): boolean {
-  if (a.kind === "book" && b.kind === "book") return a.ns === b.ns && a.book === b.book;
-  if (a.kind === "shelf" && b.kind === "shelf") return a.ns === b.ns && a.shelf === b.shelf;
-  return a.kind === b.kind;
-}
 /* a scope as the results page's address names it */
 const SCOPE_WORDS: Record<string, string> = { everything: "everything", journalAndCommonplaces: "journal-and-commonplaces", journal: "journal", commonplaces: "commonplaces" };
 export function scopeWord(scope: Scope): string {
@@ -38,11 +33,24 @@ export function scopeWord(scope: Scope): string {
   if (scope.kind === "shelf") return scope.ns + ":" + scope.shelf;
   return SCOPE_WORDS[scope.kind];
 }
-export const pageHref = (sr: Pick<SearchState, "query" | "options" | "scopeAt">): string =>
-  searchPageHash(sr.query.trim(), scopeWord(sr.options[sr.scopeAt]?.scope ?? SCOPE_EVERYTHING));
+export const pageHref = (sr: Pick<SearchState, "query" | "scope">): string => searchPageHash(sr.query.trim(), sr.scope);
 export const rowHref = (r: Result): string => entryHash(r.date, r.tag, { q: r.q, nth: r.nth });
 export function scopeAtWord(options: ScopeOption[], word: string): number {
   return Math.max(0, options.findIndex((o) => scopeWord(o.scope) === word));
+}
+export const scopeOfWord = (options: ScopeOption[], word: string): Scope => options.find((o) => scopeWord(o.scope) === word)?.scope ?? SCOPE_EVERYTHING;
+/* a word not listed stands while the load may yet list it (pin:
+   searchModel.test › the scope chosen is kept by its word) */
+export function chosenScope(options: ScopeOption[], keep: string | null, own: Scope, loaded: boolean): string {
+  const listed = (w: string): boolean => options.some((o) => scopeWord(o.scope) === w);
+  if (keep !== null) return listed(keep) || !loaded ? keep : "everything";
+  return listed(scopeWord(own)) ? scopeWord(own) : "everything";
+}
+/* the results page is no entry: its scopes are listed as from today */
+export const searchHome = (here: Here, today: string): { date: string; tag: string | null } => (here.kind === "entry" ? { date: here.date, tag: here.tag } : { date: today, tag: null });
+export function wordBook(word: string): { ns: string; book: string } | null {
+  const cut = word.indexOf("/"), ns = word.slice(0, cut);
+  return cut > 0 && Object.hasOwn(KEYED_NS, ns) ? { ns, book: word.slice(cut + 1) } : null;
 }
 export function nsGroupLabel(ns: string): string { return capitalized(plural(KEYED_NS[ns].noun)); }
 export interface ScopeWorld { keys: string[]; journal: Journal; shelvesMd?: string }
@@ -96,7 +104,7 @@ export function resultLabel(r: Pick<Result, "date" | "tag">, scope: Scope, journ
   if (isDayKey(r.date)) return r.tag ? r.date + " · " + trimLabel(r.tag, LABEL_CAP) : r.date;
   return r.tag ? pageLabel(r.date, r.tag, scope, journal) : "";
 }
-export const searchShown = (sr: SearchState): SearchShown => ({ open: sr.open, page: sr.page, answered: sr.answered, close: sr.close, ...listShown(sr.list) });
+export const searchShown = (sr: SearchState, here: Here): SearchShown => ({ open: sr.open, page: here.kind === "results", answered: sr.answered, close: sr.close, ...listShown(sr.list) });
 export const CLOSE_NOTE = "The same words, but for punctuation, spelling or words left out; what differs is unmarked.";
 export const CLOSE_DIVIDER = "Close matches — the same words, but for punctuation, spelling or words left out; what differs is unmarked";
 

@@ -1,3 +1,4 @@
+import type { Here } from "../store/nav.ts";
 export type ChordAct =
   | "previous" | "next" | "round" | "title" | "search" | "lines" | "gotoToolbar" | "today" | "create"
   | "bookmarks" | "wordCount" | "shortcuts" | "reference" | "entryLink" | "view" | "replace" | "help" | "resultsPage";
@@ -40,8 +41,8 @@ export const CHORDS: readonly Chord[] = [
 const BY_KEY = new Map(CHORDS.map((c) => [c.key, c]));
 /* a letter is matched in either case: Caps Lock leaves the chord a chord
    (pin: alerts and surfaces › ⌃⌘K with Caps Lock) */
-export function chordAct(key: string, reader: boolean, resultsPage = false): Chord["act"] | null {
+export function chordAct(key: string, reader: boolean, here: Here["kind"] = "entry"): Chord["act"] | null {
   const c = BY_KEY.get(key.toLowerCase());
-  if (!c || (resultsPage && !c.entryless)) return null;
+  if (!c || (here === "results" && !c.entryless)) return null;
   return reader && !c.inReader ? null : c.act;
 }

@@ -21,9 +21,14 @@ describe("the ⌃⌘ chords", () => {
   });
   it("⌃⌘A opens the results as a page; on the results page only the chords that need no entry act, and the editor's keys stay swallowed", () => {
     expect([chordAct("a", false), chordAct("a", true)]).toEqual(["resultsPage", "resultsPage"]);
-    const onPage = (k: string) => chordAct(k, false, true);
+    const onPage = (k: string) => chordAct(k, false, "results");
     expect(["j", "o", "k", "t", "b", "h", "a"].map(onPage)).toEqual(["round", "title", "search", "today", "bookmarks", "help", "resultsPage"]);
     expect([",", ".", "l", "g", "n", "w", "s", "r", "c", "m", "e"].map(onPage)).toEqual(Array(11).fill(null));
     expect([onPage("i"), onPage("enter")]).toEqual(["editor", "editor"]);
+  });
+  it("every chord that acts on the entry the editor holds is refused on the results page: the go to toolbar, the reference, the entry link, the word count, the view, replace, line numbering", () => {
+    const onEntry = ["gotoToolbar", "reference", "entryLink", "wordCount", "view", "replace", "lines"];
+    const refused = CHORDS.filter((c) => onEntry.includes(c.act)).map((c) => [c.act, chordAct(c.key, false, "results")]);
+    expect(refused.sort()).toEqual(onEntry.map((a) => [a, null]).sort());
   });
 });

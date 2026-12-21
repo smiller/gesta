@@ -13,14 +13,13 @@ import type { NearBuild } from "../store/nearBuild.ts";
 import type { SearchRow as Row } from "./screen.svelte.ts";
 import { failWhy, errText } from "../store/files.ts";
 import { said } from "../model/alertText.ts";
-import { scopeOptions, defaultScope, sameScope, resultLabel, widened, scopeAtWord, scopeWord, pageHref, rowHref, searchList } from "./searchModel.ts";
-import { searchPageAt, type SearchPage } from "../store/nav.ts";
-import { asAddress } from "../store/keys.ts";
+import { scopeOptions, defaultScope, resultLabel, widened, scopeWord, scopeOfWord, chosenScope, searchHome, pageHref, rowHref, searchList } from "./searchModel.ts";
+import { todayKey } from "../store/keys.ts";
 import { loadState } from "./journalLoad.ts";
 
 export interface SearchDeps {
   sr: Screen["search"];
-  session: Pick<Session, "current" | "save" | "focusText" | "jump" | "goto">;
+  session: Pick<Session, "here" | "save" | "focusText" | "jump" | "goto" | "repage">;
   layer: Pick<EntryLayer, "cache" | "warmed" | "storeReadFailed">;
   journal: Journal;
   alerts: Pick<Alerts, "progress" | "state">;
@@ -29,10 +28,6 @@ export interface SearchDeps {
   opened(): void;
   focusRow(): void;
   openTab(href: string): void;
-  /* the address changed in place, no step added to the history */
-  replaceHash(hash: string): void;
-  /* the address as it stands */
-  address(): string;
 }
 export interface SearchRow {
   toggle(open: boolean): void;
@@ -44,11 +39,10 @@ export interface SearchRow {
   enter(newTab?: boolean): void;
   reanswer(): void;
   openPage(newTab: boolean): void;
-  /* every address followed: the page's, or null for an entry's */
-  showPage(page: SearchPage | null): void;
+  arrived(): void;
 }
 export function searchActs(d: SearchDeps): SearchRow {
-  const { sr, session, layer, journal, alerts, index, near, opened, focusRow, openTab, replaceHash, address } = d;
+  const { sr, session, layer, journal, alerts, index, near, opened, focusRow, openTab } = d;
   let indexing: Progress | null = null;
   const ended = (say: (p: Progress) => void): void => { if (indexing) say(indexing); indexing = null; };
   index.listen({
@@ -60,7 +54,8 @@ export function searchActs(d: SearchDeps): SearchRow {
      Enter and the arrows flush a pending scan first, so type-then-Enter
      opens the top row */
   let searchTimer: ReturnType<typeof setTimeout> | null = null;
-  const scopeNow = () => sr.options[sr.scopeAt]?.scope || defaultScope(session.current.date, session.current.tag);
+  const onPage = (): boolean => session.here.kind === "results";
+  const scopeNow = (): Scope => scopeOfWord(sr.options, sr.scope);
   const notReady = (): boolean => {
     const state = loadState(layer);
     if (state !== "in") { sr.list = listOf([], { empty: state === "failed" ? "Couldn’t load entries." : "Still loading…" }); return true; }
@@ -89,11 +84,7 @@ export function searchActs(d: SearchDeps): SearchRow {
     if (sr.close === "pending") setTimeout(() => near.whenBuilt(() => answerClose(asked)), 0);
   };
   const pageHash = (): string => pageHref(sr);
-  const scopeWordNow = (): string => scopeWord(sr.options[sr.scopeAt]?.scope ?? SCOPE_EVERYTHING);
-  /* rewritten only while the address is still the page's: a result
-     followed before the address moved keeps its own */
-  const rewritesAddress = (): boolean => sr.page && searchPageAt(asAddress(address())) !== null;
-  const answerQuery = (q: string): void => { showResults(q); sr.answered = q; if (rewritesAddress()) replaceHash(pageHash()); };
+  const answerQuery = (q: string): void => { showResults(q); sr.answered = q; if (onPage()) session.repage({ q, scope: sr.scope }); };
   const renderSearch = (): void => {
     if (!sr.open) return;
     const q = sr.query.trim();
@@ -103,13 +94,12 @@ export function searchActs(d: SearchDeps): SearchRow {
   };
   const cancelScan = (): void => { if (searchTimer) clearTimeout(searchTimer); searchTimer = null; };
   const flushScan = (): void => { if (searchTimer) { cancelScan(); renderSearch(); } };
-  const pageKeeps = (open: boolean): boolean => !open && sr.page;
-  /* `keep`: the scope by its word, else the entry's own */
+  const pageKeeps = (open: boolean): boolean => !open && onPage();
+  /* `keep`: the scope chosen, else the entry's own */
   const listScopes = (keep: string | null): void => {
-    const c = session.current;
-    sr.options = scopeOptions(c.date, c.tag, { keys: Object.keys(layer.cache), journal: journal, shelvesMd: shelvesText(layer.cache) });
-    const pre = defaultScope(c.date, c.tag);
-    sr.scopeAt = keep !== null ? scopeAtWord(sr.options, keep) : Math.max(0, sr.options.findIndex((o) => sameScope(o.scope, pre)));
+    const home = searchHome(session.here, todayKey());
+    sr.options = scopeOptions(home.date, home.tag, { keys: Object.keys(layer.cache), journal: journal, shelvesMd: shelvesText(layer.cache) });
+    sr.scope = chosenScope(sr.options, keep, defaultScope(home.date, home.tag), loadState(layer) === "in");
   };
   const openRow = (open: boolean): void => {
     if (sr.open === open || pageKeeps(open)) return;
@@ -119,22 +109,21 @@ export function searchActs(d: SearchDeps): SearchRow {
     if (!open) { session.focusText(); return; }
     opened();
     session.save.flush();
-    listScopes(pageScope);
+    listScopes(onPage() ? sr.scope : null);
     setTimeout(() => focusRow(), 0);
     renderSearch();
   };
-  /* the page's scope as its address names it, while the page is up */
-  let pageScope: string | null = null;
   const toggleSearch = openRow;
+  const chooseScope = (word: string): void => { sr.scope = word; cancelScan(); renderSearch(); };
   const press = (): void => {
     if (!sr.open) { openRow(true); return; }
     const next = widened(scopeNow());
     if (!next) { openRow(false); return; }
-    scopeSearch(sr.options.findIndex((o) => sameScope(o.scope, next)));
+    chooseScope(scopeWord(next));
     focusRow();
   };
   const querySearch = (q: string): void => { sr.query = q; sr.answered = null; cancelScan(); searchTimer = setTimeout(() => { searchTimer = null; renderSearch(); }, 150); };
-  const scopeSearch = (at: number): void => { sr.scopeAt = at; if (sr.page) pageScope = scopeWordNow(); cancelScan(); renderSearch(); };
+  const scopeSearch = (at: number): void => { chooseScope(scopeWord(sr.options[at]?.scope ?? SCOPE_EVERYTHING)); };
   const walkSearch = (dir: 1 | -1): void => {
     flushScan();
     sr.list = walked(sr.list, dir);
@@ -149,7 +138,7 @@ export function searchActs(d: SearchDeps): SearchRow {
   const enterSearch = (newTab = false): void => {
     flushScan();
     if (sr.list.active < 0) return;
-    if (!sr.page) pickSearch(sr.list.active);
+    if (!onPage()) pickSearch(sr.list.active);
     else if (newTab) openTab(rowHash(sr.list.active));
     else session.goto(rowHash(sr.list.active));
   };
@@ -157,13 +146,16 @@ export function searchActs(d: SearchDeps): SearchRow {
     if (!sr.query.trim()) return;
     if (newTab) openTab(pageHash()); else session.goto(pageHash());
   };
-  const showPage = (page: SearchPage | null): void => {
-    if (!page) { if (sr.page) { sr.page = false; pageScope = null; openRow(false); } return; }
-    sr.page = true;
-    pageScope = page.scope;
-    sr.query = page.q;
+  /* the row drawn as the page, to be closed when an entry is followed */
+  let pageDrawn = false;
+  const arrived = (): void => {
+    const here = session.here;
+    if (here.kind === "entry") { if (pageDrawn) { pageDrawn = false; openRow(false); } return; }
+    pageDrawn = true;
+    sr.query = here.page.q;
+    sr.scope = here.page.scope;
     if (!sr.open) { openRow(true); return; }
-    sr.scopeAt = scopeAtWord(sr.options, page.scope);
+    listScopes(sr.scope);
     setTimeout(() => focusRow(), 0);
     renderSearch();
   };
@@ -171,7 +163,7 @@ export function searchActs(d: SearchDeps): SearchRow {
     toggle: toggleSearch, press, query: querySearch, scope: scopeSearch, walk: walkSearch, pick: pickSearch, enter: enterSearch,
     hover: (i: number) => { sr.list = hovered(sr.list, i); },
     /* the scopes listed again: the load lists books the row opened without */
-    reanswer: () => { if (!sr.open) return; listScopes(pageScope ?? scopeWordNow()); renderSearch(); },
-    openPage, showPage,
+    reanswer: () => { if (!sr.open) return; listScopes(sr.scope); renderSearch(); },
+    openPage, arrived,
   };
 }

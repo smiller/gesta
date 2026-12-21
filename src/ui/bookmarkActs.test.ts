@@ -18,11 +18,11 @@ function rig(onPage: boolean) {
   const keys = ["commonplace/Links"];
   const card = bookmarkActs({
     bm, marks, journal: journalOf({}),
-    session: { current: { date: "commonplace", tag: "Links" }, save: { flush: () => Promise.resolve(true) }, goto() {}, focusText() {}, shown: () => true, insertText() {} } as never,
+    session: { here: onPage ? { kind: "results", page: { q: "x", scope: "everything" } } : { kind: "entry", date: "commonplace", tag: "Links" }, save: { flush: () => Promise.resolve(true) }, goto() {}, focusText() {}, shown: () => true, insertText() {} } as never,
     raise: ((w: string) => { warned.push(w); }) as never,
     overlay: { open() {} }, panel: { isOpen: () => open, show: () => { open = true; } },
     closeOpened() {}, focusPanel() {}, caretInEntry: () => false,
-    keysNow: () => keys, warmBlock: () => false, warmed: () => true, onPage: () => onPage,
+    keysNow: () => keys, warmBlock: () => false, warmed: () => true,
   });
   return { bm, marks, card, warned };
 }
