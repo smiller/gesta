@@ -237,7 +237,6 @@ export function slides(events: Event[], o: { day: string; days?: Days }): string
   const controls = '<div class="controls"><button id="pause" type="button">Pause</button><input id="when" type="range" min="0" max="' + (times.length - 1) + '" value="0" aria-label="the frame\'s time"><span id="clock">' + times[0] + "</span></div>";
   return documentOf("Gesta Day Slides", "<main><header><h1>" + longDay(o.day) + ", every half hour</h1>" + dayLinks(o.days, slidesFile) + "</header>" + strip(snaps, times) + controls + KEY + frames + "</main>\n" + SCRIPT + "\n" + TOGGLE + "\n");
 }
-export const PUBLISHED = { day: "https://claude.ai/artifact/H7HDCNRgr91rJS6s21U8VM", slides: "https://claude.ai/artifact/2UpbtsA5SwPd4JoPRwZz2w" };
 interface Drawing { out: string; names: string[]; read: (day: string) => Event[]; now?: string }
 function drawOne(day: string, events: Event[], w: Drawing): [string, string] {
   const days = neighbours(w.names, day), paths: [string, string] = [join(w.out, pageFile(day)), join(w.out, slidesFile(day))];
@@ -245,22 +244,20 @@ function drawOne(day: string, events: Event[], w: Drawing): [string, string] {
   writeFileSync(paths[1], slides(events, { day, days }));
   return paths;
 }
-/* a page links to its neighbours as files published beside it: the day's
-   own is published there for the next day's link back, and the day
-   before's is redrawn, as its link to this day appears only once this day
-   has a log */
-export function drawn(day: string, events: Event[], o: Partial<Drawing> = {}): { path: string; url: string; beside: string[] }[] {
+/* the day before's is redrawn: its link to this day appears only once this
+   day has a log */
+export function drawn(day: string, events: Event[], o: Partial<Drawing> = {}): string[] {
   const w: Drawing = { out: o.out ?? "tools/out/progress", names: o.names ?? logNames(), read: o.read ?? dayEvents, now: o.now ?? (day === today() ? wallClock() : undefined) };
   mkdirSync(w.out, { recursive: true });
   const before = neighbours(w.names, day).before, own = drawOne(day, events, w);
   const earlier = before ? drawOne(before, w.read(before), { ...w, now: undefined }) : undefined;
-  return [PUBLISHED.day, PUBLISHED.slides].map((url, i) => ({ path: own[i], url, beside: [...(earlier ? [earlier[i]] : []), own[i]] }));
+  return [...own, ...(earlier ?? [])];
 }
 
 function main(argv: string[]): void {
   const [day, flag, at] = argv;
   const events = dayEvents(day);
-  if (!flag) { for (const d of drawn(day, events)) console.log(d.path); return; }
+  if (!flag) { for (const path of drawn(day, events)) console.log(path); return; }
   if (flag === "--terminal") { console.log(terminal(events, { day, at })); return; }
   const days = neighbours(logNames(), day);
   const out = join("tools/out/progress", day + (flag === "--slides" ? "-slides" : "-" + (at ?? "").replace(":", "")) + ".html");

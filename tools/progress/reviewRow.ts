@@ -64,11 +64,8 @@ const ROWS: Record<string, (c: Typed, events: Event[], at: string) => Event[]> =
 };
 export const rowEvents = (c: Typed, events: Event[], at: string): Event[] => ROWS[c.name]?.(c, events, at) ?? [];
 
-/* the event's own context, which reaches the agent before it answers: a
-   redrawn page nobody publishes shows nothing, and only the agent can
-   publish it */
 export function hookAnswer(event: string, command: string, lines: string[]): string {
-  const context = "Progress rows written for /" + command + ". Publish both progress pages now, in this turn, before anything else, each with the files beside it:\n" + lines.join("\n");
+  const context = "Progress rows written for /" + command + ":\n" + lines.join("\n");
   return JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: context } });
 }
 /* one row a command: its two hook events fire at once, and each read the

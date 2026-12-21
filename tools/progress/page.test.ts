@@ -2,7 +2,7 @@ import { test, expect } from "vitest";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { page, drawn, terminal, frameTimes, slides, PUBLISHED } from "./page.ts";
+import { page, drawn, terminal, frameTimes, slides } from "./page.ts";
 import { terminalText } from "../../src/editor/terminalCopy.ts";
 import type { Event } from "./events.ts";
 
@@ -107,19 +107,16 @@ test("each frame of the slideshow ends with the day in order as it stood at its 
   expect(frames[4]).toContain('<td class="t">10:05</td><td class="t">10:40</td><td class="t took">35 min</td>');
 });
 
-test("a day is drawn as its page and its slideshow, each named with the artifact it is published to and the files published beside it: its own and the logged day before's, redrawn", () => {
+test("a day is drawn as its page and its slideshow, and the logged day before's redrawn with its link to this one; the files written are named", () => {
   const out = mkdtempSync(join(tmpdir(), "progress-"));
   const names = ["2026-11-14.jsonl", "2026-11-15.jsonl"];
   const d = drawn("2026-11-15", day, { out, names, read: () => [] });
-  expect(d).toEqual([
-    { path: join(out, "2026-11-15.html"), url: PUBLISHED.day, beside: [join(out, "2026-11-14.html"), join(out, "2026-11-15.html")] },
-    { path: join(out, "2026-11-15-slides.html"), url: PUBLISHED.slides, beside: [join(out, "2026-11-14-slides.html"), join(out, "2026-11-15-slides.html")] },
-  ]);
-  expect(d.flatMap((x) => x.beside).every((p) => existsSync(p))).toBe(true);
-  expect(readFileSync(d[0].path, "utf8")).toContain('<td class="n">A1.1</td>');
-  expect(readFileSync(d[1].path, "utf8")).toContain('class="frame"');
+  expect(d).toEqual([join(out, "2026-11-15.html"), join(out, "2026-11-15-slides.html"), join(out, "2026-11-14.html"), join(out, "2026-11-14-slides.html")]);
+  expect(d.every((p) => existsSync(p))).toBe(true);
+  expect(readFileSync(d[0], "utf8")).toContain('<td class="n">A1.1</td>');
+  expect(readFileSync(d[1], "utf8")).toContain('class="frame"');
   expect(readFileSync(join(out, "2026-11-14.html"), "utf8")).toContain('href="2026-11-15.html"');
-  expect(drawn("2026-11-14", [], { out, names: ["2026-11-14.jsonl"], read: () => [] })[0].beside).toEqual([join(out, "2026-11-14.html")]);
+  expect(drawn("2026-11-14", [], { out, names: ["2026-11-14.jsonl"], read: () => [] })).toEqual([join(out, "2026-11-14.html"), join(out, "2026-11-14-slides.html")]);
 });
 
 test("the day page links to the logged day before and the one after, each where there is one, by its file beside it", () => {
@@ -131,7 +128,7 @@ test("the day page links to the logged day before and the one after, each where 
   expect(links(slides(day, { day: "2026-11-15", days: { before: "2026-11-14" } }))).toEqual(["prev 2026-11-14-slides.html ← Previous day, Saturday 14 November"]);
 });
 
-test("each page is a whole document, as a file published beside another page is served unwrapped", () => {
+test("each page is a whole document, opened as a file of its own", () => {
   for (const html of [page(day, { day: "2026-11-15" }), slides(day, { day: "2026-11-15" })]) {
     expect(html).toMatch(/^<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="[^"]*">\n<title>/);
     expect(html).toMatch(/<\/head>\n<body>\n<main>[^]*<\/body>\n<\/html>\n$/);

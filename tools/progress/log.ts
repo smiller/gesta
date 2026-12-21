@@ -9,7 +9,7 @@
      move <id> <list>
    --at HH:MM for a time other than now, --approx for one not known exactly,
    --day YYYY-MM-DD for another day's log; the day's page and slideshow
-   redrawn after, each named with the artifact to republish it to */
+   redrawn after */
 import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { replay, isOpen, LISTS, type Event, type Item, type List } from "./events.ts";
@@ -121,9 +121,6 @@ export function logged(day: string, events: Event[]): { refused: string } | { li
   const refused = batchRefusal(events, dayEvents(day));
   if (refused) return { refused };
   appendFileSync(join(DIR, day + ".jsonl"), events.map((e) => JSON.stringify(e) + "\n").join(""));
-  /* the artifacts hold today's ledger: a past day's page republished there
-     would overwrite it */
-  const pages = drawn(day, dayEvents(day)).map((d) => (day === today() ? "republish " + d.path + " → " + d.url + ", beside it " + d.beside.join(" ") : "drawn " + d.path + ", not republished: " + day + " is not today"));
-  return { lines: [...events.map((e) => JSON.stringify(e)), ...pages] };
+  return { lines: [...events.map((e) => JSON.stringify(e)), "drawn " + drawn(day, dayEvents(day)).join(" ")] };
 }
 if (import.meta.url === "file://" + process.argv[1]) main(process.argv.slice(2));

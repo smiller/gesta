@@ -81,12 +81,11 @@ test("any other command writes nothing", () => {
   expect(rowEvents({ name: "simplify", args: "" }, begun, at("09:00"))).toEqual([]);
 });
 
-test("the hook's answer is context for the event that fired: the rows written, and both pages to publish now with their files", () => {
-  const lines = ['{"ev":"add","id":"A13"}', "republish tools/out/progress/d.html → https://claude.ai/artifact/D, beside it tools/out/progress/c.html tools/out/progress/d.html"];
+test("the hook's answer is context for the event that fired: the rows written, and nothing to publish", () => {
+  const lines = ['{"ev":"add","id":"A13"}', "drawn tools/out/progress/d.html tools/out/progress/d-slides.html"];
   const out = JSON.parse(hookAnswer("UserPromptExpansion", "code-review", lines));
   expect(out.hookSpecificOutput.hookEventName).toBe("UserPromptExpansion");
-  expect(out.hookSpecificOutput.additionalContext).toMatch(/^Progress rows written for \/code-review\. Publish both progress pages now, in this turn, before anything else/);
-  expect(out.hookSpecificOutput.additionalContext).toContain(lines[1]);
+  expect(out.hookSpecificOutput.additionalContext).toBe("Progress rows written for /code-review:\n" + lines.join("\n"));
 });
 
 test("of two hook events at once only the first claims the row; once it is released, or left too long, the next may", () => {
