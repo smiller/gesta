@@ -97,3 +97,7 @@
 {"at":"2026-12-21T17:38","ev":"detail","id":"S38","text":"Asked: found 17:23 (not asked), in U64.4; measured 17:38 at an 800 px window with one alert up. Why: a panel's top counts the alert area and its max-height only the masthead, so bookmarks (15 or more) and shortcuts (15 or more) end 61 px under the window, the last row out of sight however far it is scrolled; backups the same once its pictures fill it. Backups does not take the keys on opening either. Done when: the three use the help's height rule, read in Helium with an alert standing."}
 {"at":"2026-12-21T17:41","ev":"start","id":"S38"}
 {"at":"2026-12-21T17:41","ev":"start","id":"S39"}
+{"at":"2026-12-21T17:46","ev":"done","id":"U98","commits":["638560d"]}
+{"at":"2026-12-21T17:46","ev":"done","id":"U99","commits":["638560d"]}
+{"at":"2026-12-21T17:46","ev":"done","id":"S38","commits":["638560d"]}
+{"at":"2026-12-21T17:46","ev":"done","id":"S39","commits":["638560d"]}
