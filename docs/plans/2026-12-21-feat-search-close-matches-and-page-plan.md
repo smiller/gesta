@@ -138,3 +138,11 @@ answers for itself once it can; an answer later than 250 ms is
 dropped. After: rows drawn at 0.18 s in the new tab, its said line
 the searched scope's (the first build said "Everything", the scopes
 not yet listed; the scopes now travel with the answer).
+
+14:50 — A46.1's last two, asked: #4 built (the scroll rule in the list
+model, a results-page model); #5's small part built (leaving an entry
+clears the search through the acts), its split not built now and on
+no list. Asked: a candidate set aside goes on no list unless asked
+for; a later run decides whether it has grown Strong (docs/REVIEWS.md
+changed to say so). The review waits for both, then runs once over
+17b8b20..HEAD.

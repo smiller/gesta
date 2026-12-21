@@ -24,12 +24,13 @@ is run:
   candidate. A batch made only of an architecture run's own builds gets
   its review but no further architecture run: its files are the ones that
   run just read. A Strong candidate is grilled, then built test-first or
-  set aside for now; a Worth-exploring one gets one decision: built now,
-  kept on the W list (Worth exploring) with its files and the friction
-  the run saw, or dismissed, to come up again if the code makes it
-  stronger. An ADR in `docs/adr/`, which the skill reads, is written only
+  set aside for now; any other gets one decision: built now, or set
+  aside, to come up again if the code makes it stronger. A candidate set
+  aside goes on no list (the W list included) unless the reader asks for
+  it there: a later run, reading the code as it is then, decides whether
+  it has grown Strong. An ADR in `docs/adr/`, which the skill reads, is written only
   when the reader asks that a candidate not be raised again. "It suggests
-  nothing" means every candidate built, kept or set aside. Its cost is
+  nothing" means every candidate built or set aside. Its cost is
   recorded like a review's.
 - NOT YET — more prose checkers: one is added when its class first shows
   up in a review, with its self-test, its hit count measured before its
