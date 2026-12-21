@@ -102,13 +102,24 @@ section("backups", async () => {
   await log("Escape", { panel: await R.backupsOpen(page) });
 });
 section("help", async () => {
-  /* help: ⌃⌘H opens the panel over the entry and closes the menu; Escape closes it */
+  /* help: ⌃⌘H opens the panel over the entry and closes the menu, the keys in it; the down arrow scrolls it; Escape closes it, the keys back in the entry; opened again it starts at its top; a section clicked in its contents comes to the top, and the link at the last one's end, in reach with an alert standing, goes back to the help's top, the keys still in the panel */
   await page.click(S.commonplaceOpener);
   await page.keyboard.press("Control+Meta+h");
   await rest(page);
   await log("⌃⌘H over an open menu", await R.help(page));
+  await page.keyboard.press("ArrowDown");
+  await log("the down arrow over the help", await R.helpScrolled(page));
   await page.keyboard.press("Escape");
   await log("Escape", await R.helpOpen(page));
+  await page.keyboard.press("Control+Meta+h");
+  await rest(page);
+  await log("the help opened again", await R.helpAtTop(page));
+  await page.click(".help-links button:text-is('Blocks')", { timeout: 2000 }).catch(() => {});
+  await rest(page);
+  await log("Blocks clicked in its contents", await R.helpSection(page));
+  await page.click(".help-links button:text-is('↑ Back to top') >> nth=-1", { timeout: 2000 }).catch(() => {});
+  await rest(page);
+  await log("Back to top clicked at the help’s end", await R.helpAtTop(page));
 });
 section("Go to toolbar", async () => {
   /* ⌃⌘G: the Go to toolbar over verse takes a line, cycles nothing on one block, marks and centres; Escape hands the caret to the row; over a book of leaves the Page box */

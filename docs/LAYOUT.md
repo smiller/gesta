@@ -108,7 +108,7 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   `tabWrite.ts` (another tab's write: taken, left or said deleted), `picturePaste.ts` (a picture pasted, built by the session: stored under the next free name, put where it was aimed, one at a time), `bookmarksModel.ts`, `backupsModel.ts`,
   `pickKeys.ts` (a key in a list or a toolbar's field, and a results
   list's scroll), `richCopy.ts`, `clipboard.ts`, `counted.ts`,
-  `heldKeys.ts`, `chords.ts` (every ⌃⌘ chord: its key, act, help
+  `heldKeys.ts`, `helpLinks.ts` (the help's list of its sections, and the way back to its top at each one's end), `chords.ts` (every ⌃⌘ chord: its key, act, help
   line and whether the reader has it), `alertArea.ts` (the alert area
   under the masthead, and where the page shows from), `journalLoad.ts`
   (the journal's load: loading, failed or in, what an act refused

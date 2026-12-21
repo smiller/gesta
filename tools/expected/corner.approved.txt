@@ -173,8 +173,12 @@ bookmarks damaged: arrived at 2026-09-06: {"cursor":"at a line's start"}
 backups: {"buttons":["Set up automatic backups…"],"lines":[{"role":"setup","text":"Set up automatic backups…"}],"pictures":[],"cursor":"on button","screen":"commonplace/Horace · sel none · toolbar off · opened backups · rows none · html · corner [whatever stood]"}
 Escape: {"panel":false,"cursor":"on button","screen":"commonplace/Horace · sel none · toolbar off · opened none · rows none · html · corner [whatever stood]"}
 == help
-⌃⌘H over an open menu: {"help":true,"menu":false,"heading":"Custom keys","cursor":"at a line's start","screen":"commonplace/Horace · sel none · toolbar off · opened help · rows none · html · corner [whatever stood]"}
+⌃⌘H over an open menu: {"help":true,"menu":false,"heading":"Custom keys","cursor":"on section","screen":"commonplace/Horace · sel none · toolbar off · opened help · rows none · html · corner [whatever stood]"}
+the down arrow over the help: {"scrolled":true,"cursor":"on section","screen":"commonplace/Horace · sel none · toolbar off · opened help · rows none · html · corner [whatever stood]"}
 Escape: {"help":false,"cursor":"at a line's start","screen":"commonplace/Horace · sel none · toolbar off · opened none · rows none · html · corner [whatever stood]"}
+the help opened again: {"help":true,"atTop":true,"cursor":"on section","screen":"commonplace/Horace · sel none · toolbar off · opened help · rows none · html · corner [whatever stood]"}
+Blocks clicked in its contents: {"help":true,"section":"Blocks","cursor":"on section","screen":"commonplace/Horace · sel none · toolbar off · opened help · rows none · html · corner [whatever stood]"}
+Back to top clicked at the help’s end: {"help":true,"atTop":true,"cursor":"on section","screen":"commonplace/Horace · sel none · toolbar off · opened help · rows none · html · corner [whatever stood]"}
 == Go to toolbar
 Go to toolbar: arrived at commonplace/Horace: {"cursor":"at a line's start"}
 ⌃⌘G over Horace: {"open":true,"focused":"lineinput","lineBox":true,"pageBox":false,"marked":null,"centred":null,"corner":"","cursor":"on input","screen":"commonplace/Horace · sel none · toolbar off · opened none · rows goto-toolbar · html · corner [whatever stood]"}
@@ -460,7 +464,7 @@ a long entry's matches: {"count":"1 of 1500","drift":0,"cursor":"on input","scre
 Replace All in a long entry: {"count":"none","kept":true,"cursor":"on input","screen":"commonplace/Replaced · sel none · toolbar off · opened none · rows none · markdown · corner [whatever stood]"}
 Replace All, the replacement holding the find: {"open":true,"view":"markdown","count":"2 found","find":"cat","with":"cats","focus":"replacewith","boxes":"aligned","marks":2,"outlined":null,"cursor":"on input","screen":"commonplace/Replaced · sel none · toolbar off · opened none · rows none · markdown · corner [whatever stood]"}
 Escape, the switch back refused: {"open":false,"view":"markdown","count":"none","find":"::: card-red","with":"zz","focus":"TEXTAREA","boxes":"aligned","marks":0,"outlined":null,"cursor":"at a line's start","screen":"commonplace/Replaced · sel none · toolbar off · opened none · rows none · markdown · corner [whatever stood]"}
-⌃⌘H over the toolbar: {"open":false,"view":"html","count":"none","find":"::: card-red","with":"zz","focus":"DIV","boxes":"aligned","marks":0,"outlined":null,"help":true,"cursor":"at the end","screen":"commonplace/Replaced · sel none · toolbar off · opened help · rows none · html · corner [whatever stood]"}
+⌃⌘H over the toolbar: {"open":false,"view":"html","count":"none","find":"::: card-red","with":"zz","focus":"SECTION","boxes":"aligned","marks":0,"outlined":null,"help":true,"cursor":"on section","screen":"commonplace/Replaced · sel none · toolbar off · opened help · rows none · html · corner [whatever stood]"}
 the entry saved in another window, the toolbar open: {"open":false,"view":"markdown","count":"1 of 1","find":"*-*","with":"zz","focus":"TEXTAREA","boxes":"aligned","marks":0,"outlined":null,"text":"One*-*two. Seven*-*eight.","caret":3,"cursor":"inside a line","screen":"commonplace/Replaced · sel none · toolbar off · opened none · rows none · markdown · corner [whatever stood]"}
 == losing nothing
 losing nothing: arrived at commonplace/Kept: {"cursor":"at a line's start"}
@@ -854,7 +858,7 @@ menus: arrived at commonplace/Horace: {"cursor":"inside a line"}
 ⌃⌘J pressed 3: {"icons":[],"goto":true,"focus":"page-goto","sel":null,"cursor":"on select","screen":"commonplace/Horace · sel none · toolbar off · opened none · rows goto · html · corner [whatever stood]"}
 ⌃⌘J pressed 4: {"icons":[],"goto":false,"focus":null,"sel":null,"cursor":"inside a line","screen":"commonplace/Horace · sel none · toolbar off · opened none · rows none · html · corner [whatever stood]"}
 ⌃⌘J pressed 5: {"icons":["Bookshelf menu"],"goto":false,"focus":"menu","sel":"Boethius","cursor":"on nav","screen":"commonplace/Horace · sel none · toolbar off · opened menu · rows none · html · corner [whatever stood]"}
-⌃⌘H: {"icons":[],"goto":false,"focus":null,"sel":null,"cursor":"inside a line","screen":"commonplace/Horace · sel none · toolbar off · opened help · rows none · html · corner [whatever stood]"}
+⌃⌘H: {"icons":[],"goto":false,"focus":null,"sel":null,"cursor":"on section","screen":"commonplace/Horace · sel none · toolbar off · opened help · rows none · html · corner [whatever stood]"}
 ⌃⌘J over the help panel: {"icons":["Bookshelf menu"],"goto":false,"focus":"menu","sel":"Boethius","cursor":"on nav","screen":"commonplace/Horace · sel none · toolbar off · opened menu · rows none · html · corner [whatever stood]"}
 the commonplace icon clicked: {"icons":["Commonplace menu"],"goto":false,"focus":"menu","sel":"Horace","cursor":"on nav","screen":"commonplace/Horace · sel none · toolbar off · opened menu · rows none · html · corner [whatever stood]"}
 menus: arrived at bookshelf/Ovid/Metamorphoses/Book 1: {"cursor":"at a line's start"}
