@@ -126,6 +126,12 @@ test("reconcilePlan drops only nested ghosts of ours, and spares the unread", ()
   expect(reconcilePlan(withPic, [doc("commonplace/Yarnia.md", "x")], []).drop.length).toBe(2);
 });
 
+test("reconcilePlan: a file whose name differs only in its capitals from one kept or unread is no ghost", () => {
+  const unread = [{ dir: "commonplace/", base: "Lost", flatBase: "commonplace--Lost", root: "commonplace/Lost" }];
+  const present = { "commonplace/red x.md": 1, "commonplace/lost.md": 1, "commonplace/commonplace--lost-img-1.webp": 1, "commonplace/gone.md": 1 };
+  expect(reconcilePlan(present, [doc("commonplace/Red x.md", "x")], unread).drop).toEqual(["commonplace/gone.md"]);
+});
+
 test("reconcilePlan's floor: a small folder may still sweep over half", () => {
   const present = { "commonplace/A.md": 1, "commonplace/G1.md": 1, "commonplace/G2.md": 1, "commonplace/G3.md": 1, "commonplace/G4.md": 1, "commonplace/B.md": 1 };
   const plan = reconcilePlan(present, [doc("commonplace/A.md", "x"), doc("commonplace/B.md", "y")], []);

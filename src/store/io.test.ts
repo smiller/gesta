@@ -675,3 +675,83 @@ test("writeBundle collects a refused write without a record; a session-fatal one
   const fatal = Object.assign(new Error("no"), { name: "NotAllowedError" });
   await expect(writeBundle(bundleDir({}, [], fatal), files, manifest, { day: "2026-10-31", written: AT })).rejects.toBe(fatal);
 });
+
+const refusal = (name: string): Error => Object.assign(new Error(name), { name });
+// a disk that ignores case and keeps the capitals a name was made with; a
+// folder with anything in it refuses to go
+const thereIn = (tree: Tree, n: string): string | undefined => Object.keys(tree).find((k) => k.toLowerCase() === n.toLowerCase());
+function removalRefused(tree: Tree, at: string | undefined, stuck: string[]): Error | null {
+  if (at === undefined) return refusal("NotFoundError");
+  if (stuck.includes(at)) return refusal("NoModificationAllowedError");
+  const v = tree[at];
+  return isDirNode(v) && Object.keys(v).length ? refusal("InvalidModificationError") : null;
+}
+function caselessDir(tree: Tree, stuck: string[] = [], name = ""): Dir {
+  const opened = (n: string, fresh: () => Tree | string, opts?: { create?: boolean }): string | null => {
+    const at = thereIn(tree, n);
+    if (at !== undefined) return at;
+    if (!opts?.create) return null;
+    tree[n] = fresh();
+    return n;
+  };
+  const file = (at: string) => ({
+    kind: "file", name: at,
+    getFile: () => Promise.resolve({ size: utf8.encode(tree[at] as string).length }),
+    createWritable: () => Promise.resolve({ write: (body: string) => { tree[at] = body; return Promise.resolve(); }, close: () => Promise.resolve() }),
+  });
+  const handle = (at: string) => (isDirNode(tree[at]) ? caselessDir(tree[at] as Tree, stuck, at) : file(at));
+  const got = (at: string | null) => (at === null ? Promise.reject(refusal("NotFoundError")) : Promise.resolve(handle(at)));
+  return {
+    kind: "directory", name,
+    getDirectoryHandle: (n: string, opts?: { create?: boolean }) => got(opened(n, () => ({}), opts)),
+    getFileHandle: (n: string, opts?: { create?: boolean }) => got(opened(n, () => "", opts)),
+    removeEntry: (n: string) => {
+      const at = thereIn(tree, n), no = removalRefused(tree, at, stuck);
+      if (no) return Promise.reject(no);
+      delete tree[at!];
+      return Promise.resolve();
+    },
+    values: () => { const all = Object.keys(tree).map(handle)[Symbol.iterator](); return { next: () => Promise.resolve(all.next()) }; },
+  } as unknown as Dir;
+}
+const page = (path: string, text = "x"): ExportFile => { const cut = path.lastIndexOf("/") + 1; return { dir: path.slice(0, cut), name: path.slice(cut), text }; };
+const mirrored = (tree: Tree, stuck?: string[]) => {
+  const manifest: Manifest = {}, dir = caselessDir(tree, stuck);
+  return (files: ExportFile[], reconcile = true): Promise<Failure[]> => writeBackup({ dir, files, plan: { writeMirror: true, dated: null, reconcile }, manifest, unread: [] });
+};
+
+test("writeBackup: names changed only in their capitals, a folder's among them, are there in the new after every run, on a disk that ignores case", async () => {
+  const tree: Tree = {}, run = mirrored(tree);
+  await run([page("commonplace/red x.md"), page("commonplace/red x/B.md"), page("commonplace/red x/C/D.md")]);
+  const renamed = [page("commonplace/Red x.md"), page("commonplace/Red x/B.md"), page("commonplace/Red x/C/D.md")];
+  for (let i = 0; i < 3; i++) {
+    expect(await run(renamed)).toEqual([]);
+    expect(tree[MIRROR_DIR]).toEqual({ commonplace: { "Red x.md": "x", "Red x": { "B.md": "x", C: { "D.md": "x" } } } });
+  }
+});
+
+test("writeBackup: a folder holding a file not ours keeps its old capitals and that file, and loses none of ours", async () => {
+  const tree: Tree = {}, run = mirrored(tree);
+  await run([page("commonplace/red x/B.md")]);
+  const folder = ((tree[MIRROR_DIR] as Tree).commonplace as Tree)["red x"] as Tree;
+  folder["theirs.txt"] = "theirs";
+  for (let i = 0; i < 3; i++) {
+    expect(await run([page("commonplace/Red x/B.md", "new")])).toEqual([]);
+    expect(tree[MIRROR_DIR]).toEqual({ commonplace: { "red x": { "theirs.txt": "theirs", "B.md": "new" } } });
+  }
+});
+
+test("writeBackup: a file under its old capitals that will not go is written into, never swept after", async () => {
+  const tree: Tree = {}, run = mirrored(tree, ["red x.md"]);
+  await run([page("commonplace/red x.md")]);
+  const failures = await run([page("commonplace/Red x.md", "new")]);
+  expect(failures.map((x) => [x.name, x.sweep])).toEqual([["commonplace/red x.md", true]]);
+  expect(tree[MIRROR_DIR]).toEqual({ commonplace: { "red x.md": "new" } });
+});
+
+test("writeBackup: a run that may not delete leaves a name's old capitals, its text written", async () => {
+  const tree: Tree = {}, run = mirrored(tree);
+  await run([page("commonplace/red x.md")]);
+  await run([page("commonplace/Red x.md", "new")], false);
+  expect(tree[MIRROR_DIR]).toEqual({ commonplace: { "red x.md": "new" } });
+});

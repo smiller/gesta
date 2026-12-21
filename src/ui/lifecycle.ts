@@ -7,7 +7,7 @@ import type { Journal } from "../store/reference.ts";
 import { mdLabel } from "../store/reference.ts";
 import { typedName, typedAddress, filingForm, shownForm } from "./naming.ts";
 import { subEntrySpec, takenText, subTreeHasContent, blankSubTree, renamePrompt, movePrompt, moveConfirm, deleteConfirm, deleteLanding, hostKey } from "./subEntries.ts";
-import { pointsInto, withHeading, linkingKeys, linkInto, linkedFrom } from "../store/refile.ts";
+import { pointsInto, withHeading, linkingKeys, linkHere, linkedFrom } from "../store/refile.ts";
 import { movePlan, moveLinks, joined, pictureNames, renamePictures, type MovePlan } from "../store/move.ts";
 import { splitKey } from "../store/keys.ts";
 import { pictureKey, entryFile } from "../store/names.ts";
@@ -97,7 +97,7 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
   const unlinkHost = (date: string, tag: string): Promise<unknown> => {
     const host = hostKey(date, tag);
     if (!host) return Promise.resolve();
-    const out = dropLinks(layer.entryMd(host), linkInto(date, tag));
+    const out = dropLinks(layer.entryMd(host), linkHere(date, tag));
     return out === null ? Promise.resolve() : layer.setEntry(host, out);
   };
   const newName = (ns: ReturnType<typeof nsOf>): string => ns ? "Name for the new " + ns.subNoun + ":" : "Tag for the new entry:";

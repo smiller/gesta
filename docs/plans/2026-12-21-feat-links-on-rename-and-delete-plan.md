@@ -41,3 +41,16 @@ links left in place.
   loses its file in the backup at the next run, the sweep taking the old
   name for a stale file on a disk that ignores case; the run after writes it
   back. Older than this batch; on the side list.
+- 18:10 — S40 and S41 built test-first (asked: yes, before the architecture run).
+  - S40: worse than first read. Under an entry renamed by its capitals, its
+    sub-entries' files went too, the folder keeping its old capitals. A name
+    changed only in its capitals now has its old file removed just before the
+    new is written, and its folder if that empties it, only where the
+    reconcile may delete; the sweep compares names without their capitals. A
+    folder holding a file not ours keeps its old capitals, and loses nothing.
+    Measured over real files on this disk through a node stand-in for the
+    folder; Helium's own folder access is the hand-check's.
+  - S41: the parent's link by a full URL to this copy of the app goes; a link
+    around a picture goes and the picture stays, as does a picture beside a
+    link in the same paragraph, which went with it before. A link to another
+    copy of the app is left. Played in Helium.

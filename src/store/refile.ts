@@ -1,5 +1,5 @@
 import { asAddress } from "./keys.ts";
-import { hashParts } from "./nav.ts";
+import { hashParts, internalHash } from "./nav.ts";
 import { parseMarkdown } from "../model/parse.ts";
 import { schema } from "../model/schema.ts";
 import { firstHeading } from "./headings.ts";
@@ -12,7 +12,11 @@ const namesUnder = (href: string, ns: string, root: string): boolean => {
   const p = hashParts(asAddress(href));
   return p.date === ns && !!p.tag && under(p.tag, root);
 };
-export const linkInto = (ns: string, root: string) => (href: string): boolean => namesUnder(href, ns, root);
+const linkInto = (ns: string, root: string) => (href: string): boolean => namesUnder(href, ns, root);
+/* a full URL counted only where it opens this copy of the app (pin:
+   lifecycle.test › its parent's link by this page's full URL) */
+export const linkHere = (ns: string, root: string, docHref: string = location.href) => (href: string): boolean =>
+  namesUnder(internalHash(href, docHref) ?? "", ns, root);
 /* every node's link, a picture's too, a full URL cut to its fragment (pin:
    refile.test › a link by its full URL, or around a picture) */
 function linkFragments(md: string): string[] {

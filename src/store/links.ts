@@ -27,25 +27,29 @@ export function linkRuns(doc: Node): LinkRun[] {
   return runs;
 }
 export type Visit = (run: LinkRun) => { href?: string; text?: string; remove?: true } | null;
-export function rewriteLinks(md: string, visit: Visit): string | null {
+function edited(md: string, edit: (tr: Transform) => boolean): string | null {
   let doc: Node;
   try { doc = parseMarkdown(md); } catch { return null; }
   const tr = new Transform(doc);
+  return edit(tr) ? serializeMarkdown(tr.doc) : null;
+}
+export const rewriteLinks = (md: string, visit: Visit): string | null => edited(md, (tr) => rewriteRuns(tr, visit));
+function rewriteRuns(tr: Transform, visit: Visit): boolean {
   let changed = false;
   /* in reverse, so an edit never moves a run still to be visited */
-  for (const run of linkRuns(doc).slice().reverse()) {
+  for (const run of linkRuns(tr.doc).slice().reverse()) {
     const change = visit(run);
     if (!change) continue;
     changed = true;
     if (change.remove) removeRun(tr, run);
     else relink(tr, run, change);
   }
-  return changed ? serializeMarkdown(tr.doc) : null;
+  return changed;
 }
 const LISTS = new Set([schema.nodes.list_item, schema.nodes.bullet_list, schema.nodes.ordered_list]);
 function removeRun(tr: Transform, run: LinkRun): void {
   const $from = tr.doc.resolve(run.from);
-  const emptied = $from.parent.type === schema.nodes.paragraph && $from.parent.textContent === run.text;
+  const emptied = $from.parent.type === schema.nodes.paragraph && $from.parent.content.size === run.to - run.from;
   if (!emptied) { tr.delete(run.from, run.to); return; }
   let depth = $from.depth;
   while (LISTS.has($from.node(depth - 1).type) && $from.node(depth - 1).childCount === 1) depth--;
@@ -63,8 +67,23 @@ function relink(tr: Transform, run: LinkRun, change: { href?: string; text?: str
 }
 /* a label a reader wrote stays, its link moved or not */
 export const followedLabel = (text: string, oldLabel: string, newLabel: string): string => text === oldLabel ? newLabel : text;
-export const dropLinks = (md: string, gone: (href: string) => boolean): string | null =>
-  rewriteLinks(md, (run) => (gone(run.href) ? { remove: true } : null));
+export function dropLinks(md: string, gone: (href: string) => boolean): string | null {
+  return edited(md, (tr) => {
+    const pictures = unlinkPictures(tr, gone);
+    return rewriteRuns(tr, (run) => (gone(run.href) ? { remove: true } : null)) || pictures;
+  });
+}
+function unlinkPictures(tr: Transform, gone: (href: string) => boolean): boolean {
+  const link = schema.marks.link;
+  let changed = false;
+  tr.doc.descendants((n, pos) => {
+    const m = n.type === schema.nodes.image && link.isInSet(n.marks);
+    if (!m || !gone(m.attrs.href as string)) return;
+    tr.removeMark(pos, pos + n.nodeSize, link);
+    changed = true;
+  });
+  return changed;
+}
 export interface Retitle { was: string; now: string }
 export function relabelLinks(md: string, href: string, sub: string, { was, now }: Retitle): string | null {
   if (was === now) return null;

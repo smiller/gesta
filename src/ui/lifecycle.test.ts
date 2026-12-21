@@ -1,5 +1,5 @@
 import type { KeptState, Relocation } from "./keptState.ts";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { asSaid, alertWords, alertKind, type Raise } from "../model/alertText.ts";
 import type { Node } from "prosemirror-model";
 import { EditorState, TextSelection, type Transaction } from "prosemirror-state";
@@ -15,6 +15,8 @@ import type { EditorView } from "prosemirror-view";
 import type { ReplacePort, Shown } from "../editor/surface.ts";
 
 const REPLACE = {} as ReplacePort;
+const HERE = "file:///g/index.html";
+vi.stubGlobal("location", { href: HERE + "#commonplace/A" });
 
 interface Opts {
   at: [string, string | null];
@@ -739,6 +741,14 @@ describe("delete", () => {
     w.answer(false);
     await w.life.remove();
     expect(w.asked).toEqual(['Delete the entry "draft" for this day?\n\nLinks to it in 1 other entry will be left as they are:\nBooks']);
+  });
+  it("its parent's link by this page's full URL goes too, one around a picture leaving the picture, and one to another copy of the app stays", async () => {
+    const other = "[there](file:///other/index.html#commonplace/A/B)";
+    const w = await world({ at: ["commonplace", "A/B"], entries: { "commonplace/A": `[B](${HERE}#commonplace/A/B)\n\n[![](a.webp)](#commonplace/A/B)\n\n${other}\n`, "commonplace/A/B": "text\n" } });
+    w.answer(true);
+    await w.life.remove();
+    expect(w.asked).toEqual(['Delete the sub-entry "B"?']);
+    expect(w.md("commonplace/A")).toBe(`![](a.webp)\n\n${other}`);
   });
   it("tells the kept state the entry and its sub-entries are gone, the landing its open, BEFORE removing, then flushes, unlinks the host, refreshes, redraws, focuses", async () => {
     const w = await world({ at: ["commonplace", "A/B"], entries: { "commonplace/A": "- [B](#commonplace/A/B)\n", "commonplace/A/B": "body\n", "commonplace/A/B/x": "" } });

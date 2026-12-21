@@ -2,7 +2,7 @@
    pass fakes */
 import { utf8, type EntryFile } from "./names.ts";
 import { isDoc, fileBody, filePath, flatName, fsaFatal, type ExportFile } from "./files.ts";
-import { fileSig, fileSize, MIRROR_DIR, ARCHIVE_DIR, MANIFESTS_DIR, READER_ZIP, bundleDue, rootSig, dedupFiles, reconcilePlan, archivePlan, rootManifest, type Manifest, type Archived, type ArchiveRecord, type BackupPlan, type ArchiveGroup } from "./plans.ts";
+import { fileSig, fileSize, MIRROR_DIR, ARCHIVE_DIR, MANIFESTS_DIR, READER_ZIP, bundleDue, rootSig, dedupFiles, reconcilePlan, recasedPaths, recasedFolders, archivePlan, rootManifest, type Manifest, type Archived, type ArchiveRecord, type BackupPlan, type ArchiveGroup } from "./plans.ts";
 import { emitZipEntry, deflateRaw } from "./zip.ts";
 import type { Dir, WritableFile } from "./fsa.ts";
 
@@ -254,7 +254,8 @@ export function writeBackup(run: BackupRun): Promise<Failure[]> {
   function plot(t: Tier): void { t.base = total; total += t.files.filter(isDoc).length; }
   function tier(t: Tier): Promise<Failure[]> {
     const base = t.base, sub = t.sub!;
-    return writeFilesTo(sub, t.files, onProgress && ((n) => onProgress(base + n, total)))
+    return makeWay(t).then((stuck) => writeFilesTo(sub, t.files, onProgress && ((n) => onProgress(base + n, total)))
+      .then((lost) => stuck.concat(lost)))
       .then((failures) => {
         if (t.dedup) recordWritten(t, failures);
         /* the relayout sweep FIRST: it reasons about this run's own writes,
@@ -263,6 +264,30 @@ export function writeBackup(run: BackupRun): Promise<Failure[]> {
           .then(() => t.dedup ? reportGhosts(t, failures) : undefined)
           .then(() => failures);
       });
+  }
+  /* A NAME CHANGED ONLY IN ITS CAPITALS: the old file goes just before the new
+     is written, and its folder if that leaves it empty, so the new capitals
+     are the ones kept; under the reconcile's proof alone, the other name being
+     maybe another tab's entry (pin: io.test › writeBackup: a run that may not
+     delete) */
+  function makeWay(t: Tier): Promise<Failure[]> {
+    const failures: Failure[] = [];
+    const old = t.present && t.reconcile ? recasedPaths(t.present, t.expected) : [];
+    return removeStale(t.sub!, old, failures).then(() => {
+      for (const gone of old) delete manifest![gone];
+      return removeEmptied(t.sub!, recasedFolders(old, t.expected));
+    }).then(() => failures);
+  }
+  /* a folder with anything left in it refuses, and stays (pin: io.test ›
+     writeBackup: a folder holding a file not ours) */
+  function removeEmptied(tierDir: Dir, folders: string[]): Promise<void> {
+    const folderOf = folderMemo(tierDir, { retry: true });
+    return folders.reduce((chain, path) => chain.then(() => {
+      const cut = path.lastIndexOf("/");
+      return folderOf(cut < 0 ? "" : path.slice(0, cut))
+        .then((d) => d.removeEntry(path.slice(cut + 1)))
+        .catch((err: unknown) => { if (fsaFatal(err)) throw err; });
+    }), Promise.resolve());
   }
   /* NAME THE GHOSTS, THEN REMOVE THEM. No user gesture stands behind a run,
      so the belt and the ownership test stand in for "are you sure". */

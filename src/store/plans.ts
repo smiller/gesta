@@ -78,14 +78,27 @@ export interface Reconcile { drop: string[]; refused: number }
    here: a flat copy there is under a stricter test (pin: plans.test ›
    reconcilePlan drops only nested ghosts of ours, and spares the unread) */
 type PathSet = Record<string, true>;
+const folded = (paths: string[]): PathSet => {
+  const out: PathSet = Object.create(null);
+  for (const p of paths) out[p.toLowerCase()] = true;
+  return out;
+};
+/* the files standing under a name we write in other capitals: a disk that
+   ignores case writes the new into the old, whose listed name the sweep then
+   took for a stale file, deleting it (pin: io.test › writeBackup: names
+   changed only in their capitals) */
+export function recasedPaths(present: Record<string, number>, expected: ExportFile[]): string[] {
+  const exact = new Set(expected.map(filePath)), any = folded([...exact]);
+  return Object.keys(present).filter((p) => !exact.has(p) && any[p.toLowerCase()]);
+}
+/* the deepest first, a folder going only once empty */
+export function recasedFolders(paths: string[], expected: ExportFile[]): string[] {
+  const above = (p: string): string[] => p.split("/").slice(0, -1).map((_, i, segs) => segs.slice(0, i + 1).join("/"));
+  const kept = new Set(expected.flatMap((f) => above(filePath(f))));
+  return [...new Set(paths.flatMap(above))].filter((d) => !kept.has(d)).sort((a, b) => b.length - a.length);
+}
 function sparedPaths(unread?: EntryFile[] | null): PathSet {
-  const spared: PathSet = Object.create(null);
-  for (const target of unread || []) {
-    spared[target.dir + target.base + ".md"] = true;
-    spared[target.dir + target.flatBase] = true;
-    spared[target.dir + target.base] = true;
-  }
-  return spared;
+  return folded((unread || []).flatMap(({ dir, base, flatBase }) => [dir + base + ".md", dir + flatBase, dir + base]));
 }
 /* every .md we know of, live or ghost, by the import's own question: a
    foreign notes/commonplace/Ideas.md is nobody's (pin: plans.test › reconcilePlan:
@@ -98,17 +111,18 @@ function knownDocs(here: string[], keep: PathSet): PathSet {
 }
 function sparedSidecar(path: string, spared: PathSet): boolean {
   const at = path.lastIndexOf("/"), stem = SIDECAR.exec(path.slice(at + 1));
-  return !!stem && !!spared[path.slice(0, at + 1) + stem[1]];
+  return !!stem && !!spared[(path.slice(0, at + 1) + stem[1]).toLowerCase()];
 }
 function isGhost(path: string, sets: { keep: PathSet; spared: PathSet; known: PathSet }): boolean {
-  if (sets.keep[path] || !path.includes("/")) return false;
-  if (sets.spared[path] || sparedSidecar(path, sets.spared)) return false;
+  const any = path.toLowerCase();
+  if (sets.keep[any] || !path.includes("/")) return false;
+  if (sets.spared[any] || sparedSidecar(path, sets.spared)) return false;
   return !!sets.known[path] || sidecarOfOurs(path, sets.known);
 }
 export function reconcilePlan(present: Record<string, number>, expected: ExportFile[], unread?: EntryFile[] | null): Reconcile {
   const here = Object.keys(present), keep: PathSet = Object.create(null);
   for (const f of expected) keep[filePath(f)] = true;
-  const sets = { keep, spared: sparedPaths(unread), known: knownDocs(here, keep) };
+  const sets = { keep: folded(Object.keys(keep)), spared: sparedPaths(unread), known: knownDocs(here, keep) };
   const drop = here.filter((path) => isGhost(path, sets));
   const over = drop.length > Math.max(RECONCILE_FLOOR, here.length / 2);
   return { drop: over ? [] : drop, refused: over ? drop.length : 0 };

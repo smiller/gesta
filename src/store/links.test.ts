@@ -23,6 +23,12 @@ describe("dropLinks", () => {
     expect(dropLinks("- " + link + "\n  - under it", ideas)).toContain("under it");
     expect(dropLinks("- " + link, ideas)).toBe("");
   });
+  it("a picture stays when the link around it goes, or one beside it, the link's own words going", () => {
+    expect(dropLinks("[![](a.webp)](#2026-09-07/Ideas)", ideas)).toBe("![](a.webp)");
+    expect(dropLinks("[![](a.webp) Ideas](#2026-09-07/Ideas)", ideas)).toBe("![](a.webp)");
+    expect(dropLinks("![](a.webp)[Ideas](#2026-09-07/Ideas)", ideas)).toBe("![](a.webp)");
+    expect(dropLinks("[![](a.webp)](#2026-09-07/Other)", ideas)).toBeNull();
+  });
 });
 describe("relabelLinks", () => {
   it("relabels a minted label to the new heading, leaves a hand-written one, returns to the bare name when the heading goes", () => {
