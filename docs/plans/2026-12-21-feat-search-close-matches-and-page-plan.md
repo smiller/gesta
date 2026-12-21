@@ -125,3 +125,16 @@ and then change search results for both versions that's good too".
   bookmarks, the Go to row and Search's scopes read `here`. Played in
   Helium twice: ⌃⌘O on the page under Williams chose Williams with the
   next dropdown waiting, under Everything and from an entry nothing.
+
+14:40 — U96 and U97. The results list's link reads "Open as a page
+(⌃⌘A)" (asked, 644147b). U97, asked: ⌃⌘A's page took seconds to
+fill. A new tab is a cold start: headless on the whole backup its
+rows came 2.1–2.5 s after ⌃⌘A, the same page in the same tab 0.15–0.2 s.
+Chosen (a), without mocks (asked): the new tab asks the open tabs
+over a BroadcastChannel (`answerHandoff.ts`); the tab whose answer
+is for that query and scope, its close matches settled, hands over
+its list and scopes; the new tab draws them while it loads and
+answers for itself once it can; an answer later than 250 ms is
+dropped. After: rows drawn at 0.18 s in the new tab, its said line
+the searched scope's (the first build said "Everything", the scopes
+not yet listed; the scopes now travel with the answer).

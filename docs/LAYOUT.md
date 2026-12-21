@@ -111,7 +111,9 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   line and whether the reader has it), `alertArea.ts` (the alert area
   under the masthead, and where the page shows from), `journalLoad.ts`
   (the journal's load: loading, failed or in, what an act refused
-  before it says, and its errors). THE ACTS, the page's handlers, each
+  before it says, and its errors), `answerHandoff.ts` (a results page
+  opened in a new tab asks the open tabs for its answer, drawn until
+  the tab can answer for itself). THE ACTS, the page's handlers, each
   a factory over the parts main.ts hands it: `searchActs.ts`,
   `gotoRowActs.ts` (the Go to row, its Title box with it), `gotoToolbarActs.ts`, `landingActs.ts` (a landing, ⌃⌘G's or
   a link to a line's, and a search jump centred), `replaceActs.ts`, `bookmarkActs.ts`,

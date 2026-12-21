@@ -1,4 +1,5 @@
 import type { Session } from "../session.ts";
+import type { SearchPage } from "../store/nav.ts";
 import { listOf, noList, walked, hovered } from "./resultsListModel.ts";
 import { shelvesText } from "./rootListing.ts";
 import type { EntryLayer } from "../store/entries.ts";
@@ -16,6 +17,7 @@ import { said } from "../model/alertText.ts";
 import { scopeOptions, defaultScope, resultLabel, widened, scopeWord, scopeOfWord, chosenScope, searchHome, pageHref, rowHref, searchList } from "./searchModel.ts";
 import { todayKey } from "../store/keys.ts";
 import { loadState } from "./journalLoad.ts";
+import type { Handed } from "./answerHandoff.ts";
 
 export interface SearchDeps {
   sr: Screen["search"];
@@ -28,6 +30,7 @@ export interface SearchDeps {
   opened(): void;
   focusRow(): void;
   openTab(href: string): void;
+  handoff: { ask(page: SearchPage, got: (h: Handed) => void): void };
 }
 export interface SearchRow {
   toggle(open: boolean): void;
@@ -40,9 +43,11 @@ export interface SearchRow {
   reanswer(): void;
   openPage(newTab: boolean): void;
   arrived(): void;
+  /* the answer drawn for this query and scope, settled, to hand to a tab still loading */
+  handOver(q: string, scope: string): Handed | null;
 }
 export function searchActs(d: SearchDeps): SearchRow {
-  const { sr, session, layer, journal, alerts, index, near, opened, focusRow, openTab } = d;
+  const { sr, session, layer, journal, alerts, index, near, opened, focusRow, openTab, handoff } = d;
   let indexing: Progress | null = null;
   const ended = (say: (p: Progress) => void): void => { if (indexing) say(indexing); indexing = null; };
   index.listen({
@@ -56,9 +61,11 @@ export function searchActs(d: SearchDeps): SearchRow {
   let searchTimer: ReturnType<typeof setTimeout> | null = null;
   const onPage = (): boolean => session.here.kind === "results";
   const scopeNow = (): Scope => scopeOfWord(sr.options, sr.scope);
+  /* an answer another tab handed over, drawn until this tab can answer for itself */
+  let handed: Handed | null = null;
   const notReady = (): boolean => {
     const state = loadState(layer);
-    if (state !== "in") { sr.list = listOf([], { empty: state === "failed" ? "Couldn’t load entries." : "Still loading…" }); return true; }
+    if (state !== "in") { if (!handed) sr.list = listOf([], { empty: state === "failed" ? "Couldn’t load entries." : "Still loading…" }); return true; }
     if (index.complete) return false;
     /* not while an op holds the line: its report would be lost
        (pin: alertLedger.test › a newer progress retires the older handle) */
@@ -85,13 +92,22 @@ export function searchActs(d: SearchDeps): SearchRow {
   };
   const pageHash = (): string => pageHref(sr);
   const answerQuery = (q: string): void => { showResults(q); sr.answered = q; if (onPage()) session.repage({ q, scope: sr.scope }); };
+  const asksFor = (h: Handed): boolean => sr.query.trim() === h.q && sr.scope === h.scope;
+  const awaiting = (): boolean => onPage() && sr.answered == null;
   const renderSearch = (): void => {
     if (!sr.open) return;
     const q = sr.query.trim();
-    sr.list = noList; sr.answered = null;
+    if (!handed || !asksFor(handed)) { handed = null; sr.list = noList; sr.answered = null; }
     if (!q) { sr.answered = q; return; }
-    if (!notReady()) answerQuery(q);
+    if (!notReady()) { handed = null; answerQuery(q); }
   };
+  const take = (h: Handed): void => {
+    if (!awaiting() || !asksFor(h)) return;
+    handed = h;
+    sr.options = h.options; sr.list = h.list; sr.close = h.close; sr.answered = h.q;
+  };
+  const handOver = (q: string, scope: string): Handed | null =>
+    sr.answered === q && sr.scope === scope && sr.close !== "pending" ? JSON.parse(JSON.stringify({ q, scope, options: sr.options, list: sr.list, close: sr.close })) : null;
   const cancelScan = (): void => { if (searchTimer) clearTimeout(searchTimer); searchTimer = null; };
   const flushScan = (): void => { if (searchTimer) { cancelScan(); renderSearch(); } };
   const pageKeeps = (open: boolean): boolean => !open && onPage();
@@ -154,6 +170,7 @@ export function searchActs(d: SearchDeps): SearchRow {
     pageDrawn = true;
     sr.query = here.page.q;
     sr.scope = here.page.scope;
+    if (loadState(layer) !== "in" || !index.complete) handoff.ask(here.page, take);
     if (!sr.open) { openRow(true); return; }
     listScopes(sr.scope);
     setTimeout(() => focusRow(), 0);
@@ -164,6 +181,6 @@ export function searchActs(d: SearchDeps): SearchRow {
     hover: (i: number) => { sr.list = hovered(sr.list, i); },
     /* the scopes listed again: the load lists books the row opened without */
     reanswer: () => { if (!sr.open) return; listScopes(sr.scope); renderSearch(); },
-    openPage, arrived,
+    openPage, arrived, handOver,
   };
 }

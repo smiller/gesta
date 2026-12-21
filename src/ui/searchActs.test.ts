@@ -12,6 +12,7 @@ import { parseMarkdown } from "../model/parse.ts";
 import { flattenDocText } from "../model/flatten.ts";
 import { alertWords, type Said } from "../model/alertText.ts";
 import { scopeWord } from "./searchModel.ts";
+import type { Handed } from "./answerHandoff.ts";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -25,6 +26,7 @@ function rig(o: { warmed?: boolean; at?: { date: string; tag: string | null }; b
   const layer = { cache, warmed: o.warmed ?? true, storeReadFailed: false };
   const words = searchIndex(cache, (md) => flattenDocText(parseMarkdown(md)), () => 0), said: string[] = [];
   const went: string[] = [], tabs: string[] = [], replaced: string[] = [], jumped: string[] = [], focused: number[] = [];
+  const asks: { page: SearchPage; got: (h: Handed) => void }[] = [];
   o.broken?.(words);
   const rows = () => words.rows();
   const entry: Here = { kind: "entry", ...(o.at ?? { date: "commonplace", tag: "Links" }) };
@@ -33,13 +35,14 @@ function rig(o: { warmed?: boolean; at?: { date: string; tag: string | null }; b
     near: nearBuild(rows, atOnce, () => 0),
     sr, layer, journal: journalOf(cache), opened() {}, focusRow: () => focused.push(1),
     openTab: (href) => tabs.push(href),
+    handoff: { ask: (page, got) => asks.push({ page, got }) },
     index: indexBuild({ index: words, keeper: memIndexKeeper(), schedule: atOnce, onHidden() {} }),
     session: { get here() { return here; }, save: { flush: () => Promise.resolve(true) }, focusText() {}, jump: (date: string, tag: string | null) => jumped.push(date + "/" + tag), goto: (hash: string) => went.push(hash), repage: (p: SearchPage) => replaced.push(searchPageHash(p.q, p.scope)) } as never,
     alerts: { progress: () => ({ step() {}, ok: (t: Said) => said.push(alertWords(t)), fail: (t: Said) => said.push(alertWords(t)), cancel() {} }), state: { busy: false } } as never,
   });
   const at = (page: SearchPage | null): void => { here = page ? { kind: "results", page } : entry; row.arrived(); };
   const pick = (label: string): void => row.scope(sr.options.findIndex((o) => o.label === label));
-  return { sr, layer, row, said, went, tabs, replaced, jumped, focused, at, pick };
+  return { sr, layer, row, said, went, tabs, replaced, jumped, focused, at, pick, asks };
 }
 
 async function asked(q: string, o: Parameters<typeof rig>[0] = {}) {
@@ -224,4 +227,34 @@ test("on the page, an exact row found by its word-edge markers links to the word
   at({ q: "_atavis_", scope: "everything" });
   await vi.advanceTimersByTimeAsync(0);
   expect(sr.list.rows.map((r) => [r.result.tag, r.result.q, r.result.nth])).toEqual([["Horace", "atavis", 0]]);
+});
+
+test("a results page asks for its answer; one handed over is drawn at once, before the store is read, and stands until the query or the scope moves", async () => {
+  const { sr, layer, row, at, asks } = rig({ warmed: false });
+  at({ q: "outside", scope: "everything" });
+  const given = await asked("outside");
+  given.row.scope(0);
+  await vi.advanceTimersByTimeAsync(0);
+  const handed = given.row.handOver("outside", "everything")!;
+  handed.options = [...handed.options, { ...handed.options[0], label: "listed only by the giving tab" }];
+  expect(asks.map((a) => a.page)).toEqual([{ q: "outside", scope: "everything" }]);
+  asks[0].got(handed);
+  expect([sr.answered, sr.list.rows.map((r) => r.result.tag), sr.options.map((o) => o.label)]).toEqual(["outside", ["Links"], handed.options.map((o) => o.label)]);
+  layer.warmed = true;
+  row.reanswer();
+  await vi.advanceTimersByTimeAsync(0);
+  expect([sr.answered, sr.list.rows.map((r) => r.result.tag)]).toEqual(["outside", ["Links"]]);
+  row.query("Maecenas");
+  await vi.advanceTimersByTimeAsync(150);
+  expect([sr.answered, sr.list.rows.map((r) => r.result.tag)]).toEqual(["Maecenas", ["Horace"]]);
+});
+
+test("a tab hands over only the answer it holds for that query and scope, its close matches settled", async () => {
+  const { row } = await asked("outside", { at: { date: "commonplace", tag: "Horace" } });
+  row.scope(0);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(row.handOver("outside", "everything")?.list.rows.map((r) => r.result.tag)).toEqual(["Links"]);
+  expect([row.handOver("outside", "journal"), row.handOver("inside", "everything")]).toEqual([null, null]);
+  const close = await asked("Maecenas, atavis edite regibus", { at: { date: "commonplace", tag: "Horace" } });
+  expect([close.sr.close, close.row.handOver("Maecenas, atavis edite regibus", "commonplace/Horace")]).toEqual(["pending", null]);
 });

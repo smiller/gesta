@@ -52,6 +52,7 @@ import { writeCap } from "./editor/fit.ts";
 import { chordAct, type ChordAct } from "./ui/chords.ts";
 import { isMenu, jRound, reasonOpened, type CloseReason, type MenuName, type Opened } from "./ui/menuModel.ts";
 import { NS, asAddress } from "./store/keys.ts";
+import { answerHandoff } from "./ui/answerHandoff.ts";
 import { parseShortcuts, filterShortcuts, type Shortcut } from "./store/shortcuts.ts";
 import { nsOf } from "./store/keys.ts";
 import { journalOf } from "./store/headings.ts";
@@ -335,11 +336,14 @@ const index = indexBuild({
   schedule: pageSchedule,
   onHidden: (cb) => document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") cb(); }),
 });
+const answers = new BroadcastChannel(NS + "answers");
+const handoff = answerHandoff({ post: (m) => answers.postMessage(m), listen: (f) => answers.addEventListener("message", (e) => f(e.data)) }, (q, scope) => acts.search.handOver(q, scope));
 const search = searchActs({
   sr: screen.search, session, layer, journal, alerts, index, near: nearBuild(() => index.rows(), pageSchedule),
   opened: () => overlay.open("search"),
   focusRow: () => masthead.focusSearch(),
   openTab: (href) => { window.open(href, "_blank", "noopener"); },
+  handoff,
 });
 acts.search = search;
 const goRow = gotoRowActs({
