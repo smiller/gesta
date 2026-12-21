@@ -123,11 +123,11 @@ describe("the results page's links", () => {
     expect(pageHref(sr)).toBe(searchPageHash("sons of Belial", "bookshelf/Milton, John"));
     sr.options = [];
     expect(pageHref(sr)).toBe(searchPageHash("sons of Belial", "everything"));
-    expect(rowHref({ date: "bookshelf", tag: "Milton, John/PL/1", nth: 2, snippet: "" }, "Belial")).toBe(entryHash("bookshelf", "Milton, John/PL/1", { q: "Belial", nth: 2 }));
+    expect(rowHref({ date: "bookshelf", tag: "Milton, John/PL/1", at: 0, q: "Belial", nth: 2, runs: [] })).toBe(entryHash("bookshelf", "Milton, John/PL/1", { q: "Belial", nth: 2 }));
   });
 });
 describe("the results with close matches", () => {
-  const sr = (tag: string, close = false) => ({ result: { date: "commonplace", tag, nth: 0, snippet: "" }, where: tag, runs: [], q: "x", close });
+  const sr = (tag: string, close = false) => ({ result: { date: "commonplace", tag, at: 0, q: "x", nth: 0, runs: [] }, where: tag, close });
   it("unasked, as ever; asked, the exact rows then the close, the count naming both, the active row kept as the close ones come", () => {
     expect(searchList([sr("A")], [], "unasked")).toEqual(listOf([sr("A")], { empty: "No matches.", cap: SEARCH_CAP }));
     const pending = searchList([sr("A"), sr("B")], [], "pending");

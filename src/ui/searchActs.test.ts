@@ -180,10 +180,10 @@ test("a query of three words or more is answered by its exact rows, then its clo
   const { sr } = await asked("Maecenas, atavis edite regibus", horace);
   expect([sr.answered, sr.close, sr.list.count]).toEqual(["Maecenas, atavis edite regibus", "pending", "No exact matches · close matches still to come"]);
   await vi.advanceTimersByTimeAsync(1);
-  expect([sr.close, sr.list.count, sr.list.rows.map((r) => [r.result.tag, r.q, r.close])]).toEqual(["answered", "No exact matches · 1 close match", [["Horace", "Maecenas atavis edite regibus", true]]]);
+  expect([sr.close, sr.list.count, sr.list.rows.map((r) => [r.result.tag, r.result.q, r.close])]).toEqual(["answered", "No exact matches · 1 close match", [["Horace", "Maecenas atavis edite regibus", true]]]);
   const two = await asked("Maecenas atavis", horace);
   await vi.advanceTimersByTimeAsync(1);
-  expect([two.sr.close, two.sr.list.count, two.sr.list.rows.map((r) => [r.q, r.close])]).toEqual(["unasked", "1 match", [["Maecenas atavis", false]]]);
+  expect([two.sr.close, two.sr.list.count, two.sr.list.rows.map((r) => [r.result.q, r.close])]).toEqual(["unasked", "1 match", [["Maecenas atavis", false]]]);
 });
 
 test("close rows answer only the query they were asked for", async () => {
@@ -223,5 +223,5 @@ test("on the page, an exact row found by its word-edge markers links to the word
   const { sr, row } = rig();
   row.showPage({ q: "_atavis_", scope: "everything" });
   await vi.advanceTimersByTimeAsync(0);
-  expect(sr.list.rows.map((r) => [r.result.tag, r.q, r.result.nth])).toEqual([["Horace", "atavis", 0]]);
+  expect(sr.list.rows.map((r) => [r.result.tag, r.result.q, r.result.nth])).toEqual([["Horace", "atavis", 0]]);
 });

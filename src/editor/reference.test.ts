@@ -238,6 +238,14 @@ test("selectionLink: the text and which occurrence it is", () => {
   expect(selectionLink(doc, c, d)).toEqual({ q: "cat", nth: 0 });
   expect(selectionLink(doc, c + 13, d + 13)).toEqual({ q: "cat", nth: 1 });
 });
+test("selectionLink counts its words as the replay finds them: case folded, so a second sister after a Sister is the second", () => {
+  const doc = parseMarkdown("Sister Anne and her sister.\n");
+  let pos = 0;
+  doc.descendants((n, p) => { if (n.isText) pos = p; });
+  const from = pos + "Sister Anne and her ".length;
+  expect(selectionLink(doc, from, from + 6)).toEqual({ q: "sister", nth: 1 });
+});
+
 
 test("referencePayload: the link line with the range and the highlight, the passage under it", () => {
   const [a, b] = span(verse, "forbidden", "Brought death");

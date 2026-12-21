@@ -24,9 +24,9 @@ describe("Search", () => {
   });
   it("open, with rows: the cap line heading them with the link to the page, the where, the marked snippet, the active bar", () => {
     const html = draw({ open: true, query: "sister", options, list: hovered(listOf([
-      { result: { date: "2026-09-07", tag: null, nth: 0, snippet: "" }, where: "2026-09-07", runs: [{ text: "her ", mark: false }, { text: "sister", mark: true }], q: "sister", close: false },
-      { result: { date: "commonplace", tag: "Books", nth: 0, snippet: "" }, where: "Books", runs: [{ text: "x", mark: false }], q: "sister", close: false },
-      { result: { date: "commonplace", tag: "Books", nth: 1, snippet: "" }, where: "Books", runs: [{ text: "y", mark: false }], q: "sister", close: false },
+      { result: { date: "2026-09-07", tag: null, at: 0, q: "sister", nth: 0, runs: [{ text: "her ", mark: false }, { text: "sister", mark: true }] }, where: "2026-09-07", close: false },
+      { result: { date: "commonplace", tag: "Books", at: 0, q: "sister", nth: 0, runs: [{ text: "x", mark: false }] }, where: "Books", close: false },
+      { result: { date: "commonplace", tag: "Books", at: 0, q: "sister", nth: 1, runs: [{ text: "y", mark: false }] }, where: "Books", close: false },
     ], { cap: 2 }), 1) });
     expect(html).toMatch(/<details class="page-search[^"]*" open/);
     expect(html).toMatch(/<li class="hit[^"]*">(<!--[^>]*-->)*<span class="where[^"]*">2026-09-07<\/span>/);
@@ -35,7 +35,7 @@ describe("Search", () => {
     expect(html).toMatch(/<li class="count[^"]*">Showing the first 2 matches — narrow your search\.(<!--[^>]*-->)*<a class="as-page[^"]*" href="#search\?q=sister&amp;in=everything"[^>]*>Open as a page<\/a>(<!--[^>]*-->)*<\/li>(<!--[^>]*-->|\s)*<li class="hit/);
   });
   it("on the page, no results list", () => {
-    const list = listOf([{ result: { date: "2026-09-07", tag: null, nth: 0, snippet: "" }, where: "2026-09-07", runs: [], q: "sister", close: false }]);
+    const list = listOf([{ result: { date: "2026-09-07", tag: null, at: 0, q: "sister", nth: 0, runs: [] }, where: "2026-09-07", close: false }]);
     expect(draw({ open: true, query: "sister", options, list })).toContain("search-results");
     expect(draw({ open: true, page: true, query: "sister", options, list })).not.toContain("search-results");
   });

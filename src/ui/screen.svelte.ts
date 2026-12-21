@@ -11,12 +11,11 @@ import type { Result } from "../store/search.ts";
 import type { Trouble } from "../model/alertText.ts";
 
 /* the Search row: open, the query as typed, the scope options with the
-   picked one, and the rows the last scan produced — a result carries its
-   label and its snippet cut into runs, so the component only draws */
-/* `q`: what its link highlights, the query it was found for or a close
-   match's own words, though more is typed since (pin: alerts and surfaces
-   › a result clicked after more typing) */
-export interface SearchRow { result: Result; where: string; runs: { text: string; mark: boolean }[]; q: string; close: boolean }
+   picked one, and the rows the last scan produced — a row carries its
+   label, so the component only draws */
+/* followed by its result's link, though more is typed since (pin: alerts
+   and surfaces › a result clicked after more typing) */
+export interface SearchRow { result: Result; where: string; close: boolean }
 export type CloseState = "unasked" | "pending" | "answered";
 export interface SearchState {
   open: boolean;

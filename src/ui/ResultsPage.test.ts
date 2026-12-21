@@ -13,8 +13,8 @@ function draw(patch: Partial<ReturnType<typeof screenState>["search"]>): string 
 }
 const options = [{ label: "Everything", scope: { kind: "everything" as const }, group: null }, { label: "Sir Thomas Browne", scope: { kind: "book" as const, ns: "bookshelf", book: "Browne, Thomas" }, group: "Authors" }];
 const rows = [
-  { result: { date: "bookshelf", tag: "Browne, Thomas/Religio Medici/1.44", nth: 0, snippet: "" }, where: "Religio Medici › Religio Medici, 1.44", runs: [{ text: "Certainly", mark: true }, { text: " there", mark: false }], q: "Certainly", close: false },
-  { result: { date: "2022-06-01", tag: null, nth: 1, snippet: "" }, where: "2022-06-01", runs: [], q: "Certainly", close: false },
+  { result: { date: "bookshelf", tag: "Browne, Thomas/Religio Medici/1.44", at: 0, q: "Certainly", nth: 0, runs: [{ text: "Certainly", mark: true }, { text: " there", mark: false }] }, where: "Religio Medici › Religio Medici, 1.44", close: false },
+  { result: { date: "2022-06-01", tag: null, at: 0, q: "Certainly", nth: 1, runs: [] }, where: "2022-06-01", close: false },
 ];
 describe("the results page", () => {
   it("drawn only as the page: the query its rows answer as the heading, the scope and the count under it, the exact matches as links to their passages, the active one marked", () => {
@@ -35,7 +35,7 @@ describe("the results page", () => {
   });
 });
 describe("the results page's close matches", () => {
-  const close = { result: { date: "bookshelf", tag: "Browne, Thomas/Religio Medici/2.6", nth: 1, snippet: "" }, where: "Religio Medici › Religio Medici, 2.6", runs: [{ text: "imbraces", mark: true }], q: "with imbraces", close: true };
+  const close = { result: { date: "bookshelf", tag: "Browne, Thomas/Religio Medici/2.6", at: 0, q: "with imbraces", nth: 1, runs: [{ text: "imbraces", mark: true }] }, where: "Religio Medici › Religio Medici, 2.6", close: true };
   it("under their own heading and its note, below the exact matches, each linked to its own words; none, or still to come, said so", () => {
     const html = draw({ open: true, page: true, query: "x", answered: "x", close: "answered", options, list: searchList([], [close], "answered") });
     expect(html).toMatch(/<h2[^>]*>Exact matches<\/h2>(<!--[^>]*-->|\s)*<p class="empty[^"]*">None\.<\/p>/);

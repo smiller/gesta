@@ -91,12 +91,12 @@ for (const f of walk(SRC)) {
     if (!h.hl?.q) continue;
     const target = join(OUT, h.date + "/" + h.tag + ".md");
     if (!existsSync(target)) continue;
-    if (!findHit(parseMarkdown(readFileSync(join(SRC, h.date + "/" + h.tag + ".md"), "utf8")), h.hl.q, h.hl.nth || 0, false)) continue;
+    if (!findHit(parseMarkdown(readFileSync(join(SRC, h.date + "/" + h.tag + ".md"), "utf8")), h.hl.q, h.hl.nth || 0)) continue;
     found++;
     const now = parseMarkdown(readFileSync(target, "utf8"));
-    if (findHit(now, h.hl.q, h.hl.nth || 0, false)) { kept++; continue; }
+    if (findHit(now, h.hl.q, h.hl.nth || 0)) { kept++; continue; }
     const respelt = respellMarks(h.hl.q, strayMarks(h.hl.q)), q = respelt.out;
-    if (entryHash(h.date, h.tag, h.hl) !== m[1] || !findHit(now, q, h.hl.nth || 0, false)) { lost.push(`${file} → ${h.tag}: “${h.hl.q}”`); continue; }
+    if (entryHash(h.date, h.tag, h.hl) !== m[1] || !findHit(now, q, h.hl.nth || 0)) { lost.push(`${file} → ${h.tag}: “${h.hl.q}”`); continue; }
     const at = next.indexOf(m[1]);
     const end = next.indexOf("\n\n", at) < 0 ? next.length : next.indexOf("\n\n", at);
     const block = next.slice(at + m[1].length, end), set = respellMarks(block, strayMarks(block));

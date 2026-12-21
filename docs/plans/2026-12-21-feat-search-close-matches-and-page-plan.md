@@ -88,3 +88,25 @@ and then change search results for both versions that's good too".
   to bookmark here yet"; the address rewritten only while it is the page's.
   Helium reading "a book's scope opened afresh" added; with the old
   re-answer it failed (the scope's option missing). F11 found meanwhile.
+- 13:23 — A46.1, the architecture run over tools/out/arch-files.txt: the
+  explorer 124,580 tokens (2 input, 2,270 cache creation, 118,458 cache
+  read, 3,850 output), 171 s. Five candidates: the session says where you
+  are (Strong); one found passage, exact or close (Strong); the scope kept
+  by its word (Worth exploring); a results-page model and the scroll rule
+  (Worth exploring); the answer as its own module (Speculative).
+- 13:40 — A46.1.1 (the run's #2) grilled, every answer yes: searchEntries
+  returns each exact match as a passage (place, literal link, marked runs)
+  as close results do; every row followed by its literal link,
+  honorMarkers retired; one literal count for the store, ⌃⌘R and the
+  replay (selectionLink counted case-sensitively one character at a
+  time: a reference to "sister" after "Sister" replayed on "Sister",
+  measured); the overlap case pinned, measured on the backup; stored links
+  unrepaired (tools/out/a46/linkcount.ts: of 3,195 with a highlight none
+  sent elsewhere by case); 72 links that check cannot place go on S.
+- 14:20 — A46.1.1 Q4 measured, so (b) as agreed: marked queries drawn
+  from the backup's self-repeating text (tools/out/a46/overlap.ts, 22,612
+  pages) gave 328,922 results whose length-stepped link could not land
+  ("_had h" in "had had his", "Yes. Yes. Yes."); recounting the 3,185
+  stored links by single steps moves none (tools/out/a46/stepone.ts). A
+  link now counts every stretch of its words, overlapping ones too
+  (`linkHits`), for the store, ⌃⌘R and the replay alike.

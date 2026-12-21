@@ -92,15 +92,14 @@ export interface Session {
   /* `all`: a block numbered on both sides quoted with both its columns */
   copyReference(all?: boolean): void;
   copyEntryLink(): void;
-  /* honorMarkers for a search-box jump; a link's payload is literal
-     (pin: search › Enter) (pin: reference paste › the reference link followed) */
-  highlight(q: string, nth: number, honorMarkers: boolean): boolean;
+  /* (pin: search › Enter) (pin: reference paste › the reference link followed) */
+  highlight(q: string, nth: number): boolean;
   insertText(text: string, after?: boolean): boolean;
   setView(md: boolean): void;
   /* the other view, refused on a read-only page */
   switchView(): void;
   showWordCount(): void;
-  jump(date: string, tag: string | null, hl: Highlight, honorMarkers: boolean): void;
+  jump(date: string, tag: string | null, hl: Highlight): void;
   setInterval(n: number): void;
 }
 
@@ -115,7 +114,7 @@ export function startSession(opts: SessionOptions): Session {
   /* the highlight owed to the next paint, and the navigation it belongs
      to: a later navigation drops it, or it would select against the wrong
      entry. Unpinned: a race between two tasks no step can order */
-  let pending: { hl: Highlight; honor: boolean; gen: number } | null = null;
+  let pending: { hl: Highlight; gen: number } | null = null;
   let navGen = 0;
   const currentMd = (): string => surface.current ? surface.current.md() : "";
   const ekeyOf = (): string => entryKey(current.date, current.tag);
@@ -212,7 +211,7 @@ export function startSession(opts: SessionOptions): Session {
   function replayPending(): void {
     if (!pending || pending.gen !== navGen) return;
     if (pending.hl.line) opts.onLine?.(pending.hl.line);
-    else highlight(pending.hl.q || "", pending.hl.nth || 0, pending.honor);
+    else highlight(pending.hl.q || "", pending.hl.nth || 0);
     pending = null;
   }
   function open(date: string, tag: string | null, how: OpenHow = "keep"): void {
@@ -246,18 +245,18 @@ export function startSession(opts: SessionOptions): Session {
     surface.current.insertText(text, after);
     return true;
   }
-  function highlight(q: string, nth: number, honorMarkers: boolean): boolean {
+  function highlight(q: string, nth: number): boolean {
     const view = live();
-    const did = !!view && highlightIn(view, q, nth, honorMarkers);
+    const did = !!view && highlightIn(view, q, nth);
     if (did) opts.onHighlight?.();
     return did;
   }
   const isOpen = (date: string, tag: string | null): boolean => date === current.date && (tag || null) === current.tag;
-  function jump(date: string, tag: string | null, hl: Highlight, honorMarkers: boolean): void {
+  function jump(date: string, tag: string | null, hl: Highlight): void {
     /* the open entry at once: a hash set to its own value fires no hashchange
        (pin: search › a jump to a hit in the entry already open) */
-    if (isOpen(date, tag)) { navGen++; highlight(hl.q || "", hl.nth || 0, honorMarkers); return; }
-    pending = { hl, honor: honorMarkers, gen: ++navGen };
+    if (isOpen(date, tag)) { navGen++; highlight(hl.q || "", hl.nth || 0); return; }
+    pending = { hl, gen: ++navGen };
     goto(entryHash(date, tag));
   }
   /* a namespace that does not mint on visit refuses an unknown key; the
@@ -314,7 +313,7 @@ export function startSession(opts: SessionOptions): Session {
     /* a "?h=" payload replays LITERALLY: the passage is text, and an old
        link's nth, counted under substring rules, still lands
        (pin: reference paste › the reference link followed) */
-    if (h.hl) pending = { hl: h.hl, honor: false, gen: ++navGen };
+    if (h.hl) pending = { hl: h.hl, gen: ++navGen };
     open(h.date, h.tag, "arrive");
   }
   /* the entry on screen redrawn where it was, or left to its unsaved

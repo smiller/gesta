@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { searchFold, parseSearchQuery, isWordChar, searchHits, inScope, inBook, searchEntries, snippetRuns, SEARCH_CAP, type Scope, type IndexRow } from "./search.ts";
+import { searchFold, parseSearchQuery, isWordChar, searchHits, inScope, inBook, searchEntries, linkHits, SEARCH_CAP, type Scope, type IndexRow, type Result } from "./search.ts";
 
 describe("searchFold", () => {
   it("lower-cases, straightens curly apostrophes, stays 1:1 in code units", () => {
@@ -93,23 +93,34 @@ describe("searchEntries", () => {
     row("2026-09-07", null, "A Sister of mercy, and resisters."),
     row("2026-09-06", "x", "nothing here"),
   ];
-  it("one result per occurrence with its index, a windowed snippet, the scope applied", () => {
+  const text = (r: Result) => r.runs.map((x) => x.text).join("");
+  const lands = (r: Result, rows: IndexRow[]) => linkHits(rows.find((x) => x.date === r.date && x.tag === r.tag)!.lower, r.q)[r.nth] === r.at;
+  it("one result per occurrence, a passage: its place, its link and its windowed runs marking every hit whole in the window, the scope applied", () => {
     const r = searchEntries(index, "sister", { kind: "everything" });
-    expect(r.map((x) => [x.date, x.nth])).toEqual([["commonplace", 0], ["commonplace", 1], ["2026-09-07", 0], ["2026-09-07", 1]]);
-    expect(r[0].snippet).toBe("The sisters read. Her sister’s book.");
+    expect(r.map((x) => [x.date, x.at, x.q, x.nth])).toEqual([["commonplace", 4, "sister", 0], ["commonplace", 22, "sister", 1], ["2026-09-07", 2, "sister", 0], ["2026-09-07", 25, "sister", 1]]);
+    expect(r[0].runs).toEqual([{ text: "The ", mark: false }, { text: "sister", mark: true }, { text: "s read. Her ", mark: false }, { text: "sister", mark: true }, { text: "’s book.", mark: false }]);
     /* "sister’s" folds to "sister's", and an apostrophe is not word glue */
-    expect(searchEntries(index, "_sister_", { kind: "everything" }).map((x) => [x.date, x.nth])).toEqual([["commonplace", 0], ["2026-09-07", 0]]);
+    const whole = searchEntries(index, "_sister_", { kind: "everything" });
+    expect(whole.map((x) => [x.date, x.at, x.q, x.nth])).toEqual([["commonplace", 22, "sister", 1], ["2026-09-07", 2, "Sister", 0]]);
+    expect(whole[0].runs).toEqual([{ text: "The sisters read. Her ", mark: false }, { text: "sister", mark: true }, { text: "’s book.", mark: false }]);
+    expect([...r, ...whole].every((x) => lands(x, index))).toBe(true);
     expect(searchEntries(index, "sister", { kind: "journal" }).map((x) => x.date)).toEqual(["2026-09-07", "2026-09-07"]);
     expect(searchEntries(index, "", { kind: "everything" })).toEqual([]);
   });
   it("the snippet elides on both sides, and the scan collects one past the cap", () => {
     const long = row("commonplace", "L", "x".repeat(40) + " needle " + "y".repeat(40));
-    expect(searchEntries([long], "needle", { kind: "commonplaces" })[0].snippet).toBe("…" + "x".repeat(29) + " needle " + "y".repeat(29) + "…");
+    expect(text(searchEntries([long], "needle", { kind: "commonplaces" })[0])).toBe("…" + "x".repeat(29) + " needle " + "y".repeat(29) + "…");
     const many = Array.from({ length: SEARCH_CAP + 50 }, (_, i) => row("2020-01-0" + (i % 9 + 1), String(i), "hit"));
     expect(searchEntries(many, "hit", { kind: "everything" }).length).toBe(SEARCH_CAP + 1);
   });
-  it("snippetRuns marks the hits under the row's own parse", () => {
-    expect(snippetRuns("Her sister's sisters", "_sister_")).toEqual([{ text: "Her ", mark: false }, { text: "sister", mark: true }, { text: "'s sisters", mark: false }]);
-    expect(snippetRuns("plain", "")).toEqual([{ text: "plain", mark: false }]);
+  it("a link is counted by the rule it is replayed by: words with an edge underscore are counted as text", () => {
+    const rows = [row("commonplace", "U", "x _x")];
+    expect(searchEntries(rows, "__x", { kind: "everything" }).map((x) => [x.at, x.q, x.nth])).toEqual([[2, "_x", 0]]);
+    expect(lands(searchEntries(rows, "__x", { kind: "everything" })[0], rows)).toBe(true);
+  });
+  it("a link counts every stretch of its words, overlapping ones too, so a hit inside text that repeats itself lands", () => {
+    const rows = [row("commonplace", "B", "banana"), row("commonplace", "H", "who had had his back")];
+    expect(searchEntries(rows, "ana_", { kind: "everything" }).map((r) => [r.at, r.q, r.nth, lands(r, rows)])).toEqual([[3, "ana", 1, true]]);
+    expect(searchEntries(rows, "_had h", { kind: "everything" }).map((r) => [r.at, r.q, r.nth, lands(r, rows)])).toEqual([[4, "had h", 0, true], [8, "had h", 1, true]]);
   });
 });

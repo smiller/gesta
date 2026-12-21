@@ -59,9 +59,9 @@ for (const f of walk(SRC)) {
     const h = hashParts(asAddress(m[1]));
     const key = h.date + "/" + h.tag + ".md";
     if (!h.hl?.q || !READ[key]) continue;
-    if (!findHit(parseMarkdown(readFileSync(join(SRC, key), "utf8")), h.hl.q, h.hl.nth || 0, false)) continue;
+    if (!findHit(parseMarkdown(readFileSync(join(SRC, key), "utf8")), h.hl.q, h.hl.nth || 0)) continue;
     found++;
-    if (findHit(parseMarkdown(readFileSync(join(OUT, key), "utf8")), h.hl.q, h.hl.nth || 0, false)) kept++;
+    if (findHit(parseMarkdown(readFileSync(join(OUT, key), "utf8")), h.hl.q, h.hl.nth || 0)) kept++;
     else lost.push(`${relative(SRC, f)} → ${h.tag}: “${h.hl.q}”`);
   }
 }

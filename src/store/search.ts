@@ -85,29 +85,42 @@ export function searchHits(hay: string, q: Query, limit?: number): number[] {
   }
   return out;
 }
-/* the words between `at` and `end` as a link highlights them, literally,
-   and their place among the page's like stretches */
+export const linkNeedle = (q: string): string => searchFold(withoutNoteMarks(q || "").trim());
+/* where a link's words stand: literally, less their footnote marks, and
+   every stretch, overlapping ones too, so any passage found has a place a
+   link can name (pin: search.test › a link counts every stretch) */
+export function linkHits(lower: string, q: string, limit = Infinity): number[] {
+  const needle = linkNeedle(q), out: number[] = [];
+  if (!needle) return out;
+  for (let at = lower.indexOf(needle); at !== -1 && out.length < limit; at = lower.indexOf(needle, at + 1)) out.push(at);
+  return out;
+}
+export const linkPlace = (lower: string, q: string, at: number): number => linkHits(lower, q).filter((x) => x < at).length;
 export function literalLink(r: Pick<IndexRow, "text" | "lower">, at: number, end: number): { q: string; nth: number } {
   const q = r.text.slice(at, end);
-  return { q, nth: searchHits(r.lower, parseSearchQuery(q)).filter((x) => x < at).length };
+  return { q, nth: linkPlace(r.lower, q, at) };
 }
-/* an exact match's link: the query, or for one found by its word-edge
-   markers the words as the page has them, a link's highlight being literal */
-export function exactLink(rows: readonly IndexRow[], query: string): (r: Result) => { q: string; nth: number } {
-  const p = parseSearchQuery(query);
-  if (!p.left && !p.right) return (r) => ({ q: query, nth: r.nth });
-  const byKey = new Map(rows.map((x) => [x.date + "\u0000" + x.tag, x]));
-  return (r) => {
-    const row = byKey.get(r.date + "\u0000" + r.tag);
-    const at = row ? searchHits(row.lower, p, r.nth + 1)[r.nth] : undefined;
-    return row && at !== undefined ? literalLink(row, at, at + p.needle.length) : { q: query, nth: r.nth };
-  };
+export interface Run { text: string; mark: boolean }
+const SNIP = 30;
+export function runsAround(text: string, at: number, end: number, marks: readonly (readonly [number, number])[]): Run[] {
+  const start = Math.max(0, at - SNIP), stop = Math.min(text.length, end + SNIP), out: Run[] = [];
+  if (start > 0) out.push({ text: "…", mark: false });
+  let i = start;
+  for (const [a, b] of marks) {
+    if (a > i) out.push({ text: text.slice(i, a), mark: false });
+    out.push({ text: text.slice(a, b), mark: true });
+    i = b;
+  }
+  out.push({ text: text.slice(i, stop) + (stop < text.length ? "…" : ""), mark: false });
+  return out.filter((r) => r.text);
 }
 /* the most matches one query collects: a common word matches millions of
    times, a row each. Over a store of 20,598 entries in Helium a capped
    answer drew in 0.2 s at 200 rows, 0.65 s at 10,000 and 1.5 s at 20,000 */
 export const SEARCH_CAP = 10_000;
-export interface Result { date: string; tag: string | null; nth: number; snippet: string }
+/* a passage found: `at` its place in the page's text, `q` and `nth` its
+   link, `runs` the text around it with the query's words marked */
+export interface Result { date: string; tag: string | null; at: number; q: string; nth: number; runs: Run[] }
 /* query in, matches out: one per occurrence with its index, so the jump
    lands on THAT occurrence; a snippet windowed 30 either side in the
    original case. ONE past the cap is collected, to tell "exactly the cap"
@@ -117,33 +130,23 @@ export function searchEntries(index: IndexRow[], query: string, scope: Scope): R
   const p = parseSearchQuery(query);
   const results: Result[] = [];
   if (!p.needle) return results;
-  for (let i = 0; i < index.length && results.length <= SEARCH_CAP; i++) if (inScope(index[i], scope)) collect(results, index[i], p);
+  for (let i = 0; i < index.length && results.length <= SEARCH_CAP; i++) if (inScope(index[i], scope)) collect(results, index[i], p, query);
   return results;
 }
-function snippetAt(text: string, at: number, len: number): string {
-  const start = Math.max(0, at - 30), end = Math.min(text.length, at + len + 30);
-  return (start > 0 ? "…" : "") + text.slice(start, end) + (end < text.length ? "…" : "");
+/* the hits wholly within a hit's window, walked out from it: the hits are
+   in order, and a common word has thousands on a page */
+function wholeNear(hits: number[], h: number, len: number): [number, number][] {
+  let lo = h, hi = h;
+  while (lo > 0 && hits[lo - 1] >= hits[h] - SNIP) lo--;
+  while (hi + 1 < hits.length && hits[hi + 1] + len <= hits[h] + len + SNIP) hi++;
+  return hits.slice(lo, hi + 1).map((x) => [x, x + len]);
 }
-function collect(results: Result[], e: IndexRow, p: Query): void {
-  const hits = searchHits(e.lower, p, SEARCH_CAP + 1 - results.length);
+/* an exact match's link: the query, or for one found by its word-edge
+   markers the page's own words */
+function collect(results: Result[], e: IndexRow, p: Query, query: string): void {
+  const hits = searchHits(e.lower, p, SEARCH_CAP + 2 + SNIP - results.length), len = p.needle.length, marked = p.left || p.right;
   for (let h = 0; h < hits.length && results.length <= SEARCH_CAP; h++) {
-    results.push({ date: e.date, tag: e.tag, nth: h, snippet: snippetAt(e.text, hits[h], p.needle.length) });
+    const at = hits[h], link = marked ? literalLink(e, at, at + len) : { q: query, nth: h };
+    results.push({ date: e.date, tag: e.tag, at, ...link, runs: runsAround(e.text, at, at + len, wholeNear(hits, h, len)) });
   }
-}
-/* a snippet cut into plain and marked runs under the SAME parse the row
-   was built under — best-effort at the "…" edges, cosmetic, never nth (pin:
-   search.test › snippetRuns) */
-export function snippetRuns(snippet: string, query: string): { text: string; mark: boolean }[] {
-  const p = parseSearchQuery(query);
-  if (!p.needle) return [{ text: snippet, mark: false }];
-  const out: { text: string; mark: boolean }[] = [];
-  let i = 0;
-  for (const at of searchHits(searchFold(snippet), p)) {
-    if (at < i) continue;
-    if (at > i) out.push({ text: snippet.slice(i, at), mark: false });
-    out.push({ text: snippet.slice(at, at + p.needle.length), mark: true });
-    i = at + p.needle.length;
-  }
-  if (i < snippet.length) out.push({ text: snippet.slice(i), mark: false });
-  return out;
 }

@@ -22,7 +22,7 @@ import { said, type Said } from "../model/alertText.ts";
 
 export function bookmarkLabel(key: string, journal: Journal): string {
   const p = bookmarkParts(key);
-  return resultLabel({ date: p.date, tag: p.tag, nth: 0, snippet: "" }, SCOPE_EVERYTHING, journal);
+  return resultLabel(p, SCOPE_EVERYTHING, journal);
 }
 export function bookmarkLinkLabel(key: string, journal: Journal): string {
   const p = bookmarkParts(key);

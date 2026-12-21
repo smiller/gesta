@@ -1,29 +1,24 @@
-/* the document flattened and the query parsed as the index's were, so nth
-   lines up (pin: highlight.test › what selectionLink minted, findHit lands
-   on). honorMarkers tells a live search-box jump (an edge "_" is a boundary
-   marker) from a deep-link replay (the passage is LITERAL text less its footnote marks, and an old
-   link's nth, counted under substring rules, still lands) (pin:
-   highlight.test › a deep link replays literally) */
+/* the document flattened as the index's rows were, so a link's place
+   counts over the same text (pin: highlight.test › what selectionLink
+   minted, findHit lands on) */
 import type { Node } from "prosemirror-model";
 import { Plugin, PluginKey, TextSelection, type Command, type EditorState, type Transaction } from "prosemirror-state";
 import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
 import { flattenDoc, flatRange } from "../model/flatten.ts";
-import { parseSearchQuery, searchFold, searchHits, withoutNoteMarks } from "../store/search.ts";
+import { linkHits, linkNeedle, searchFold } from "../store/search.ts";
 
-export function findHit(doc: Node, query: string, nth: number, honorMarkers: boolean): { from: number; to: number } | null {
-  const p = honorMarkers ? parseSearchQuery(query) : { needle: searchFold(withoutNoteMarks(query || "").trim()), left: false, right: false };
-  if (!p.needle) return null;
+export function findHit(doc: Node, query: string, nth: number): { from: number; to: number } | null {
   const flat = flattenDoc(doc);
-  const hits = searchHits(searchFold(flat.text), p, nth + 1);
+  const hits = linkHits(searchFold(flat.text), query, nth + 1);
   if (nth >= hits.length) return null;
-  return flatRange(flat, hits[nth], p.needle.length);
+  return flatRange(flat, hits[nth], linkNeedle(query).length);
 }
 /* NO SCROLL HERE: the selection's box is not yet where it will be a frame
    after the mount, and a scroll here landed a reference link into Paradise
    Lost 1.254 at the top of the book (pin: reference paste › a link deep
    into a long entry followed) */
-export function highlightIn(view: EditorView, query: string, nth: number, honorMarkers: boolean): boolean {
-  const hit = findHit(view.state.doc, query, nth, honorMarkers);
+export function highlightIn(view: EditorView, query: string, nth: number): boolean {
+  const hit = findHit(view.state.doc, query, nth);
   if (!hit) return false;
   view.focus();
   view.dispatch(jumpTo(view.state, hit.from, hit.to, !view.editable));

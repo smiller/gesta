@@ -21,7 +21,7 @@
   <ul>
     {#each items as { r, i } (i)}
       <li class="hit" class:active={i === active} bind:this={hits[i]}>
-        <a href={rowHref(r.result, r.q)}><span class="where">{r.where}</span><span class="snip">{#each r.runs as run, k (k)}{#if run.mark}<mark>{run.text}</mark>{:else}{run.text}{/if}{/each}</span></a>
+        <a href={rowHref(r.result)}><span class="where">{r.where}</span><span class="snip">{#each r.result.runs as run, k (k)}{#if run.mark}<mark>{run.text}</mark>{:else}{run.text}{/if}{/each}</span></a>
       </li>
     {/each}
   </ul>

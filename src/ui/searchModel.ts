@@ -40,7 +40,7 @@ export function scopeWord(scope: Scope): string {
 }
 export const pageHref = (sr: Pick<SearchState, "query" | "options" | "scopeAt">): string =>
   searchPageHash(sr.query.trim(), scopeWord(sr.options[sr.scopeAt]?.scope ?? SCOPE_EVERYTHING));
-export const rowHref = (r: Result, q: string): string => entryHash(r.date, r.tag, { q, nth: r.nth });
+export const rowHref = (r: Result): string => entryHash(r.date, r.tag, { q: r.q, nth: r.nth });
 export function scopeAtWord(options: ScopeOption[], word: string): number {
   return Math.max(0, options.findIndex((o) => scopeWord(o.scope) === word));
 }
@@ -92,7 +92,7 @@ function pageLabel(date: string, tag: string, scope: Scope, journal: Journal): s
   const mid = parts.parent === parts.name ? "" : trimLabel(tagParts(parts.parent!).leaf, LABEL_CAP) + " › ";
   return scopeNames(scope, date, parts.name) ? mid + leaf : book + " › " + mid + leaf;
 }
-export function resultLabel(r: Result, scope: Scope, journal: Journal): string {
+export function resultLabel(r: Pick<Result, "date" | "tag">, scope: Scope, journal: Journal): string {
   if (isDayKey(r.date)) return r.tag ? r.date + " · " + trimLabel(r.tag, LABEL_CAP) : r.date;
   return r.tag ? pageLabel(r.date, r.tag, scope, journal) : "";
 }

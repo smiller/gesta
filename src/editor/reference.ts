@@ -7,6 +7,8 @@ import { blockUnits, paragraphAt, paragraphOf, hasFacing, type Unit, type Side }
 import { referenceLabel, mdLabel, type Journal, type Place } from "../store/reference.ts";
 import { conventionsOf, type Conventions } from "../store/conventions.ts";
 import { entryHash, type Highlight } from "../store/keys.ts";
+import { linkPlace, searchFold } from "../store/search.ts";
+import { flattenDoc } from "../model/flatten.ts";
 import { passageAt, quotation, inkBetween, type Passage, type Refusal } from "./passage.ts";
 import { pages, type Page } from "./pages.ts";
 
@@ -169,14 +171,11 @@ function numbersOver(p: Passage): PageLabelRun | null {
   const range = pageRange({ doc: p.doc, from: Math.min(p.from, rows[0].pos), to: Math.max(p.to, last.pos + last.node.nodeSize) });
   return range && range.kind !== "page" ? range : null;
 }
-/* counted as a literal substring (pin: reference.test › selectionLink) */
 export function selectionLink(doc: Node, from: number, to: number): Highlight | null {
   const q = doc.textBetween(from, to, " ", " ").replace(/\s+/g, " ").trim();
   if (!q) return null;
-  const before = doc.textBetween(0, from, " ", " ").replace(/\s+/g, " ");
-  let nth = 0, i = -1;
-  while ((i = before.indexOf(q, i + 1)) !== -1) nth++;
-  return { q, nth };
+  const flat = flattenDoc(doc), at = flat.pos.findIndex((p) => p != null && p >= from);
+  return { q, nth: linkPlace(searchFold(flat.text), q, at < 0 ? flat.text.length : at) };
 }
 /* the entry's hash as a markdown link TARGET: a paren in a tag would close
    the (url) early on paste */

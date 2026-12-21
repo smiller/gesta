@@ -6,7 +6,7 @@ import type { Journal } from "../store/reference.ts";
 import type { Screen } from "./screen.svelte.ts";
 import type { Alerts, Progress } from "./alertLedger.svelte.ts";
 import type { IndexBuild } from "../store/indexBuild.ts";
-import { searchEntries, snippetRuns, exactLink, SCOPE_EVERYTHING, type IndexRow, type Scope } from "../store/search.ts";
+import { searchEntries, SCOPE_EVERYTHING, type IndexRow, type Scope } from "../store/search.ts";
 import { closeAsked } from "../store/closeMatch.ts";
 import { closeResults } from "../store/closeResults.ts";
 import type { NearBuild } from "../store/nearBuild.ts";
@@ -76,17 +76,13 @@ export function searchActs(d: SearchDeps): SearchRow {
   interface Asked { n: number; q: string; rows: IndexRow[]; scope: Scope; exact: Row[] }
   const answerClose = ({ n, q, rows, scope, exact }: Asked): void => {
     if (n !== answers || sr.answered !== q) return;
-    const close = closeResults(near.pages(rows), q, scope).map((c): Row => ({ result: c, where: resultLabel(c, scope, journal), runs: c.runs, q: c.q, close: true }));
+    const close = closeResults(near.pages(rows), q, scope).map((result): Row => ({ result, where: resultLabel(result, scope, journal), close: true }));
     sr.list = searchList(exact, close, "answered", sr.list.active);
     sr.close = "answered";
   };
   const showResults = (q: string): void => {
     const scope = scopeNow(), rows = index.rows();
-    const link = exactLink(rows, q);
-    const exact = searchEntries(rows, q, scope).map((result): Row => {
-      const l = link(result);
-      return { result: { ...result, nth: l.nth }, where: resultLabel(result, scope, journal), runs: snippetRuns(result.snippet, q), q: l.q, close: false };
-    });
+    const exact = searchEntries(rows, q, scope).map((result): Row => ({ result, where: resultLabel(result, scope, journal), close: false }));
     sr.close = closeAsked(q) ? "pending" : "unasked";
     sr.list = searchList(exact, [], sr.close);
     const asked: Asked = { n: ++answers, q, rows, scope, exact };
@@ -147,10 +143,9 @@ export function searchActs(d: SearchDeps): SearchRow {
     const row = sr.list.rows[i];
     if (!row) return;
     openRow(false);
-    /* a close row's words are the page's own, found as written */
-    session.jump(row.result.date, row.result.tag, { q: row.q, nth: row.result.nth }, !row.close);
+    session.jump(row.result.date, row.result.tag, { q: row.result.q, nth: row.result.nth });
   };
-  const rowHash = (i: number): string => rowHref(sr.list.rows[i].result, sr.list.rows[i].q);
+  const rowHash = (i: number): string => rowHref(sr.list.rows[i].result);
   const enterSearch = (newTab = false): void => {
     flushScan();
     if (sr.list.active < 0) return;
