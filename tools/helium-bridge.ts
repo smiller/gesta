@@ -51,6 +51,9 @@ async function launch(url: string, fn: (page: Page) => Promise<Record<string, un
   await page.goto(url);
   /* the WARM, not the primed open: the store count and the status are read at every step */
   await page.waitForFunction(() => window.__published("probe").includes("all;") || window.__published("probe").includes("fail"), null, { timeout: 15000 }).catch(() => logs.push("no warm"));
+  /* and the entry: a refused book's fallback to today lands after the warm,
+     and a read before it saw no entry (pin: bridge › an unknown book under a known author) */
+  await page.waitForFunction(() => window.__published("entry") != null, null, { timeout: 15000 }).catch(() => logs.push("no entry"));
   const out = await fn(page);
   if (logs.length) out.logs = logs;
   await ctx.close();
