@@ -258,3 +258,11 @@ test("a tab hands over only the answer it holds for that query and scope, its cl
   const close = await asked("Maecenas, atavis edite regibus", { at: { date: "commonplace", tag: "Horace" } });
   expect([close.sr.close, close.row.handOver("Maecenas, atavis edite regibus", "commonplace/Horace")]).toEqual(["pending", null]);
 });
+
+test("leaving an entry leaves no search behind: no query, rows or answer, and nothing owed lands later", async () => {
+  const { sr, row } = await asked("Maecenas, atavis edite regibus", { at: { date: "commonplace", tag: "Horace" } });
+  row.query("Maecenas");
+  row.left();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect([sr.query, sr.list.rows.length, sr.answered, sr.close]).toEqual(["", 0, null, "unasked"]);
+});

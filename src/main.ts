@@ -20,7 +20,6 @@ import { bookmarkStore } from "./store/bookmarkStore.ts";
 import { alertLedger } from "./ui/alertLedger.svelte.ts";
 import { copyText } from "./ui/clipboard.ts";
 import { screenState } from "./ui/screen.svelte.ts";
-import { noList } from "./ui/resultsListModel.ts";
 import { loadErrors, refuseCold } from "./ui/journalLoad.ts";
 import { mastheadModel, searchPageMasthead } from "./ui/mastheadModel.ts";
 import { lifecycle } from "./ui/lifecycle.ts";
@@ -264,7 +263,7 @@ const refreshMasthead = (): void => {
 };
 /* the search's query belongs to the entry left */
 const leftEntry = (): void => {
-  Object.assign(screen.search, { query: "", list: noList });
+  acts.search.left();
   overlay.open("navigated");
 };
 const entryShown = (stored: string, ekey: string): void => {

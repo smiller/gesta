@@ -43,6 +43,7 @@ export interface SearchRow {
   reanswer(): void;
   openPage(newTab: boolean): void;
   arrived(): void;
+  left(): void;
   /* the answer drawn for this query and scope, settled, to hand to a tab still loading */
   handOver(q: string, scope: string): Handed | null;
 }
@@ -182,5 +183,6 @@ export function searchActs(d: SearchDeps): SearchRow {
     /* the scopes listed again: the load lists books the row opened without */
     reanswer: () => { if (!sr.open) return; listScopes(sr.scope); renderSearch(); },
     openPage, arrived, handOver,
+    left: () => { cancelScan(); handed = null; Object.assign(sr, { query: "", list: noList, answered: null, close: "unasked" }); },
   };
 }
