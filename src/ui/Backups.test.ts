@@ -7,7 +7,7 @@ const none = (): void => {};
 const draw = (patch: Partial<ReturnType<typeof screenState>["backups"]>): string => {
   const screen = screenState(5);
   Object.assign(screen.backups, patch);
-  return render(Backups, { props: { backups: screen.backups, onSetup: none, onResume: none, onSweep: none, onOpen: none, onClose: none } }).body.replace(/<!--[^>]*-->/g, "");
+  return render(Backups, { props: { backups: screen.backups, onSetup: none, onResume: none, onSweep: none, onOpen: none, onClose: none, onEscape: none } }).body.replace(/<!--[^>]*-->/g, "");
 };
 const pic = (name: string, src: string | null, key = "journal/2026/" + name) => ({ key, name, src });
 

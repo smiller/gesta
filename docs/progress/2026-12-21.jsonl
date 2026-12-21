@@ -89,3 +89,11 @@
 {"at":"2026-12-21T17:28","ev":"done","id":"U64.4","commits":["076b45b"]}
 {"at":"2026-12-21T17:28","ev":"done","id":"U64","commits":["076b45b"]}
 {"at":"2026-12-21T17:28","ev":"done","id":"B2","commits":["076b45b"]}
+{"at":"2026-12-21T17:29","ev":"start","id":"U98"}
+{"at":"2026-12-21T17:31","ev":"start","id":"U99"}
+{"at":"2026-12-21T17:31","ev":"add","id":"S39","list":"S","title":"A deleted entry's link that stood alone in a list leaves an empty bullet","detail":"Asked: found 17:35 (not asked), in U99's test: deleting commonplace A/B whose parent's page holds '- [B](#commonplace/A/B)' leaves '- '. Why: removeRun (src/store/links.ts) takes the emptied paragraph with the link, but in a list item the paragraph is the item's only child, so an empty one stands. Done when: a list item emptied by the delete goes with it, a list emptied of its last item too."}
+{"at":"2026-12-21T17:37","ev":"add","id":"F14","list":"F","title":"Open as a page read no cursor in the Search box, once","detail":"Asked: found 17:36 (not asked), in U98 and U99's verdict: 'Open as a page' read cursor none where the approved run reads 'on input'; the replay, unchanged, read it as approved. Kept at tools/out/helium-failed/corner-2026-12-21-173614.txt. Why: the page opening may take the focus a moment before the Search box has it back, and the step reads between the two (inferred). Done when: the step waits for the box to hold the focus, or the app is found to lose it, measured over several runs."}
+{"at":"2026-12-21T17:37","ev":"watch","id":"F14","text":"section read otherwise — search results page"}
+{"at":"2026-12-21T17:38","ev":"detail","id":"S38","text":"Asked: found 17:23 (not asked), in U64.4; measured 17:38 at an 800 px window with one alert up. Why: a panel's top counts the alert area and its max-height only the masthead, so bookmarks (15 or more) and shortcuts (15 or more) end 61 px under the window, the last row out of sight however far it is scrolled; backups the same once its pictures fill it. Backups does not take the keys on opening either. Done when: the three use the help's height rule, read in Helium with an alert standing."}
+{"at":"2026-12-21T17:41","ev":"start","id":"S38"}
+{"at":"2026-12-21T17:41","ev":"start","id":"S39"}

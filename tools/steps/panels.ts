@@ -1,4 +1,4 @@
-import { section, page, A, R, S, log, go, wheelTo, setAnswer, rest, settled, saidText } from "./kit.ts";
+import { section, page, A, R, S, log, go, wheelTo, setAnswer, rest, settled, saidText, keep, seed } from "./kit.ts";
 
 section("shortcuts", async () => {
   /* shortcuts: ⌃⌘S with an empty table opens the editor; a table saved; a code typed and Enter inserts at the caret */
@@ -94,12 +94,27 @@ section("bookmarks damaged", async () => {
   await go("2026-09-06");
 });
 section("backups", async () => {
-  /* the backups panel: the button opens the panel; unconfigured, the setup button alone; Escape closes */
+  /* the backups panel: the button opens the panel, the keys in it; unconfigured, the setup button alone; Escape closes, the keys back in the entry */
   await page.click(S.backupsButton);
   await rest(page);
   await log("backups", await R.backups(page));
   await page.keyboard.press("Escape");
   await log("Escape", { panel: await R.backupsOpen(page) });
+});
+section("panels above the window's foot", async () => {
+  /* each panel longer than the window, an alert standing: its foot stays on screen */
+  await keep("bookmarks", JSON.stringify(Array.from({ length: 20 }, (_, i) => ({ key: "2026-08-" + (i + 1 + "").padStart(2, "0"), alias: "b" + i }))));
+  await keep("shortcuts", Array.from({ length: 20 }, (_, i) => "k" + i + ": expansion " + i).join("\n"));
+  await seed({});
+  await page.setViewportSize({ width: 1000, height: 400 });
+  await page.keyboard.press("Control+Meta+c");
+  await rest(page);
+  const foot = async (label: string, open: () => Promise<void>) => { await open(); await rest(page); await log(label + " longer than the window", await R.panelFoot(page)); await page.keyboard.press("Escape"); await rest(page); };
+  await foot("bookmarks", () => page.keyboard.press("Control+Meta+b"));
+  await foot("shortcuts", () => page.keyboard.press("Control+Meta+s"));
+  await foot("help", () => page.keyboard.press("Control+Meta+h"));
+  await foot("backups", () => page.click(S.backupsButton));
+  await page.setViewportSize({ width: 1000, height: 600 });
 });
 section("help", async () => {
   /* help: ⌃⌘H opens the panel over the entry and closes the menu, the keys in it; the down arrow scrolls it; Escape closes it, the keys back in the entry; opened again it starts at its top; a section clicked in its contents comes to the top, and the link at the last one's end, in reach with an alert standing, goes back to the help's top, the keys still in the panel */

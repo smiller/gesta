@@ -80,8 +80,14 @@ export function moveConfirm(e: Shown, to: string, plan: { moved: number; into: b
   const into = plan.into ? " Its own text goes after the text there." : "";
   return "Move the " + entryNoun(e.date, e.tag) + " “" + e.shown + "”" + subsText(sub, plan.moved) + " to " + to + "?" + into + twinsText(sub, plan.twins);
 }
-export function deleteConfirm(date: string, tag: string, shown: string): string {
-  return nsOf(date) ? "Delete the " + entryNoun(date, tag) + ' "' + shown + '"?' : 'Delete the entry "' + shown + '" for this day?';
+const LINKING_CAP = 5;
+function linkingText(linking: string[]): string {
+  if (!linking.length) return "";
+  const more = linking.length - LINKING_CAP;
+  return "\n\nLinks to it in " + counted(linking.length, " other entry", " other entries") + " will be left as they are:\n" + linking.slice(0, LINKING_CAP).join("\n") + (more > 0 ? "\nand " + more + " more" : "");
+}
+export function deleteConfirm(date: string, tag: string, shown: string, linking: string[] = []): string {
+  return (nsOf(date) ? "Delete the " + entryNoun(date, tag) + ' "' + shown + '"?' : 'Delete the entry "' + shown + '" for this day?') + linkingText(linking);
 }
 export function deleteLanding(date: string, tag: string): { date: string; tag: string | null } {
   const ns = nsOf(date);

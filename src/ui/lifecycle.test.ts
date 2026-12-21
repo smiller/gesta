@@ -653,6 +653,38 @@ describe("rename moves a page with its sub-entries", () => {
 });
 
 describe("a day's tagged entry renamed", () => {
+  it("every link to it follows, on its day and elsewhere, a line in it included, the day's label alone taking the new name, and says how many", async () => {
+    const w = await world({ at: ["2026-09-05", "draft"], entries: {
+      "2026-09-05": "[draft](#2026-09-05/draft) and [this](#2026-09-05/draft)\n",
+      "2026-09-05/draft": "see [draft](#2026-09-05/draft)\n",
+      "2026-09-05/draft two": "[draft](#2026-09-05/draft%20two)\n",
+      "2026-09-06": "[line 3](#2026-09-05/draft?line=3)\n",
+      "commonplace/Books": "[draft](#2026-09-05/draft) and [two](#2026-09-05/draft%20two)\n",
+    } });
+    w.answer("final cut");
+    await w.life.rename();
+    expect(w.md("2026-09-05")).toBe("[final cut](#2026-09-05/final%20cut) and [this](#2026-09-05/final%20cut)");
+    expect(w.md("2026-09-05/final cut")).toBe("see [final cut](#2026-09-05/final%20cut)");
+    expect(w.md("2026-09-05/draft")).toBeNull();
+    expect(w.md("2026-09-05/draft two")).toBe("[draft](#2026-09-05/draft%20two)\n");
+    expect(w.md("2026-09-06")).toBe("[line 3](#2026-09-05/final%20cut?line=3)");
+    expect(w.md("commonplace/Books")).toBe("[draft](#2026-09-05/final%20cut) and [two](#2026-09-05/draft%20two)");
+    expect(w.log.at(-1)).toBe("succeed renamed to 2026-09-05/final cut — 1 entry, links updated in 3 others");
+  });
+  it("a link that cannot be rewritten is named in an error, the entry renamed", async () => {
+    const w = await world({ at: ["2026-09-05", "draft"], entries: { "2026-09-05/draft": "text\n", "commonplace/Books": "[draft](#2026-09-05/draft)\n" }, failSet: "commonplace/Books" });
+    w.answer("final");
+    await w.life.rename();
+    expect(w.md("2026-09-05/final")).toBe("text");
+    expect(w.log.at(-1)).toBe("error renamed to 2026-09-05/final — 1 entry; 1 link not updated: commonplace/Books");
+  });
+  it("its pictures go with it, named for its new name", async () => {
+    const w = await world({ at: ["2026-09-05", "draft"], entries: { "2026-09-05/draft": "![](2026-09-05--draft-img-1.webp)\n" }, pics: { "journal/2026/2026-09-05--draft-img-1.webp": "p" } });
+    w.answer("final");
+    await w.life.rename();
+    expect(w.md("2026-09-05/final")).toBe("![](2026-09-05--final-img-1.webp)");
+    expect(w.pics).toEqual({ "journal/2026/2026-09-05--final-img-1.webp": "p" });
+  });
   it("a write under the new name that does not land keeps what was typed meanwhile under the old name", async () => {
     const w = await world({ at: ["2026-09-05", "draft"], entries: { "2026-09-05": "[draft](#2026-09-05/draft)\n", "2026-09-05/draft": "text\n" }, failSet: "2026-09-05/final" });
     w.typeMeanwhile("text and more\n");
@@ -680,6 +712,24 @@ describe("delete", () => {
     await no.life.remove();
     expect(no.asked).toEqual(['Delete the sub-entry "B"?']);
     expect(no.log).toEqual([]);
+  });
+  it("names the other entries that link to it before it asks, and leaves their links; its parent's, to it or a blank sub-entry of it, go", async () => {
+    const books = "[the essay](#commonplace/A/B?line=2)\n";
+    const w = await world({ at: ["commonplace", "A/B"], entries: {
+      "commonplace/A": "- [B](#commonplace/A/B)\n- [x](#commonplace/A/B/x)\n- [Bee](#commonplace/A/Bee)\n", "commonplace/A/B": "[own](#commonplace/A/B)\n", "commonplace/A/B/x": "",
+      "2026-09-06": "[x](#commonplace/A/B/x)\n", "commonplace/Books": books, "commonplace/Code": "`#commonplace/A/B`\n",
+    } });
+    w.answer(true);
+    await w.life.remove();
+    expect(w.asked).toEqual(['Delete the sub-entry "B"?\n\nLinks to it in 2 other entries will be left as they are:\n2026-09-06\nBooks']);
+    expect(w.md("commonplace/Books")).toBe(books);
+    expect(w.md("commonplace/A")).toBe("- [Bee](#commonplace/A/Bee)");
+  });
+  it("a day's tagged entry names what links to it from elsewhere, its own day aside", async () => {
+    const w = await world({ at: ["2026-09-05", "draft"], entries: { "2026-09-05": "[draft](#2026-09-05/draft)\n", "2026-09-05/draft": "text\n", "commonplace/Books": "[draft](#2026-09-05/draft)\n" } });
+    w.answer(false);
+    await w.life.remove();
+    expect(w.asked).toEqual(['Delete the entry "draft" for this day?\n\nLinks to it in 1 other entry will be left as they are:\nBooks']);
   });
   it("tells the kept state the entry and its sub-entries are gone, the landing its open, BEFORE removing, then flushes, unlinks the host, refreshes, redraws, focuses", async () => {
     const w = await world({ at: ["commonplace", "A/B"], entries: { "commonplace/A": "- [B](#commonplace/A/B)\n", "commonplace/A/B": "body\n", "commonplace/A/B/x": "" } });

@@ -4,14 +4,15 @@
   import { onMount } from "svelte";
   import type { Screen } from "./screen.svelte.ts";
   import { backupsLines } from "./backupsModel.ts";
-  let { backups, onSetup, onResume, onSweep, onOpen, onClose }: { backups: Screen["backups"]; onSetup: () => void; onResume: () => void; onSweep: () => void; onOpen: () => void; onClose: () => void } = $props();
+  let { backups, onSetup, onResume, onSweep, onOpen, onClose, onEscape }: { backups: Screen["backups"]; onSetup: () => void; onResume: () => void; onSweep: () => void; onOpen: () => void; onClose: () => void; onEscape: () => void } = $props();
+  let panel: HTMLElement | undefined = $state();
   /* the panel stands exactly while this is mounted, however it is closed */
-  onMount(() => { onOpen(); return onClose; });
+  onMount(() => { onOpen(); panel?.focus({ preventScroll: true }); return onClose; });
   const lines = $derived(backupsLines(backups));
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
-<section class="helppanel backups" role="dialog" aria-label="Backups">
+<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_to_interactive_role, a11y_no_noninteractive_element_interactions -->
+<section class="helppanel backups" tabindex="-1" role="dialog" aria-label="Backups" bind:this={panel} onkeydown={(e) => { if (e.key === "Escape") onEscape(); }}>
   <h2>Backups</h2>
   <div class="backups-auto">
     {#each lines.top as line (line.role)}
@@ -44,7 +45,7 @@
     left: 50%;
     transform: translateX(-50%);
     width: min(680px, calc(100% - 28px));
-    max-height: calc(100vh - var(--masthead-h) - 52px);
+    max-height: calc(100vh - var(--alert-area-bottom, var(--masthead-h)) - 52px);
     overflow: auto;
     background: var(--card-bg);
     border: 1px solid var(--rule);
@@ -54,6 +55,7 @@
     font-family: var(--serif);
     color: var(--ink);
   }
+  .helppanel:focus { outline: none; }
   h2 { font-size: 1.25em; margin: 0.9em 0 0.1em; }
   .backups-auto { margin: 0 0 1em; }
   .backups-auto button { margin-right: 0.5em; font-family: var(--sans); font-size: 0.85em; color: var(--accent); background: none; border: 1px solid var(--rule); border-radius: 4px; padding: 3px 10px; cursor: pointer; }

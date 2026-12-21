@@ -37,3 +37,7 @@ code, "do it once from the help and once from the code and compare".
   found the panel's foot 61 px under the window while an alert stood, its
   height counted from the masthead and its top from the alert area; both now
   count the alert area. Bookmarks, shortcuts and backups have the old rule.
+- 17:42 — S38 (asked: yes): bookmarks, shortcuts and backups count the alert
+  area in their height as the help does; the backups panel takes the keys on
+  opening, and Escape puts the cursor back in the entry. The Helium step read
+  `onScreen: false` for the three before, `true` after.

@@ -18,7 +18,7 @@
   import Backups from "./Backups.svelte";
   import Menu from "./Menu.svelte";
   import { isMenu, type CloseReason, type MenuItem, type MenuName, type Opened } from "./menuModel.ts";
-  let { screen, onToday, onExport, onImport, onInterval, onLines, onOpener, onCloseOpened, onHelpEscape, menus, search, goto, gotoToolbar, replace, bookmarks, shortcuts, backups, onCreate, onRename, onDelete, reader = null }: {
+  let { screen, onToday, onExport, onImport, onInterval, onLines, onOpener, onCloseOpened, onPanelEscape, menus, search, goto, gotoToolbar, replace, bookmarks, shortcuts, backups, onCreate, onRename, onDelete, reader = null }: {
     screen: Screen;
     /* the read-only page: a new bundle picked */
     reader?: { onOpen: (file: File) => void; onWalk: (dir: "prev" | "next") => void } | null;
@@ -28,7 +28,7 @@
     onLines: (open: boolean) => void;
     onOpener: (ns: Opened) => void;
     onCloseOpened: () => void;
-    onHelpEscape: () => void;
+    onPanelEscape: () => void;
     menus: { onKey: (e: KeyboardEvent) => boolean; onHover: (i: number) => void; onChoose: (i: number) => void; onClose: (reason: CloseReason) => void; onMounted: (menuRight: number) => void; items: (name: MenuName) => MenuItem[] };
     search: { onToggle: (open: boolean) => void; onQuery: (q: string) => void; onScope: (at: number) => void; onWalk: (dir: 1 | -1) => void; onEnter: () => void; onPick: (i: number) => void; onHover: (i: number) => void };
     goto: { onToggle: (open: boolean) => void; onPick: (level: number, value: string, ns?: string) => void; onTitle: { onQuery: (q: string) => void; onWalk: (dir: 1 | -1) => void; onEnter: () => void; onPick: (i: number) => void; onHover: (i: number) => void } };
@@ -115,10 +115,10 @@
   <span class="page-title" hidden={!screen.masthead.title}>{screen.masthead.title}</span>
   <GotoRow bind:this={gotoRow} goto={screen.goto} {...goto} />
   <Search bind:this={searchRow} search={screen.search} here={screen.here} {...search} />
-  <Help open={screen.opened === "help"} onEscape={onHelpEscape} />
+  <Help open={screen.opened === "help"} onEscape={onPanelEscape} />
   {#if screen.opened === "bookmarks"}<Bookmarks bind:this={bookmarksPanel} bookmarks={screen.bookmarks} {...bookmarks} onLeave={leavePanel} />{/if}
   {#if screen.opened === "shortcuts"}<Shortcuts bind:this={shortcutsPanel} shortcuts={screen.shortcuts} {...shortcuts} onLeave={leavePanel} />{/if}
-  {#if screen.opened === "backups"}<Backups backups={screen.backups} {...backups} />{/if}
+  {#if screen.opened === "backups"}<Backups backups={screen.backups} {...backups} onEscape={onPanelEscape} />{/if}
   {#if isMenu(screen.opened)}
     {@const ns = screen.opened}
     <Menu name={ns} rows={screen.menuRows} empty={screen.menuEmpty} items={menus.items(ns)} sel={screen.menu.sel} {menus} onLeave={leaveMenu} />

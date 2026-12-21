@@ -1,4 +1,4 @@
-import { section, laid, page, ctx, A, R, S, log, go, winY, inView, saidText, wheelTo, setAnswer, MARGIN_SEEDS, rest, settled, keep, seed, landed, jump, closeCorner } from "./kit.ts";
+import { confirms, section, laid, page, ctx, A, R, S, log, go, winY, inView, saidText, wheelTo, setAnswer, MARGIN_SEEDS, rest, settled, keep, seed, landed, jump, closeCorner } from "./kit.ts";
 import { waitShown, waitState } from "../adapters/waits.ts";
 
 section("places", async () => {
@@ -206,6 +206,7 @@ async function backToInlineCodeLines(): Promise<void> {
 }
 section("entries left and renamed", async () => {
   /* what leaving, renaming and deleting do to an entry, a clipboard that refuses, and a page whose site data is blocked */
+  await seed({ "commonplace/Points Back": "See [the long one](#2026-09-05/Long?line=3).\n" });
   await unknownPageLeftUntouched();
   await deletedScrolledPlaceDropped();
   await copyWithClipboardRefused();
@@ -225,12 +226,15 @@ async function unknownPageLeftUntouched(): Promise<void> {
   await landed(page, 1500);
   await wheelTo(900);
   await jump(page, 700);
-  const before = await winY();
+  /* the text's place, not the window's: an alert added scrolls the one to hold the other */
+  const before = await R.lineUnder(page, 260);
   setAnswer("Longer");
   await page.click(S.renameButton);
   await A.waitEntry(page, "2026-09-05/Longer", 5000);
   await rest(page);
-  await log("a long entry renamed, scrolled", { entry: await A.entry(page), stayed: Math.abs((await winY()) - before) < 3 });
+  const after = await R.lineUnder(page, 260);
+  await log("a long entry renamed, scrolled", { entry: await A.entry(page), stayed: after.text === before.text && Math.abs(after.top - before.top) < 3 });
+  await log("a link to it from a commonplace follows", { links: await A.stored(page, "commonplace/Points Back") });
   await wheelTo(600);
   await page.waitForTimeout(700);
   await page.click(S.deleteButton);
@@ -239,6 +243,7 @@ async function unknownPageLeftUntouched(): Promise<void> {
 }
 async function deletedScrolledPlaceDropped(): Promise<void> {
   await log("deleted scrolled: its place dropped", { entry: await A.entry(page), placeKept: await page.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || "[]").some((r: { key: string }) => r.key === "2026-09-05/Longer"); } catch { return null; } }, A.ns + "places") });
+  await log("its delete names the commonplace linking to it, whose link is left", { asked: confirms.at(-1), links: await A.stored(page, "commonplace/Points Back") });
   setAnswer(null);
 }
 async function copyWithClipboardRefused(): Promise<void> {

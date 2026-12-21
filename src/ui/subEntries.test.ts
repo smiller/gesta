@@ -55,6 +55,11 @@ describe("the buttons and the dialogs", () => {
     expect(deleteConfirm("2026-09-07", "Ideas", "Ideas")).toBe('Delete the entry "Ideas" for this day?');
     expect(deleteConfirm("commonplace", "Books/E", "E")).toBe('Delete the sub-entry "E"?');
   });
+  it("a delete lists the entries linking to it, five at most and how many more", () => {
+    const from = ["a", "b", "c", "d", "e", "f", "g"];
+    expect(deleteConfirm("commonplace", "E", "E", from.slice(0, 5))).toBe('Delete the commonplace "E"?\n\nLinks to it in 5 other entries will be left as they are:\na\nb\nc\nd\ne');
+    expect(deleteConfirm("commonplace", "E", "E", from)).toBe('Delete the commonplace "E"?\n\nLinks to it in 7 other entries will be left as they are:\na\nb\nc\nd\ne\nand 2 more');
+  });
   it("an author is re-filed: the prompt says it files and sorts", () => {
     expect(renamePrompt("bookshelf", "C. P. Cavafy", "C. P. Cavafy")).toBe("File and sort “C. P. Cavafy” under:");
     expect(renamePrompt("bookshelf", "Milton, John", "John Milton")).toBe("File and sort “John Milton” under:");

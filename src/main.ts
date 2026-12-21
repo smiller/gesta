@@ -145,7 +145,7 @@ const masthead = mount(Masthead, { target: document.body, anchor: document.query
   /* the row closed by its own label hands the keys back as ⌃⌘L does
      (pin: where the keys go › Line numbering closed by its label) */
   onLines: (open: boolean) => acts.lines(open),
-  onOpener: (ns: Opened) => acts.opener(ns), onCloseOpened: closeOpened, onHelpEscape: () => { closeOpened(); session.focusText(); }, menus: {
+  onOpener: (ns: Opened) => acts.opener(ns), onCloseOpened: closeOpened, onPanelEscape: () => { closeOpened(); session.focusText(); }, menus: {
     onKey: (e: KeyboardEvent) => acts.menus.key(e), onHover: (i: number) => acts.menus.hover(i), onChoose: (i: number) => acts.menus.choose(i),
     onClose: (reason: CloseReason) => acts.menus.close(reason), onMounted: (right: number) => acts.menus.mounted(right), items: (name: MenuName) => acts.menus.items(name),
   },

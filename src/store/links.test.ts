@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { linkRuns, rewriteLinks, retargetLinks, relabelLinks } from "./links.ts";
+import { linkRuns, rewriteLinks, dropLinks, relabelLinks } from "./links.ts";
 import { parseMarkdown } from "../model/parse.ts";
 
 describe("linkRuns", () => {
@@ -8,31 +8,20 @@ describe("linkRuns", () => {
     expect(runs.map((r) => [r.href, r.text])).toEqual([["#commonplace/B/E", "the essay"], ["https://x.org/", "x"], ["#commonplace/B/E", "again"]]);
   });
 });
-describe("retargetLinks", () => {
-  it("an address that names a place in the entry moves with it, or goes with it, keeping what it names", () => {
-    const md = "[a](#bookshelf/A/One?line=7) and [b](#bookshelf/A/One?h=x) and [c](#bookshelf/A/Oneself?line=7).";
-    expect(retargetLinks(md, { href: "#bookshelf/A/One", label: "One" }, { href: "#bookshelf/A/Two", label: "Two" }))
-      .toBe("[a](#bookshelf/A/Two?line=7) and [b](#bookshelf/A/Two?h=x) and [c](#bookshelf/A/Oneself?line=7).");
-    expect(retargetLinks(md, { href: "#bookshelf/A/One", label: "One" }, null)).toBe(" and  and [c](#bookshelf/A/Oneself?line=7).");
-  });
-  it("moves the href and a bare-name label; keeps a hand-written label; leaves other links alone", () => {
-    const md = "Notes: [Ideas](#2026-09-07/Ideas) and [my thoughts](#2026-09-07/Ideas), [other](#2026-09-07/Other).";
-    expect(retargetLinks(md, { href: "#2026-09-07/Ideas", label: "Ideas" }, { href: "#2026-09-07/Plans", label: "Plans" }))
-      .toBe("Notes: [Plans](#2026-09-07/Plans) and [my thoughts](#2026-09-07/Plans), [other](#2026-09-07/Other).");
-  });
+describe("dropLinks", () => {
+  const ideas = (href: string): boolean => href === "#2026-09-07/Ideas";
   it("drops the links of a deleted entry, and an emptied paragraph with them; null when nothing pointed there", () => {
-    const md = "Before.\n\n[Ideas](#2026-09-07/Ideas)\n\nAfter [Ideas](#2026-09-07/Ideas) here.";
-    expect(retargetLinks(md, { href: "#2026-09-07/Ideas", label: "Ideas" }, null)).toBe("Before.\n\nAfter  here.");
-    expect(retargetLinks(md, { href: "#nowhere", label: "x" }, null)).toBeNull();
+    expect(dropLinks("Before.\n\n[Ideas](#2026-09-07/Ideas)\n\nAfter [Ideas](#2026-09-07/Ideas) here, [other](#2026-09-07/Other).", ideas)).toBe("Before.\n\nAfter  here, [other](#2026-09-07/Other).");
+    expect(dropLinks("[x](#2026-09-07/Other)", ideas)).toBeNull();
   });
-  it("a sub-entry's link is retargeted by its full hash", () => {
-    expect(retargetLinks("- [1](#commonplace/Book/1)\n- [2](#commonplace/Book/2)", { href: "#commonplace/Book/1", label: "1" }, { href: "#commonplace/Book/One", label: "One" })).toBe("- [One](#commonplace/Book/One)\n- [2](#commonplace/Book/2)");
-  });
-});
-describe("retargetLinks, a label's own marks", () => {
-  it("keeps the marks inside a hand-written label when only the href moves", () => {
-    expect(retargetLinks("See [the *Ideas* page](#2026-09-06/Ideas) and [**bold** and *it*](#2026-09-06/Ideas).", { href: "#2026-09-06/Ideas", label: "Ideas" }, { href: "#2026-09-06/Plans", label: "Plans" }))
-      .toBe("See [the *Ideas* page](#2026-09-06/Plans) and [**bold** and *it*](#2026-09-06/Plans).");
+  it("a list item emptied goes with its link, and a list emptied of its last; one with more in it stays", () => {
+    const link = "[Ideas](#2026-09-07/Ideas)";
+    expect(dropLinks("- a\n- " + link + "\n- c", ideas)).toBe("- a\n- c");
+    expect(dropLinks("Before.\n\n- " + link + "\n\nAfter.", ideas)).toBe("Before.\n\nAfter.");
+    expect(dropLinks("- a\n  - " + link + "\n- c", ideas)).toBe("- a\n- c");
+    expect(dropLinks("- see " + link + "\n- c", ideas)).toBe("- see \n- c");
+    expect(dropLinks("- " + link + "\n  - under it", ideas)).toContain("under it");
+    expect(dropLinks("- " + link, ideas)).toBe("");
   });
 });
 describe("relabelLinks", () => {
@@ -46,6 +35,9 @@ describe("relabelLinks", () => {
   });
 });
 describe("rewriteLinks", () => {
+  it("keeps the marks inside a hand-written label when only the href moves", () => {
+    expect(rewriteLinks("See [the *Ideas* page](#a) and [**bold** and *it*](#a).", () => ({ href: "#b" }))).toBe("See [the *Ideas* page](#b) and [**bold** and *it*](#b).");
+  });
   it("returns null for an unparseable text, and keeps the surrounding markdown byte for byte", () => {
     expect(rewriteLinks("::: verse 1x\nno\n:::", () => ({ href: "#x" }))).toBeNull();
     const md = "# Title\n\n> quoted [a](#a) text\n\n::: verse\nline | [b](#b)\n:::\n";

@@ -8,7 +8,6 @@ import { Transform } from "prosemirror-transform";
 import { parseMarkdown } from "../model/parse.ts";
 import { serializeMarkdown } from "../model/serialize.ts";
 import { schema } from "../model/schema.ts";
-import { hashTarget, asAddress } from "./keys.ts";
 import { mdLabel } from "./reference.ts";
 
 export interface LinkRun { href: string; text: string; from: number; to: number }
@@ -43,11 +42,14 @@ export function rewriteLinks(md: string, visit: Visit): string | null {
   }
   return changed ? serializeMarkdown(tr.doc) : null;
 }
+const LISTS = new Set([schema.nodes.list_item, schema.nodes.bullet_list, schema.nodes.ordered_list]);
 function removeRun(tr: Transform, run: LinkRun): void {
   const $from = tr.doc.resolve(run.from);
   const emptied = $from.parent.type === schema.nodes.paragraph && $from.parent.textContent === run.text;
-  if (emptied) tr.delete($from.before(), $from.after());
-  else tr.delete(run.from, run.to);
+  if (!emptied) { tr.delete(run.from, run.to); return; }
+  let depth = $from.depth;
+  while (LISTS.has($from.node(depth - 1).type) && $from.node(depth - 1).childCount === 1) depth--;
+  tr.delete($from.before(depth), $from.after(depth));
 }
 function relink(tr: Transform, run: LinkRun, change: { href?: string; text?: string }): void {
   const text = change.text ?? run.text;
@@ -59,19 +61,10 @@ function relink(tr: Transform, run: LinkRun, change: { href?: string; text?: str
   const other = tr.doc.resolve(run.from).nodeAfter?.marks.filter((m) => m.type !== schema.marks.link) || [];
   tr.replaceWith(run.from, run.to, schema.text(text, [...other, mark]));
 }
-/* the host's links to a renamed (newHref) or deleted (null) sub-entry:
-   the href moves, and a label that was the bare name follows it — a
-   hand-written label stays, the accepted dangling-label class (pin:
-   links.test › moves the href and a bare-name label) */
+/* a label a reader wrote stays, its link moved or not */
 export const followedLabel = (text: string, oldLabel: string, newLabel: string): string => text === oldLabel ? newLabel : text;
-export interface LinkTarget { href: string; label: string }
-export function retargetLinks(md: string, from: LinkTarget, to: LinkTarget | null): string | null {
-  return rewriteLinks(md, (run) => {
-    if (hashTarget(asAddress(run.href)) !== from.href) return null;
-    if (!to) return { remove: true };
-    return { href: to.href + run.href.slice(from.href.length), text: followedLabel(run.text, from.label, to.label) };
-  });
-}
+export const dropLinks = (md: string, gone: (href: string) => boolean): string | null =>
+  rewriteLinks(md, (run) => (gone(run.href) ? { remove: true } : null));
 export interface Retitle { was: string; now: string }
 export function relabelLinks(md: string, href: string, sub: string, { was, now }: Retitle): string | null {
   if (was === now) return null;

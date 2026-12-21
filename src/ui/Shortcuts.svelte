@@ -52,7 +52,7 @@
     left: 50%;
     transform: translateX(-50%);
     width: min(680px, calc(100% - 28px));
-    max-height: calc(100vh - var(--masthead-h) - 52px);
+    max-height: calc(100vh - var(--alert-area-bottom, var(--masthead-h)) - 52px);
     overflow: auto;
     background: var(--card-bg);
     border: 1px solid var(--rule);

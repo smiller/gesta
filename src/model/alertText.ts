@@ -91,7 +91,6 @@ export const ALERTS = {
   copyFailed: error("copy failed — see console", "A click on an alert whose words the clipboard refused. A click on it only closes it."),
   picturesUnreadable: error("couldn’t read the pictures", "The backups panel’s sweep of unused pictures could not read the pictures stored."),
   bundleNotWritten: error("backed up, but gesta.zip for the reader couldn’t be written", "A backup ran, but the reader’s bundle could not be written."),
-  couldntRenameTag: error("couldn’t rename — nothing was moved", "Renaming a tagged entry failed; it is left as it was."),
   exportFailed: error((p: { why: string }) => "export failed — " + p.why, "An export that failed outright; a click copies the error."),
   importFailed: error((p: { why: string }) => "import failed — " + p.why, "An import that failed outright; a click copies the error."),
   couldntSetUpBackups: error((p: { why: string }) => "couldn’t set up backups — " + p.why, "Choosing the backup folder failed."),

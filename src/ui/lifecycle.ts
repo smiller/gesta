@@ -7,13 +7,15 @@ import type { Journal } from "../store/reference.ts";
 import { mdLabel } from "../store/reference.ts";
 import { typedName, typedAddress, filingForm, shownForm } from "./naming.ts";
 import { subEntrySpec, takenText, subTreeHasContent, blankSubTree, renamePrompt, movePrompt, moveConfirm, deleteConfirm, deleteLanding, hostKey } from "./subEntries.ts";
-import { pointsInto, withHeading, linkingKeys } from "../store/refile.ts";
+import { pointsInto, withHeading, linkingKeys, linkInto, linkedFrom } from "../store/refile.ts";
 import { movePlan, moveLinks, joined, pictureNames, renamePictures, type MovePlan } from "../store/move.ts";
 import { splitKey } from "../store/keys.ts";
 import { pictureKey, entryFile } from "../store/names.ts";
 import { unnamed, picturesOf, takenNames } from "../store/pictures.ts";
 import { rootLabel } from "./rootListing.ts";
-import { retargetLinks, relabelLinks } from "../store/links.ts";
+import { resultLabel } from "./searchModel.ts";
+import { SCOPE_EVERYTHING } from "../store/search.ts";
+import { dropLinks, relabelLinks } from "../store/links.ts";
 import { cutsHeading, linkAfterRefusal, placeLinkAfter } from "../editor/insertLink.ts";
 import { cutMd, replaceWithLink } from "../editor/format.ts";
 import { htmlView, sameShown, type Shown } from "../editor/surface.ts";
@@ -92,12 +94,10 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
     const ns = nsOf(date), pp = tagParts(tag);
     return ns && !pp.sub ? rootLabel(date, tag, journal) : ns ? pp.leaf : tag;
   };
-  const retargetHost = (date: string, oldTag: string, newTag: string | null): Promise<unknown> => {
-    const host = hostKey(date, oldTag);
+  const unlinkHost = (date: string, tag: string): Promise<unknown> => {
+    const host = hostKey(date, tag);
     if (!host) return Promise.resolve();
-    const oldLabel = nsOf(date) ? tagParts(oldTag).leaf : oldTag;
-    const newLabel = newTag ? (nsOf(date) ? tagParts(newTag).leaf : newTag) : null;
-    const out = retargetLinks(layer.entryMd(host), { href: entryHash(date, oldTag), label: oldLabel }, newTag ? { href: entryHash(date, newTag), label: newLabel! } : null);
+    const out = dropLinks(layer.entryMd(host), linkInto(date, tag));
     return out === null ? Promise.resolve() : layer.setEntry(host, out);
   };
   const newName = (ns: ReturnType<typeof nsOf>): string => ns ? "Name for the new " + ns.subNoun + ":" : "Tag for the new entry:";
@@ -195,9 +195,7 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
      retarget the address to a name that holds nothing. The new key lands
      BEFORE the old one clears, so a crash between leaves a transient
      duplicate, never a lost entry (pin: lifecycle.test › hands over, writes
-     the new key) (pin: lifecycle.test › ignores a second rename). A
-     page or book goes the one way, `relocate`, whether renamed, re-filed or
-     moved; a day's tagged entry, which hosts nothing, is renamed here */
+     the new key) (pin: lifecycle.test › ignores a second rename) */
   let renaming = false;
   function rename(): Promise<void> {
     const c = session.current;
@@ -230,30 +228,7 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
     const listKey = r.pp?.sub ? entryKey(r.date, r.pp.parent) : r.date;
     if (childrenOf(keysNow(), listKey).includes(leaf)) { dialogs.alert(takenText(listKey, leaf)); return done; }
     const full = r.pp?.sub ? r.pp.parent + "/" + leaf : leaf;
-    if (r.pp) return relocate(r.date, r.old, entryKey(r.date, full), r.deep ? "move" : "rename");
-    return renameTagged(r.date, r.old, full);
-  }
-  interface TagMove { date: string; old: string; full: string; hand: HandOver }
-  const followedTag = (t: TagMove, text: string): string =>
-    retargetLinks(text, { href: entryHash(t.date, t.old), label: t.old }, { href: entryHash(t.date, t.full), label: t.full }) ?? text;
-  function tagRenameFailed(t: TagMove): Promise<void> {
-    return t.hand.keep().then(() => { session.open(t.date, t.old); ui.raise("couldntRenameTag"); });
-  }
-  function tagRenamed(t: TagMove): Promise<void> {
-    const oldKey = entryKey(t.date, t.old), newKey = entryKey(t.date, t.full);
-    return layer.removeEntry(oldKey).then(() => retargetHost(t.date, t.old, t.full))
-      .then(() => t.hand.land(newKey, (typed) => followedTag(t, typed))).then(() => {
-      deps.kept.relocate({ moved: { [oldKey]: newKey } }, () => { ui.replaceHash(entryHash(t.date, t.full)); session.open(t.date, t.full); });
-      ui.redraw();
-    });
-  }
-  function renameTagged(date: string, old: string, full: string): Promise<void> {
-    renaming = true;
-    return session.save.handOver(entryKey(date, old)).then((hand) => {
-      if (!hand) return;
-      const t: TagMove = { date, old, full, hand };
-      return layer.setEntry(entryKey(date, full), followedTag(t, hand.md)).then((landed) => (landed ? tagRenamed(t) : tagRenameFailed(t)));
-    }).finally(() => { renaming = false; });
+    return relocate(r.date, r.old, entryKey(r.date, full), r.deep ? "move" : "rename");
   }
   /* the pictures no entry names any more, deleted; `still` the texts of
      entries whose removal did not land, whose pictures stay. One that will
@@ -301,7 +276,7 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
     return relocate(date, old, entryKey(date, root), "refile");
   }
 
-  /* A COMMONPLACE OR BOOK TO ANOTHER KEY, its sub-entries, pictures and every link to
+  /* AN ENTRY TO ANOTHER KEY, its sub-entries, pictures and every link to
      them with it — renamed, re-filed or moved. Every copy lands before any
      old key is cleared, and a copy that fails takes the others back, the
      old standing whole, the text there put back as it was (pin:
@@ -460,6 +435,11 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
     ui.raise(outcomeSaid(r, carried, t));
   }
 
+  function linkingLabels(date: string, tag: string): string[] {
+    const key = entryKey(date, tag), host = hostKey(date, tag);
+    const going = [key, ...(nsOf(date) ? blankSubTree(keysNow(), key) : []), ...(host ? [host] : [])];
+    return linkedFrom(layer.cache, date, tag, going).map((k) => { const [d, t] = splitKey(k); return resultLabel({ date: d, tag: t }, SCOPE_EVERYTHING, journal); });
+  }
   function removeAt(date: string, tag: string): Promise<void> {
     const key = entryKey(date, tag);
     const sweptKeys = nsOf(date) ? blankSubTree(keysNow(), key) : [];
@@ -473,7 +453,7 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
     /* the text typed on the entry landed on is saved BEFORE the retarget
        reads the host, and the repaint comes only where the store moved (a
        lost link) */
-    return Promise.all([layer.removeEntry(key), ...sweep]).then(([gone]) => gone ? dropUnnamed(pictures) : undefined).then(() => session.save.flush()).then(() => retargetHost(date, tag, null)).then(() => session.refresh()).then(() => {
+    return Promise.all([layer.removeEntry(key), ...sweep]).then(([gone]) => gone ? dropUnnamed(pictures) : undefined).then(() => session.save.flush()).then(() => unlinkHost(date, tag)).then(() => session.refresh()).then(() => {
       ui.redraw();
       ui.focus();
     });
@@ -483,7 +463,7 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
     if (!c.tag || cold()) return done;
     const date = c.date, tag = c.tag, ns = nsOf(date);
     if (ns && subTreeHasContent(keysNow(), layer.cache, entryKey(date, tag))) return refused(said("deleteSubsFirst", { plural: plural(ns.subNoun) }));
-    if (!dialogs.confirm(deleteConfirm(date, tag, shownName(date, tag)))) return done;
+    if (!dialogs.confirm(deleteConfirm(date, tag, shownName(date, tag), linkingLabels(date, tag)))) return done;
     return removeAt(date, tag);
   }
   const goRoot = (ns: string, root: string): void => session.goto(entryHash(ns, root), said("alreadyOn", { label: rootLabel(ns, root, journal) }));

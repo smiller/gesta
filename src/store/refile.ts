@@ -12,6 +12,7 @@ const namesUnder = (href: string, ns: string, root: string): boolean => {
   const p = hashParts(asAddress(href));
   return p.date === ns && !!p.tag && under(p.tag, root);
 };
+export const linkInto = (ns: string, root: string) => (href: string): boolean => namesUnder(href, ns, root);
 /* the links read by the key they name; then a
    text test for what is no link — a full URL, a text that does not parse
    (pin: refile.test › reads a link by the key it names, whatever its escapes) */
@@ -57,4 +58,13 @@ export function linkingKeys(cache: Record<string, string>, ns: string, root: str
   const copies = new Set(Object.values(moves));
   const may = mayName(ns, root);
   return Object.keys(cache).filter((k) => !(k in moves) && !copies.has(k) && may(cache[k]));
+}
+/* the entries, but those going too, with a link under `root`; one whose text
+   does not parse is counted by the address it holds */
+export function linkedFrom(cache: Record<string, string>, ns: string, root: string, going: string[]): string[] {
+  const may = mayName(ns, root), into = linkInto(ns, root);
+  const links = (md: string): boolean => {
+    try { return linkRuns(parseMarkdown(md)).some((r) => into(r.href)); } catch { return true; }
+  };
+  return Object.keys(cache).filter((k) => !going.includes(k) && may(cache[k]) && links(cache[k])).sort();
 }

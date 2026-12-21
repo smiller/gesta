@@ -34,7 +34,6 @@ Red. Something went wrong; it stays until what caused it is resolved or it is cl
 | `copy failed — see console` | A click on an alert whose words the clipboard refused. A click on it only closes it. |
 | `couldn’t read the pictures` | The backups panel’s sweep of unused pictures could not read the pictures stored. |
 | `backed up, but gesta.zip for the reader couldn’t be written` | A backup ran, but the reader’s bundle could not be written. |
-| `couldn’t rename — nothing was moved` | Renaming a tagged entry failed; it is left as it was. |
 | `export failed — …` | An export that failed outright; a click copies the error. |
 | `import failed — …` | An import that failed outright; a click copies the error. |
 | `couldn’t set up backups — …` | Choosing the backup folder failed. |
