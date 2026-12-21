@@ -27,10 +27,4 @@ export function resultKey(e: Parameters<typeof listKey>[0] & { preventDefault():
   e.preventDefault();
   if (k === "enter") on.enter(e.metaKey); else if (k === 1 || k === -1) on.walk(k);
 }
-/* the keys' walk scrolls the active row into view; the pointer's does
-   not, or a half-cut row scrolls out from under it (pin: pickKeys.test › scrolls to a row the keys made active) */
-export const scrolledTo = (active: number, byPointer: boolean): number | null => (byPointer || active < 0 ? null : active);
-/* the active row scrolled to only when it is another row than `last`:
-   rows added after it, the close matches arriving, leave a reader's scroll */
-export const scrollFor = (last: unknown, rows: readonly unknown[], active: number, byPointer: boolean): number | null => (rows[active] === last ? null : scrolledTo(active, byPointer));
 export const keepsQuery = (key: string, page: boolean): boolean => page && key === "Escape";

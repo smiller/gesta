@@ -146,3 +146,11 @@ no list. Asked: a candidate set aside goes on no list unless asked
 for; a later run decides whether it has grown Strong (docs/REVIEWS.md
 changed to say so). The review waits for both, then runs once over
 17b8b20..HEAD.
+
+15:05 — #4 built: `activeReveal()` in the list model holds the last row
+revealed, both components ask it (`scrollFor`/`scrolledTo` gone from
+pickKeys); `resultsPageModel.ts` splits the rows (derived on the rows
+alone, so a walk does not rebuild them) and gives the page's lines.
+#5's small part: the acts' `left()` clears query, rows, answer, close,
+a waiting scan and a handed answer; main.ts calls it. Verify green, the
+corner unchanged.

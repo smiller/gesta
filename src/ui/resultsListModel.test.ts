@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { listOf, noList, walked, hovered, activeRow, listShown } from "./resultsListModel.ts";
+import { listOf, noList, walked, hovered, activeRow, listShown, activeReveal } from "./resultsListModel.ts";
 
 const odes = (n: number): string[] => Array.from({ length: n }, (_, i) => "Ode " + (i + 1));
 
@@ -39,5 +39,17 @@ describe("a results list", () => {
   it("publishes how many rows, which is active, and its two lines", () => {
     expect(listShown(listOf(odes(2)))).toEqual({ rows: 2, active: 0, count: "2 matches", empty: "" });
     expect(listShown(listOf([], { empty: "No matches." }))).toEqual({ rows: 0, active: -1, count: "", empty: "No matches." });
+  });
+});
+
+describe("revealing the active row", () => {
+  it("reveals a row the keys made active, never one the pointer moved onto, and none when none is active", () => {
+    const a = { n: 1 }, b = { n: 2 };
+    expect([activeReveal()([a, b], 1), activeReveal()([a, b], 1, true), activeReveal()([a, b], -1)]).toEqual([1, null, null]);
+  });
+  it("reveals the active row only when it is another row than last time: rows added after it, the close matches arriving, leave a reader's scroll", () => {
+    const a = { n: 1 }, b = { n: 2 }, c = { n: 3 };
+    const reveal = activeReveal();
+    expect([reveal([a, b], 0), reveal([a, b, c], 0), reveal([a, b], 1), reveal([{ n: 2 }, b], 0)]).toEqual([0, null, 1, 0]);
   });
 });

@@ -1,24 +1,23 @@
 <!-- the search's rows drawn in the entry's place, each a link -->
 <script lang="ts">
-  import type { SearchState, SearchRow } from "./screen.svelte.ts";
+  import type { SearchState } from "./screen.svelte.ts";
   import type { Here } from "../store/nav.ts";
-  import { rowHref, scopeAtWord, CLOSE_NOTE } from "./searchModel.ts";
-  import { scrollFor } from "./pickKeys.ts";
+  import { rowHref } from "./searchModel.ts";
+  import { activeReveal } from "./resultsListModel.ts";
+  import { placedRows, pageLines, type Placed } from "./resultsPageModel.ts";
   let { search, here }: { search: SearchState; here: Here } = $props();
   const rows = $derived(search.list.rows), active = $derived(search.list.active);
-  const placed = $derived(rows.map((r, i) => ({ r, i })));
-  const exact = $derived(placed.filter((x) => !x.r.close)), close = $derived(placed.filter((x) => x.r.close));
-  const said = $derived(["Search in " + (search.options[scopeAtWord(search.options, search.scope)]?.label ?? "Everything"), search.list.count].filter(Boolean).join(" · "));
+  const placed = $derived(placedRows(rows));
+  const lines = $derived(pageLines(search, { exact: placed.exact.length, close: placed.close.length }));
   const hits: HTMLElement[] = $state([]);
-  let last: unknown = null;
+  const reveal = activeReveal();
   $effect(() => {
-    const at = scrollFor(last, rows, active, false);
-    last = rows[active];
+    const at = reveal(rows, active);
     if (at !== null) hits[at]?.scrollIntoView({ block: "nearest" });
   });
 </script>
 
-{#snippet listed(items: { r: SearchRow; i: number }[])}
+{#snippet listed(items: Placed[])}
   <ul>
     {#each items as { r, i } (i)}
       <li class="hit" class:active={i === active} bind:this={hits[i]}>
@@ -30,16 +29,16 @@
 
 {#if here.kind === "results"}
   <section class="results-page">
-    <h1>“{search.answered ?? search.query.trim()}”</h1>
-    <p class="said">{said}</p>
+    <h1>{lines.heading}</h1>
+    <p class="said">{lines.said}</p>
     <h2>Exact matches</h2>
-    {#if search.list.empty}<p class="empty">{search.list.empty}</p>{:else if !exact.length}<p class="empty">None.</p>{/if}
-    {@render listed(exact)}
-    {#if search.close !== "unasked"}
+    {#if lines.exactEmpty}<p class="empty">{lines.exactEmpty}</p>{/if}
+    {@render listed(placed.exact)}
+    {#if lines.close}
       <h2>Close matches</h2>
-      <p class="note">{CLOSE_NOTE}</p>
-      {#if search.close === "pending"}<p class="empty">Still to come…</p>{:else if !close.length}<p class="empty">None.</p>{/if}
-      {@render listed(close)}
+      <p class="note">{lines.close.note}</p>
+      {#if lines.close.empty}<p class="empty">{lines.close.empty}</p>{/if}
+      {@render listed(placed.close)}
     {/if}
   </section>
 {/if}

@@ -7,8 +7,7 @@
      under it was taken for the top match (pin: search › after ↓). -->
 <script lang="ts" generics="T">
   import type { Snippet } from "svelte";
-  import { scrollFor } from "./pickKeys.ts";
-  import type { ResultsList } from "./resultsListModel.ts";
+  import { activeReveal, type ResultsList } from "./resultsListModel.ts";
   let { name, list, key, onPick, onHover, row, aside, divider = null }: {
     name: string;
     list: ResultsList<T>;
@@ -30,10 +29,10 @@
   const rows = $derived(list.rows), active = $derived(list.active);
   const hits: HTMLElement[] = $state([]);
   let countHeight = $state(0);
-  let byPointer = false, last: unknown = null;
+  let byPointer = false;
+  const reveal = activeReveal();
   $effect(() => {
-    const at = scrollFor(last, rows, list.active, byPointer);
-    last = rows[list.active];
+    const at = reveal(rows, list.active, byPointer);
     byPointer = false;
     if (at !== null) hits[at]?.scrollIntoView({ block: "nearest" });
   });

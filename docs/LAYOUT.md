@@ -100,7 +100,8 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   why it closed and what the one slot holds), `wordLeads.ts` (a word led by
   what is typed, case and accents aside, for the menus' letters and the Title box; the
   marks on a match), `resultsListModel.ts` (a results list: its rows, the active row, its
-  count and empty lines, what it publishes),
+  count and empty lines, when the active row is scrolled into view,
+  what it publishes),
   `subEntries.ts`, `lifecycle.ts` (the six acts over
   entries, over ports), `keptState.ts` (what the browser keeps by entry
   key: places, folds, bookmarks, told once per act), `overlays.ts` (one thing open at a time),
@@ -111,7 +112,9 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   line and whether the reader has it), `alertArea.ts` (the alert area
   under the masthead, and where the page shows from), `journalLoad.ts`
   (the journal's load: loading, failed or in, what an act refused
-  before it says, and its errors), `answerHandoff.ts` (a results page
+  before it says, and its errors), `resultsPageModel.ts` (the results
+  page's rows split exact from close, its heading, said line and empty
+  lines), `answerHandoff.ts` (a results page
   opened in a new tab asks the open tabs for its answer, drawn until
   the tab can answer for itself). THE ACTS, the page's handlers, each
   a factory over the parts main.ts hands it: `searchActs.ts`,

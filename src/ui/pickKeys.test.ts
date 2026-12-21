@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { listKey, stepped, enterKey, holdsFocus, focusLeaves, resultKey, scrolledTo, scrollFor, keepsQuery } from "./pickKeys.ts";
+import { listKey, stepped, enterKey, holdsFocus, focusLeaves, resultKey, keepsQuery } from "./pickKeys.ts";
 
 const key = (k: string, mods: Partial<{ shiftKey: boolean; metaKey: boolean; ctrlKey: boolean; altKey: boolean; isComposing: boolean }> = {}) =>
   ({ key: k, shiftKey: false, metaKey: false, ctrlKey: false, altKey: false, isComposing: false, ...mods });
@@ -76,11 +76,6 @@ describe("a results list under its box", () => {
     expect([taken("Enter", { metaKey: true }), taken("Enter", { metaKey: true, ctrlKey: true })]).toEqual([["prevented", "enter, a new tab"], ["prevented", "enter, a new tab"]]);
     expect([taken("Enter", { ctrlKey: true }), taken("Enter", { shiftKey: true }), taken("Enter", { altKey: true })]).toEqual([["prevented", "enter"], ["prevented", "enter"], ["prevented", "enter"]]);
   });
-  it("scrolls to a row the keys made active, never to one the pointer moved onto, and to none when none is active", () => {
-    expect(scrolledTo(4, false)).toBe(4);
-    expect(scrolledTo(4, true)).toBeNull();
-    expect(scrolledTo(-1, false)).toBeNull();
-  });
 });
 describe("Escape in the search box", () => {
   it("clears it as a search field does, except on the results page, whose query it is", () => {
@@ -88,13 +83,3 @@ describe("Escape in the search box", () => {
   });
 });
 
-describe("scrollFor", () => {
-  it("scrolls to the active row only when it is another row than last time: rows added after it, the close matches arriving, leave the reader's scroll", () => {
-    const a = { n: 1 }, b = { n: 2 }, c = { n: 3 };
-    expect(scrollFor(null, [a, b], 0, false)).toBe(0);
-    expect(scrollFor(a, [a, b, c], 0, false)).toBeNull();
-    expect(scrollFor(a, [a, b], 1, false)).toBe(1);
-    expect(scrollFor(a, [{ n: 1 }, b], 0, false)).toBe(0);
-    expect(scrollFor(a, [a, b], 1, true)).toBeNull();
-  });
-});
