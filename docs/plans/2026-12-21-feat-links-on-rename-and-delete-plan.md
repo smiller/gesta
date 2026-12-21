@@ -80,3 +80,18 @@ links left in place.
     both. None in the backup. An unknown commonplace opened by an address in
     other capitals and typed into can still make one, which the backup then
     refuses.
+- 18:52 — The review, /code-review high c923123..HEAD: 268,800 tokens
+  (2 input, 14,742 cache creation, 249,525 cache read, 4,531 output), five
+  findings, each reproduced by a failing test and fixed.
+  - A move into an entry holding a sub-entry of the same name in other
+    capitals made the pair S42 forbids: met as that one now, a twin or refused.
+  - A link over a line break, or around a page label, was part rewritten and
+    reported updated; an emptied paragraph with a line break was left. A run
+    of a link now holds its breaks; a page label is kept, as a picture is.
+  - The backup removed every file renamed by capitals before writing the
+    first: one file at a time now, or one renamed folder, which must empty to
+    take its new capitals. A run stopped inside a folder leaves its files out
+    of current/ until the next.
+  - A folder a stray file keeps in its old capitals had all its files deleted
+    and written by every run: 51 written for one change, now 1, measured over
+    real files on this disk.

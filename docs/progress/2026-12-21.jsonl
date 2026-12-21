@@ -123,3 +123,7 @@
 {"at":"2026-12-21T18:41","ev":"done","id":"A50.1.1","commits":["3ddbfc1"]}
 {"at":"2026-12-21T18:41","ev":"done","id":"S42","commits":["3ddbfc1"]}
 {"at":"2026-12-21T18:41","ev":"done","id":"A50.1","commits":["db22209","3ddbfc1"],"note":"1, 2 and S42 built; 3, 4, 5 set aside; 263,538 tokens"}
+{"at":"2026-12-21T18:42","ev":"add","id":"A51","list":"A","title":"The batch review: /code-review at HIGH over c923123..HEAD","detail":"Asked: /code-review high c923123..HEAD, typed at 18:42. Why: CLAUDE.md's batch review, owed when a batch touches a DOM seam or closes a phase. Done when: its findings land in one fix commit and its cost is recorded in the plan."}
+{"at":"2026-12-21T18:42","ev":"start","id":"A51"}
+{"at":"2026-12-21T18:52","ev":"add","id":"F15","list":"F","title":"⌃⌘R on a lettered line copied nothing, once","detail":"Asked: found 18:51 (not asked), in A51's verdict: the order run's 'a lettered line' read ⌃⌘R's clipboard as empty and the cursor at a line's start, where the approved run reads 12 characters selected and the reference copied; the replay, unchanged, read it as approved. Kept at tools/out/helium-failed/order-2026-12-21-185102.txt. Why: the step presses Shift+⌘→ straight after Escape shuts the Go To toolbar, maybe before the entry has the focus back (inferred); load 37.8. Done when: the step waits for the entry to hold the caret, or the app is found to lose it, measured over several runs."}
+{"at":"2026-12-21T18:52","ev":"watch","id":"F15","text":"section read otherwise — a lettered line"}

@@ -2,7 +2,7 @@
    pass fakes */
 import { utf8, type EntryFile } from "./names.ts";
 import { isDoc, fileBody, filePath, flatName, fsaFatal, type ExportFile } from "./files.ts";
-import { fileSig, fileSize, MIRROR_DIR, ARCHIVE_DIR, MANIFESTS_DIR, READER_ZIP, bundleDue, rootSig, dedupFiles, reconcilePlan, recasedPaths, recasedFolders, archivePlan, rootManifest, type Manifest, type Archived, type ArchiveRecord, type BackupPlan, type ArchiveGroup } from "./plans.ts";
+import { fileSig, fileSize, MIRROR_DIR, ARCHIVE_DIR, MANIFESTS_DIR, READER_ZIP, bundleDue, rootSig, dedupFiles, reconcilePlan, recasedFiles, recasedFolders, batchesOf, archivePlan, rootManifest, type Manifest, type Archived, type ArchiveRecord, type BackupPlan, type ArchiveGroup, type Recased, type Batch } from "./plans.ts";
 import { emitZipEntry, deflateRaw } from "./zip.ts";
 import type { Dir, WritableFile } from "./fsa.ts";
 
@@ -195,7 +195,7 @@ export interface BackupRun {
   onProgress?: (done: number, total: number) => void;
   manifest?: Manifest; unread?: EntryFile[] | null; archived?: Archived; roots?: (string | null)[];
 }
-interface Tier { name: string; files: ExportFile[]; dedup: boolean; reconcile: boolean; sub?: Dir; expected: ExportFile[]; present?: Record<string, number>; base: number }
+interface Tier { name: string; files: ExportFile[]; dedup: boolean; reconcile: boolean; sub?: Dir; expected: ExportFile[]; present?: Record<string, number>; recased: Recased[]; base: number }
 /* the writer: the ARCHIVES first — the durable, append-only snapshot the
    feature exists to preserve, where the mirror is rewritten every run: a
    permission loss part way through must not have spent the run on the
@@ -226,7 +226,7 @@ export function writeBackup(run: BackupRun): Promise<Failure[]> {
   const tiers: Tier[] = [];
   /* ONLY THE MIRROR IS A TIER: an archive is a single file under its own
      parent, needing no listing, dedup, sweep or reconcile */
-  if (plan.writeMirror) tiers.push({ name: MIRROR_DIR, files, dedup: !!manifest, reconcile: plan.reconcile, expected: files, base: 0 });
+  if (plan.writeMirror) tiers.push({ name: MIRROR_DIR, files, dedup: !!manifest, reconcile: plan.reconcile, expected: files, recased: [], base: 0 });
   lastRun = { tier: null, wrote: 0, of: 0, ghosts: [], refused: 0, reconciled: false, archives: [] };
   const seen = lastRun;
   function prepare(t: Tier): Promise<void> {
@@ -240,6 +240,7 @@ export function writeBackup(run: BackupRun): Promise<Failure[]> {
       return folderNames(sub).then((present) => {
         t.present = present;
         t.files = dedupFiles(t.expected, manifest!, present);
+        t.recased = recasedFiles(present, t.expected, manifest!);
       }, (err: unknown) => {
         console.error("backup: could not list " + t.name + " — writing every file", err);
       });
@@ -254,8 +255,10 @@ export function writeBackup(run: BackupRun): Promise<Failure[]> {
   function plot(t: Tier): void { t.base = total; total += t.files.filter(isDoc).length; }
   function tier(t: Tier): Promise<Failure[]> {
     const base = t.base, sub = t.sub!;
-    return makeWay(t).then((stuck) => writeFilesTo(sub, t.files, onProgress && ((n) => onProgress(base + n, total)))
-      .then((lost) => stuck.concat(lost)))
+    return batchesOf(t.files, t.reconcile ? t.recased : []).reduce((chain, b) => chain.then((o) =>
+      makeWay(t, b).then((stuck) => writeFilesTo(sub, b.files, onProgress && ((n) => onProgress(base + o.docs + n, total)))
+        .then((lost) => ({ docs: o.docs + b.files.filter(isDoc).length, failures: o.failures.concat(stuck, lost) })))),
+    Promise.resolve({ docs: 0, failures: [] as Failure[] })).then((o) => o.failures)
       .then((failures) => {
         if (t.dedup) recordWritten(t, failures);
         /* the relayout sweep FIRST: it reasons about this run's own writes,
@@ -265,14 +268,13 @@ export function writeBackup(run: BackupRun): Promise<Failure[]> {
           .then(() => failures);
       });
   }
-  /* A NAME CHANGED ONLY IN ITS CAPITALS: the old file goes just before the new
-     is written, and its folder if that leaves it empty, so the new capitals
-     are the ones kept; under the reconcile's proof alone, the other name being
-     maybe another tab's entry (pin: io.test › writeBackup: a run that may not
-     delete) */
-  function makeWay(t: Tier): Promise<Failure[]> {
+  /* A NAME CHANGED ONLY IN ITS CAPITALS: its old file goes, and a folder that
+     empties, so the new capitals are the ones kept; under the reconcile's
+     proof alone, the other name being maybe another tab's entry (pin:
+     io.test › writeBackup: a run that may not delete) */
+  function makeWay(t: Tier, { old }: Batch): Promise<Failure[]> {
     const failures: Failure[] = [];
-    const old = t.present && t.reconcile ? recasedPaths(t.present, t.expected) : [];
+    if (!old.length) return Promise.resolve(failures);
     return removeStale(t.sub!, old, failures).then(() => {
       for (const gone of old) delete manifest![gone];
       return removeEmptied(t.sub!, recasedFolders(old, t.expected));
@@ -332,6 +334,9 @@ export function writeBackup(run: BackupRun): Promise<Failure[]> {
     const lost: Record<string, true> = Object.create(null);
     for (const x of failures) lost[x.name] = true;
     for (const f of t.files) if (!lost[filePath(f)]) manifest![filePath(f)] = { sig: fileSig(f), size: fileSize(f) };
+    /* its old name still to go: unrecorded, so the next run tries again
+       (pin: io.test › writeBackup: a file under its old capitals) */
+    for (const r of t.recased) if (!t.reconcile || lost[r.old]) delete manifest![r.now];
   }
   /* ONE ROOT AT A TIME, zipped and written before the next is begun: all
      at once would hold the whole corpus compressed in memory (~109 MB) */

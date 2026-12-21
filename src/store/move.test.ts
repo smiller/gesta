@@ -39,6 +39,15 @@ describe("movePlan", () => {
     const other = { ...CACHE, "commonplace/Essays/2022-07-31-essay": "# Something else\n" };
     expect(movePlan(other, "commonplace/Essays", TO)).toEqual({ refuse: said("thereAlready", { at: TO + "/2022-07-31-essay" }) });
   });
+  it("a sub-entry whose name stands there in other capitals is met as that one: a twin when blank or of its title, else refused", () => {
+    const two = (a: string, b: string): Record<string, string> => ({ "commonplace/A": "a", "commonplace/A/emma": a, "commonplace/B": "b", "commonplace/B/Emma": b });
+    expect(movePlan(two("# One\n", "# Two\n"), "commonplace/A", "commonplace/B")).toEqual({ refuse: said("thereAlready", { at: "commonplace/B/Emma" }) });
+    expect(plan(two("", "# Two\n"), "commonplace/A", "commonplace/B").twins).toEqual({ "commonplace/A/emma": "commonplace/B/Emma" });
+    expect(plan(two("# One\n", "# One\nmore\n"), "commonplace/A", "commonplace/B").twins).toEqual({ "commonplace/A/emma": "commonplace/B/Emma" });
+  });
+  it("an entry changing its own capitals is not met by its own sub-entries", () => {
+    expect(plan({ "commonplace/a": "a", "commonplace/a/x": "x\n" }, "commonplace/a", "commonplace/A").moves).toEqual({ "commonplace/a": "commonplace/A", "commonplace/a/x": "commonplace/A/x" });
+  });
   it("a blank twin with sub-entries of its own refuses by its name", () => {
     const deep = { ...CACHE, "commonplace/Essays/2022-07-31-essay": "", "commonplace/Essays/2022-07-31-essay/more": "x\n" };
     expect(movePlan(deep, "commonplace/Essays", TO)).toEqual({ refuse: said("thereAlreadyWithSubs", { name: "2022-07-31-essay" }) });

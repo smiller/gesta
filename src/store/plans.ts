@@ -83,13 +83,42 @@ const folded = (paths: string[]): PathSet => {
   for (const p of paths) out[onDisk(p)] = true;
   return out;
 };
-/* the files standing under a name we write in other capitals: a disk that
+/* a file standing under a name we write in other capitals: a disk that
    ignores case writes the new into the old, whose listed name the sweep then
    took for a stale file, deleting it (pin: io.test › writeBackup: names
-   changed only in their capitals) */
-export function recasedPaths(present: Record<string, number>, expected: ExportFile[]): string[] {
-  const exact = new Set(expected.map(filePath)), any = folded([...exact]);
-  return Object.keys(present).filter((p) => !exact.has(p) && any[onDisk(p)]);
+   changed only in their capitals). One written under the new name before and
+   still listed under the old stands in a folder that would not go, and is
+   left: it was deleted and written again by every run (pin: io.test ›
+   writeBackup: a folder holding a file not ours) */
+export interface Recased { old: string; now: string }
+export function recasedFiles(present: Record<string, number>, expected: ExportFile[], manifest: Manifest): Recased[] {
+  const names = expected.map(filePath), exact = new Set(names), any = new Map(names.map((p) => [onDisk(p), p]));
+  const settled = (now: string): boolean => now in manifest && !(now in present);
+  return Object.keys(present).filter((p) => !exact.has(p)).flatMap((old) => {
+    const now = any.get(onDisk(old));
+    return now === undefined || settled(now) ? [] : [{ old, now }];
+  });
+}
+/* the files of a run in the order they are written, each batch's old names
+   removed just before it: a name's own file, or the whole of the topmost
+   folder renamed, which takes its new capitals only once empty (pin: io.test ›
+   writeBackup: a run stopped as it renames by capitals) */
+export interface Batch { old: string[]; files: ExportFile[] }
+const PLAIN = "";
+function placeOf({ old, now }: Recased): string {
+  const was = old.split("/"), is = now.split("/"), at = is.findIndex((seg, i) => seg !== was[i]);
+  return is.slice(0, at + 1).join("/") + (at < is.length - 1 ? "/" : "");
+}
+const placesAbove = (path: string): string[] => [path, ...path.split("/").slice(0, -1).map((_, i, segs) => segs.slice(0, i + 1).join("/") + "/")];
+export function batchesOf(files: ExportFile[], recased: Recased[]): Batch[] {
+  const by = new Map<string, Batch>([[PLAIN, { old: [], files: [] }]]);
+  for (const r of recased) {
+    const place = placeOf(r), batch = by.get(place) ?? { old: [], files: [] };
+    batch.old.push(r.old);
+    by.set(place, batch);
+  }
+  for (const f of files) by.get(placesAbove(filePath(f)).find((p) => by.has(p)) ?? PLAIN)!.files.push(f);
+  return [...by.values()];
 }
 /* the deepest first, a folder going only once empty */
 export function recasedFolders(paths: string[], expected: ExportFile[]): string[] {
@@ -135,9 +164,10 @@ export type Manifest = Record<string, ManifestRow>;
    nobody sees until they restore (pin: plans.test › dedupFiles: anything not
    positively known up to date is written) */
 export function dedupFiles(files: ExportFile[], manifest: Manifest, present: Record<string, number>): ExportFile[] {
+  const sizes = new Map(Object.keys(present).map((p) => [onDisk(p), present[p]]));
   return files.filter((f) => {
     const at = filePath(f), was = manifest[at];
-    return !was || present[at] !== was.size || was.sig !== fileSig(f);
+    return !was || (present[at] ?? sizes.get(onDisk(at))) !== was.size || was.sig !== fileSig(f);
   });
 }
 export interface BackupPlan { writeMirror: boolean; dated: string | null; reconcile: boolean }

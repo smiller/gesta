@@ -1,7 +1,7 @@
 import { entryKey, tagParts, splitKey, under } from "./keys.ts";
 import { firstHeading } from "./headings.ts";
 import { childrenOf, registered } from "./lists.ts";
-import { entryFile, type EntryFile } from "./names.ts";
+import { entryFile, onDisk, type EntryFile } from "./names.ts";
 import { imageRefs, imageLinks, shownPictures } from "./pictures.ts";
 import { destination, serializeMarkdown } from "../model/serialize.ts";
 import { parseMarkdown } from "../model/parse.ts";
@@ -18,7 +18,7 @@ export interface MovePlan { moves: Record<string, string>; twins: Record<string,
 /* a twin is told by its title, its key being free to differ (the same essay
    filed under two dates); a twin with sub-entries of its own refuses, having
    nowhere to put them (pin: move.test › a twin with sub-entries of its own refuses) */
-interface MoveCtx { cache: Record<string, string>; keys: string[]; from: string; to: string }
+interface MoveCtx { cache: Record<string, string>; keys: string[]; from: string; to: string; there(key: string): string | undefined }
 type Refusal = { refuse: Said };
 function placeRefusal(c: MoveCtx): Said | null {
   if (under(c.to, c.from)) return said("moveUnderItself");
@@ -38,8 +38,8 @@ function titlesThere(c: MoveCtx): Record<string, string> {
 const sameTwin = (cache: Record<string, string>, k: string, same: string, h: string): boolean =>
   !(cache[k] || "").trim() || (!!h && firstHeading(cache[same]) === h);
 function twinOf(c: MoveCtx, leaf: string, there: Record<string, string>): string | undefined {
-  const k = entryKey(c.from, leaf), h = firstHeading(c.cache[k] || ""), same = entryKey(c.to, leaf);
-  if (same in c.cache && sameTwin(c.cache, k, same, h)) return same;
+  const k = entryKey(c.from, leaf), h = firstHeading(c.cache[k] || ""), same = c.there(entryKey(c.to, leaf));
+  if (same !== undefined && sameTwin(c.cache, k, same, h)) return same;
   return h ? there[h] : undefined;
 }
 const hasSubEntries = (keys: string[], k: string): boolean => keys.some((x) => x !== k && under(x, k));
@@ -59,13 +59,21 @@ function movesOf(c: MoveCtx, twins: Record<string, string>): { moves: Record<str
   const moves: Record<string, string> = Object.create(null);
   for (const k of c.keys.filter((x) => under(x, c.from) && !(x in twins))) {
     const dest = c.to + k.slice(c.from.length);
-    if (k !== c.from && dest in c.cache) return { refuse: said("thereAlready", { at: dest }) };
+    const at = k === c.from ? undefined : c.there(dest);
+    if (at !== undefined) return { refuse: said("thereAlready", { at }) };
     moves[k] = dest;
   }
   return { moves };
 }
+/* the entry a key would share a file with, itself or one in other capitals,
+   what is moving left out (pin: move.test › an entry changing its own
+   capitals) */
+function thereBut(keys: string[], from: string): (key: string) => string | undefined {
+  const exact = new Set(keys), any = new Map(keys.filter((k) => !under(k, from)).map((k) => [onDisk(k), k]));
+  return (key) => (exact.has(key) ? key : any.get(onDisk(key)));
+}
 export function movePlan(cache: Record<string, string>, from: string, to: string): MovePlan | Refusal {
-  const c: MoveCtx = { cache, keys: Object.keys(cache), from, to };
+  const keys = Object.keys(cache), c: MoveCtx = { cache, keys, from, to, there: thereBut(keys, from) };
   const refusal = placeRefusal(c);
   if (refusal) return { refuse: refusal };
   const found = findTwins(c);

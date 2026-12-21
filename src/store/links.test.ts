@@ -7,9 +7,9 @@ describe("linkRuns", () => {
     const runs = linkRuns(parseMarkdown("See [the *essay*](#commonplace/B/E) and [x](https://x.org/).\n\n[again](#commonplace/B/E)"));
     expect(runs.map((r) => [r.href, r.text])).toEqual([["#commonplace/B/E", "the essay"], ["https://x.org/", "x"], ["#commonplace/B/E", "again"]]);
   });
-  it("a picture's link is a run apart from the words beside it, with none of its own", () => {
+  it("a picture's link is a run apart from the words beside it, with none of its own, and kept", () => {
     const runs = linkRuns(parseMarkdown("[one ![](a.webp) two](#a)"));
-    expect(runs.map((r) => [r.href, r.text, !!r.picture])).toEqual([["#a", "one ", false], ["#a", "", true], ["#a", " two", false]]);
+    expect(runs.map((r) => [r.href, r.text, !!r.kept])).toEqual([["#a", "one ", false], ["#a", "", true], ["#a", " two", false]]);
   });
 });
 describe("links removed", () => {
@@ -27,6 +27,12 @@ describe("links removed", () => {
     expect(dropLinks("- see " + link + "\n- c", ideas)).toBe("- see \n- c");
     expect(dropLinks("- " + link + "\n  - under it", ideas)).toContain("under it");
     expect(dropLinks("- " + link, ideas)).toBe("");
+  });
+  it("a paragraph or list item left with nothing but line breaks goes too", () => {
+    const link = "[Ideas](#2026-09-07/Ideas)";
+    expect(dropLinks("- " + link + "\n  " + link + "\n- x", ideas)).toBe("- x");
+    expect(dropLinks("Before.\n\n[one\ntwo](#2026-09-07/Ideas)\n\nAfter.", ideas)).toBe("Before.\n\nAfter.");
+    expect(dropLinks(link + "\nstays", ideas)).toContain("stays");
   });
   it("a picture stays when the link around it goes, or one beside it, the link's own words going", () => {
     expect(dropLinks("[![](a.webp)](#2026-09-07/Ideas)", ideas)).toBe("![](a.webp)");

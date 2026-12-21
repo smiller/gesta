@@ -20,6 +20,8 @@ describe("a link to an entry, in every form, by every act", () => {
     ["a full URL to this copy of the app", "see [x](" + HERE + "?fresh#commonplace/A/B) here", "see [x](" + NEW + ") here", "see  here"],
     ["around a picture", "see [![](a.webp)](#commonplace/A/B) here", "see [![](a.webp)](" + NEW + ") here", "see ![](a.webp) here"],
     ["around a picture and its caption", "[![](a.webp) cap](#commonplace/A/B)", "[![](a.webp) cap](" + NEW + ")", "![](a.webp)"],
+    ["over a line break", "see [one\ntwo](#commonplace/A/B) here", "see [one\ntwo](" + NEW + ") here", "see  here"],
+    ["around a page label", "see [x ⟨138⟩ y](#commonplace/A/B) here", "see [x ⟨138⟩ y](" + NEW + ") here", "see ⟨138⟩ here"],
     ["a full URL to another copy", "[x](file:///other/index.html#commonplace/A/B)", null, null],
     ["another site", "[x](https://example.com/p.html#commonplace/A/B)", null, null],
     ["a longer name", "[x](#commonplace/A/Bee)", null, null],
