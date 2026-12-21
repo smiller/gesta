@@ -78,26 +78,7 @@
 </section>
 
 <style>
-  .helppanel {
-    position: fixed;
-    z-index: 80;
-    top: calc(var(--alert-area-bottom, var(--masthead-h)) + 20px);
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(680px, calc(100% - 28px));
-    max-height: calc(100vh - var(--alert-area-bottom, var(--masthead-h)) - 52px);
-    overflow: auto;
-    background: var(--card-bg);
-    border: 1px solid var(--rule);
-    border-radius: 6px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-    padding: 6px 28px 22px;
-    font-family: var(--serif);
-    color: var(--ink);
-    display: flex;
-    flex-direction: column;
-  }
-  .helppanel:focus { outline: none; }
+  .helppanel { display: flex; flex-direction: column; }
   h3 { font-family: var(--sans); font-size: 0.75em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 1.5em 0 0.4em; }
   ul { list-style: none; margin: 0; padding: 0; min-height: 0; overflow-y: auto; }
   li { display: flex; align-items: baseline; gap: 0.7em; padding: 8px 4px; border-top: 1px solid var(--rule); font-size: 0.85em; cursor: pointer; }

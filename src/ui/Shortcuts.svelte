@@ -45,23 +45,6 @@
 </section>
 
 <style>
-  .helppanel {
-    position: fixed;
-    z-index: 80;
-    top: calc(var(--alert-area-bottom, var(--masthead-h)) + 20px);
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(680px, calc(100% - 28px));
-    max-height: calc(100vh - var(--alert-area-bottom, var(--masthead-h)) - 52px);
-    overflow: auto;
-    background: var(--card-bg);
-    border: 1px solid var(--rule);
-    border-radius: 6px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-    padding: 6px 28px 22px;
-    font-family: var(--serif);
-    color: var(--ink);
-  }
   .search-input { width: 100%; box-sizing: border-box; margin: 12px 0 6px; padding: 8px 12px; font-family: var(--sans); font-size: 0.95em; color: var(--ink); background: var(--aside-bg); border: 1px solid var(--rule); border-radius: 5px; }
   .search-input:focus { outline: none; border-color: var(--accent); }
   ul { list-style: none; margin: 0; padding: 0; }

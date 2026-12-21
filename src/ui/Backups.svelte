@@ -38,24 +38,6 @@
 </section>
 
 <style>
-  .helppanel {
-    position: fixed;
-    z-index: 80;
-    top: calc(var(--alert-area-bottom, var(--masthead-h)) + 20px);
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(680px, calc(100% - 28px));
-    max-height: calc(100vh - var(--alert-area-bottom, var(--masthead-h)) - 52px);
-    overflow: auto;
-    background: var(--card-bg);
-    border: 1px solid var(--rule);
-    border-radius: 6px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-    padding: 6px 28px 22px;
-    font-family: var(--serif);
-    color: var(--ink);
-  }
-  .helppanel:focus { outline: none; }
   h2 { font-size: 1.25em; margin: 0.9em 0 0.1em; }
   .backups-auto { margin: 0 0 1em; }
   .backups-auto button { margin-right: 0.5em; font-family: var(--sans); font-size: 0.85em; color: var(--accent); background: none; border: 1px solid var(--rule); border-radius: 4px; padding: 3px 10px; cursor: pointer; }

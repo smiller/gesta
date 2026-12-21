@@ -27,25 +27,7 @@
 <section class="helppanel" tabindex="-1" role="dialog" aria-label="Help" bind:this={panel} onclick={toSection} onkeydown={(e) => { if (e.key === "Escape") onEscape(); }} hidden={!open}>{@html page}</section>
 
 <style>
-  .helppanel {
-    position: fixed;
-    z-index: 80;
-    top: calc(var(--alert-area-bottom, var(--masthead-h)) + 20px);
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(680px, calc(100% - 28px));
-    max-height: calc(100vh - var(--alert-area-bottom, var(--masthead-h)) - 52px);
-    overflow: auto;
-    overscroll-behavior: contain;
-    background: var(--card-bg);
-    border: 1px solid var(--rule);
-    border-radius: 6px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-    padding: 6px 28px 22px;
-    font-family: var(--serif);
-    color: var(--ink);
-  }
-  .helppanel:focus { outline: none; }
+  .helppanel { overscroll-behavior: contain; }
   .helppanel[hidden] { display: none; }
   .helppanel :global(h1) { font-size: 1.6em; margin: 0.6em 0 0; }
   .helppanel :global(.help-links) { margin: 0.5em 0 0; font-size: 0.85em; line-height: 1.7; }
