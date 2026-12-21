@@ -68,10 +68,9 @@ export function isWordChar(text: string, i: number): boolean {
   return /[\p{L}\p{N}]/u.test(text.charAt(i));
 }
 /* every occurrence as flat offsets, keeping the ones whose boundaries
-   hold. Unbounded, the scan steps by the needle's length (the stride nth
-   has always used); bounded, by 1, so a valid hit overlapping a rejected
-   one is kept ("ana_" in "banana") (pin: search.test › boundaries, the
-   stride, and the limit) */
+   hold. Unbounded, the scan steps by the needle's length; bounded, by 1,
+   so a valid hit overlapping a rejected one is kept ("ana_" in "banana")
+   (pin: search.test › boundaries, the stride, and the limit) */
 const holds = (hay: string, at: number, q: Query): boolean =>
   (!q.left || !isWordChar(hay, at - 1)) && (!q.right || !isWordChar(hay, at + q.needle.length));
 export function searchHits(hay: string, q: Query, limit?: number): number[] {
@@ -96,6 +95,14 @@ export function linkHits(lower: string, q: string, limit = Infinity): number[] {
   return out;
 }
 export const linkPlace = (lower: string, q: string, at: number): number => linkHits(lower, q).filter((x) => x < at).length;
+function linkPlaces(lower: string, q: string, hits: number[]): number[] {
+  const needle = linkNeedle(q);
+  let n = 0, x = needle ? lower.indexOf(needle) : -1;
+  return hits.map((at) => {
+    for (; x !== -1 && x < at; x = lower.indexOf(needle, x + 1)) n++;
+    return n;
+  });
+}
 export function literalLink(r: Pick<IndexRow, "text" | "lower">, at: number, end: number): { q: string; nth: number } {
   const q = r.text.slice(at, end);
   return { q, nth: linkPlace(r.lower, q, at) };
@@ -107,8 +114,9 @@ export function runsAround(text: string, at: number, end: number, marks: readonl
   if (start > 0) out.push({ text: "…", mark: false });
   let i = start;
   for (const [a, b] of marks) {
+    if (b <= i) continue;
     if (a > i) out.push({ text: text.slice(i, a), mark: false });
-    out.push({ text: text.slice(a, b), mark: true });
+    out.push({ text: text.slice(Math.max(a, i), b), mark: true });
     i = b;
   }
   out.push({ text: text.slice(i, stop) + (stop < text.length ? "…" : ""), mark: false });
@@ -145,8 +153,11 @@ function wholeNear(hits: number[], h: number, len: number): [number, number][] {
    markers the page's own words */
 function collect(results: Result[], e: IndexRow, p: Query, query: string): void {
   const hits = searchHits(e.lower, p, SEARCH_CAP + 2 + SNIP - results.length), len = p.needle.length, marked = p.left || p.right;
+  /* a row without a hit is not walked: walking every row, Maecenas over the
+     whole backup took 161 ms, not 85 */
+  const places = marked || !hits.length ? [] : linkPlaces(e.lower, query, hits);
   for (let h = 0; h < hits.length && results.length <= SEARCH_CAP; h++) {
-    const at = hits[h], link = marked ? literalLink(e, at, at + len) : { q: query, nth: h };
+    const at = hits[h], link = marked ? literalLink(e, at, at + len) : { q: query, nth: places[h] };
     results.push({ date: e.date, tag: e.tag, at, ...link, runs: runsAround(e.text, at, at + len, wholeNear(hits, h, len)) });
   }
 }

@@ -123,4 +123,12 @@ describe("searchEntries", () => {
     expect(searchEntries(rows, "ana_", { kind: "everything" }).map((r) => [r.at, r.q, r.nth, lands(r, rows)])).toEqual([[3, "ana", 1, true]]);
     expect(searchEntries(rows, "_had h", { kind: "everything" }).map((r) => [r.at, r.q, r.nth, lands(r, rows)])).toEqual([[4, "had h", 0, true], [8, "had h", 1, true]]);
   });
+  it("a query with no markers counts its link the same way, the stretches between its hits included", () => {
+    const rows = [row("commonplace", "T", "that that that that")];
+    expect(searchEntries(rows, "that that", { kind: "everything" }).map((r) => [r.at, r.nth, lands(r, rows)])).toEqual([[0, 0, true], [10, 2, true]]);
+  });
+  it("a snippet draws overlapping hits' words once, each mark taking up where the last ended", () => {
+    const rows = [row("commonplace", "H", "who had had his back")];
+    expect(searchEntries(rows, "_had h", { kind: "everything" }).map((r) => r.runs.map((x) => x.text).join(""))).toEqual(["who had had his back", "who had had his back"]);
+  });
 });

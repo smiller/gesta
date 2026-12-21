@@ -154,3 +154,16 @@ alone, so a walk does not rebuild them) and gives the page's lines.
 #5's small part: the acts' `left()` clears query, rows, answer, close,
 a waiting scan and a handed answer; main.ts calls it. Verify green, the
 corner unchanged.
+
+15:35 — The review, /code-review high 17b8b20..HEAD: 176,691 tokens
+(the run's last message), four findings, all fixed test-first. R1: an
+unmarked hit's nth counted by the scan's stride, the replay by every
+stretch ("that that" in "that that that that" landed on the wrong
+one; 9 of 1,414 over the backup): nth now by every stretch, walked
+once along a row with a hit (a rare word's search 85 ms as before;
+walking every row took 161). R2: a snippet drew overlapping marks'
+letters twice: a mark takes up where the last ended. R3: a handed
+scope list loses a shelf's books in its copy: it stands in only while
+the store is unread. R4: the tab's own answer replaced the handed
+one, the walked row and close matches lost: the handed answer stands
+until the query or the scope moves.

@@ -62,7 +62,9 @@ export function searchActs(d: SearchDeps): SearchRow {
   let searchTimer: ReturnType<typeof setTimeout> | null = null;
   const onPage = (): boolean => session.here.kind === "results";
   const scopeNow = (): Scope => scopeOfWord(sr.options, sr.scope);
-  /* an answer another tab handed over, drawn until this tab can answer for itself */
+  /* an answer another tab handed over: it stands until the query or the
+     scope moves, this tab answering the same query no second time (pin:
+     searchActs.test › a handed answer stands) */
   let handed: Handed | null = null;
   const notReady = (): boolean => {
     const state = loadState(layer);
@@ -98,14 +100,18 @@ export function searchActs(d: SearchDeps): SearchRow {
   const renderSearch = (): void => {
     if (!sr.open) return;
     const q = sr.query.trim();
-    if (!handed || !asksFor(handed)) { handed = null; sr.list = noList; sr.answered = null; }
+    if (handed && asksFor(handed)) { if (!notReady()) handed = null; return; }
+    handed = null; sr.list = noList; sr.answered = null;
     if (!q) { sr.answered = q; return; }
-    if (!notReady()) { handed = null; answerQuery(q); }
+    if (!notReady()) answerQuery(q);
   };
   const take = (h: Handed): void => {
     if (!awaiting() || !asksFor(h)) return;
     handed = h;
-    sr.options = h.options; sr.list = h.list; sr.close = h.close; sr.answered = h.q;
+    /* handed scopes stand in only while the store is unread: their copy
+       loses a shelf's books (pin: searchActs.test › scopes handed over) */
+    if (loadState(layer) !== "in") sr.options = h.options;
+    sr.list = { ...h.list, active: h.list.rows.length ? 0 : -1 }; sr.close = h.close; sr.answered = h.q;
   };
   const handOver = (q: string, scope: string): Handed | null =>
     sr.answered === q && sr.scope === scope && sr.close !== "pending" ? JSON.parse(JSON.stringify({ q, scope, options: sr.options, list: sr.list, close: sr.close })) : null;

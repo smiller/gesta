@@ -266,3 +266,31 @@ test("leaving an entry leaves no search behind: no query, rows or answer, and no
   await vi.advanceTimersByTimeAsync(1000);
   expect([sr.query, sr.list.rows.length, sr.answered, sr.close]).toEqual(["", 0, null, "unasked"]);
 });
+
+test("a handed answer stands once the tab can answer for itself: its rows, the row a reader walked to and its close matches stay", async () => {
+  const { sr, layer, row, at, asks } = rig({ warmed: false });
+  at({ q: "a", scope: "everything" });
+  const given = await asked("a");
+  given.row.scope(0);
+  await vi.advanceTimersByTimeAsync(0);
+  const handed = given.row.handOver("a", "everything")!;
+  asks[0].got(handed);
+  row.walk(1);
+  layer.warmed = true;
+  row.reanswer();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect([sr.answered, sr.list.rows.map((r) => r.result.tag), sr.list.active, sr.close]).toEqual(["a", handed.list.rows.map((r) => r.result.tag), 1, handed.close]);
+});
+
+test("scopes handed over stand only while the store is unread; a tab that has read it keeps its own", async () => {
+  const given = await asked("outside");
+  given.row.scope(0);
+  await vi.advanceTimersByTimeAsync(0);
+  const handed = given.row.handOver("outside", "everything")!;
+  const { sr, at, asks } = rig();
+  at({ q: "outside", scope: "everything" });
+  const own = sr.options.map((o) => o.label);
+  asks[0]?.got({ ...handed, options: [...handed.options, { ...handed.options[0], label: "listed only by the giving tab" }] });
+  await vi.advanceTimersByTimeAsync(1000);
+  expect([asks.length, sr.options.map((o) => o.label), sr.answered]).toEqual([1, own, "outside"]);
+});
