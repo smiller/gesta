@@ -235,6 +235,7 @@ export const ALERTS = {
   picturesRemoved: success((p: { n: number }) => "removed " + count(p.n, " unused picture", " unused pictures"), "The backups panel’s sweep removed every unused picture.", 3000),
   picturesPartlyRemoved: success((p: { removed: number; n: number }) => "removed " + p.removed + " of " + p.n + " unused pictures — the rest would not go", "The backups panel’s sweep removed some unused pictures; the rest would not go.", 3000),
   shortcutsSaved: success("shortcuts saved", "Save in the shortcuts panel.", 2000),
+  shortcutsSavedCombined: success("shortcuts saved, with changes from another tab", "Save in the shortcuts panel, another tab having saved since the edit box was filled."),
   backedUp: background(success("backed up", "A backup ran with nothing left over.")),
   nothingToExport: success("nothing to export", "An export with no entries."),
   exported: success((p: { n: number }) => "exported " + entriesText(p.n), "An export wrote every entry and picture."),

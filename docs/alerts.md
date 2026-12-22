@@ -196,6 +196,7 @@ Green. Something done worked. It fades on its own; a click on it copies its word
 | `removed … unused pictures` | The backups panel’s sweep removed every unused picture. |
 | `removed … of … unused pictures — the rest would not go` | The backups panel’s sweep removed some unused pictures; the rest would not go. |
 | `shortcuts saved` | Save in the shortcuts panel. |
+| `shortcuts saved, with changes from another tab` | Save in the shortcuts panel, another tab having saved since the edit box was filled. |
 | `backed up` | A backup ran with nothing left over. |
 | `nothing to export` | An export with no entries. |
 | `exported … entries` | An export wrote every entry and picture. |

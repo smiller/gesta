@@ -74,6 +74,22 @@ test("lines typed and not saved stand over a closing and an opening; saved, the 
   panel.edit();
   expect(sc.draft).toBe(TABLE);
 });
+test("a save keeps what another tab saved since the edit box was filled, and says so; a save after it says nothing of it", () => {
+  const b = browser(TABLE), one = tab(b), two = tab(b);
+  one.panel.open(); one.panel.edit(); one.panel.draft(TABLE + "\nte: Tennyson");
+  two.panel.open(); two.panel.edit(); two.panel.draft("ke: Keats\n" + TABLE); two.panel.save();
+  one.panel.open(); one.panel.edit(); one.panel.save();
+  const both = "ke: Keats\n" + TABLE + "\nte: Tennyson";
+  expect([b.text, one.sc.draft, one.codes()]).toEqual([both, both, ["ke", "sig", "md", "te"]]);
+  one.panel.draft(both + "\nvi: Virgil"); one.panel.save();
+  expect([b.text, one.said]).toEqual([both + "\nvi: Virgil", ["resolved", "shortcutsSavedCombined", "resolved", "shortcutsSaved"]]);
+  /* the same line added in both tabs is nothing brought in */
+  one.panel.draft("a: 1"); b.text = "a: 1"; one.panel.save();
+  expect([b.text, one.said.at(-1)]).toEqual(["a: 1", "shortcutsSaved"]);
+  /* filled and left as it was, a save is still not the older table's */
+  two.panel.edit(); two.panel.edit(); b.text = "one: 1"; two.panel.save();
+  expect(b.text).toBe("one: 1");
+});
 test("a save lists what it stored and ends the last one's error; one that fails says so, the storage full only when it is, and keeps the lines and the list", () => {
   const b = browser(TABLE), { sc, panel, said, codes } = tab(b);
   panel.open(); panel.edit(); panel.draft("new: one");
