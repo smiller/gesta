@@ -359,12 +359,9 @@ acts.goto = goRow;
    hidden→shown transition and never while dirty, so a reopen after a
    close cannot wipe lines typed but not yet saved; only a landed Save
    makes it read as storage again. */
-/* read inside try: reaching localStorage throws where it is refused,
-   and read bare at boot it stopped the page before it drew
-   (pin: entries left and renamed › a commonplace opened with localStorage refused) */
 const SHORTCUTS_KEY = NS + "shortcuts";
 const sc = screen.shortcuts;
-let shortcuts: Shortcut[] = parseShortcuts(readRaw(SHORTCUTS_KEY) || "");
+let shortcuts: Shortcut[] = [];
 const shortcutsError = alerts.owner();
 const renderShortcuts = (): void => {
   if (!shortcuts.length) { sc.rows = []; sc.empty = "No shortcuts yet — add some below."; sc.active = 0; if (!sc.editing) showEditor(true); return; }
@@ -387,6 +384,9 @@ let cardCaret = false;
 const openShortcuts = (): void => {
   cardCaret = caretInEntry();
   overlay.open("shortcuts");
+  /* read at each opening: another tab may have saved since (pin: shortcuts ›
+     ⌃⌘S after another tab's save) */
+  shortcuts = parseShortcuts(readRaw(SHORTCUTS_KEY) || "");
   sc.query = "";
   sc.editing = false;
   renderShortcuts();

@@ -18,6 +18,25 @@ section("shortcuts", async () => {
   await page.keyboard.press("Enter");
   await rest(page);
   await log("Enter", { panel: await R.shortcuts(page), text: await R.editorTextHead(page) });
+  /* a second tab saves a table: this one, not reloaded, lists it at the next ⌃⌘S and inserts from it */
+  const other = await page.context().newPage();
+  await other.goto(A.url("commonplace/Expanded"));
+  await A.waitEntry(other, "commonplace/Expanded");
+  await other.keyboard.press("Control+Meta+s");
+  await rest(other);
+  await other.click(S.shortcutsEdit);
+  await other.fill(S.shortcutsEditor, "sig: Sean Miller\nmd: markdown\nht: hypertext");
+  await other.click(S.shortcutsSave);
+  await rest(other);
+  await other.close();
+  await page.bringToFront();
+  await page.keyboard.press("Control+Meta+s");
+  await rest(page);
+  await log("⌃⌘S after another tab's save", await R.shortcuts(page));
+  await page.keyboard.type("ht");
+  await page.keyboard.press("Enter");
+  await rest(page);
+  await log("ht typed and Enter", { panel: await R.shortcuts(page), text: await R.editorTextHead(page) });
 });
 section("bookmarks", async () => {
   /* bookmarks: ⌃⌘B on a day, A adds it, 1 jumps to it from elsewhere, a key given and typed, × deletes */

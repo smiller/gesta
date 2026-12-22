@@ -95,3 +95,11 @@ links left in place.
   - A folder a stray file keeps in its old capitals had all its files deleted
     and written by every run: 51 written for one change, now 1, measured over
     real files on this disk.
+- 19:02 — S43 (asked: yes): shortcuts saved in one tab were not seen in another
+  until a reload. Played with two tabs before the change: the table stood
+  as this tab had read it, and the new code found "No matches." The panel
+  reads the stored table at each opening now, and the read at launch is gone,
+  nothing using it before. Not covered: a panel already open while the other
+  tab saves lists the new table at its next opening; and lines typed and not
+  saved are kept over a reopening, so saving them replaces what the other tab
+  saved.
