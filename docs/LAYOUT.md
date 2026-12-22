@@ -202,7 +202,8 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
     `unusedExports.ts` (an export nothing uses, or only
     tests, fails, its allowed list giving each exception's reason),
     `hooks-test.sh`, `accepted.sh`, `commitSubject.ts` (the commit-msg
-    hook's check: a Conventional Commits subject, 72 characters at most);
+    hook's checks: a Conventional Commits subject, 72 characters at most, and
+    the help changed with the app or the reason why not);
     `chordSpelling.test.ts` (a ⌃⌘ key under src/ spelt "Ctrl-Meta-",
     never with "Mod", which is Ctrl off macOS);
     `waitCatches.test.ts` (no wait in the steps or their adapters

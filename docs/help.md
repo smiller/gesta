@@ -1,7 +1,12 @@
 # Help
 
 The help the app opens with ⌃⌘H, written from `src/ui/help.html` by
-`node tools/helpPage.ts`; a test fails when the two differ.
+`node tools/helpPage.ts`. It is kept in step with the app by three rules: a
+test fails when this page and the help differ; tests look up the help's keys,
+blocks, card colours, reference directives and ⟨ ⟩ marks in the code; and a
+commit that adds, fixes or takes back something in the app is refused unless it
+changes the help or says why it need not. Whether a sentence is still true, no
+test can tell: that is read by whoever makes the change.
 
 ## Keys
 
@@ -135,6 +140,7 @@ The help the app opens with ⌃⌘H, written from `src/ui/help.html` by
 
 <ul>
 <li>The name is the address. The title is the first <code>#</code> heading, and is what the masthead, the Go to row and search show. An author is listed by the heading and sorted by the name.</li>
+<li>Capitals do not make a different name: <code>#commonplace/books</code> opens <em>Books</em>.</li>
 <li><code>\ / : * ? " &lt; &gt; |</code> become dashes in a name, and “: ” becomes “ — ”.</li>
 <li>Paste the web address of a dated article as a name and it becomes the date and title: <code>2023-11-12-title</code>.</li>
 </ul>
@@ -188,6 +194,7 @@ The help the app opens with ⌃⌘H, written from `src/ui/help.html` by
 <li>A click on a link to an entry goes there; ⌘-click opens any link in a new tab. ⌃⌘Enter follows the link at your cursor.</li>
 <li>⌃⌘C copies a link to the entry you are in. Pasted over selected words, it makes them the link.</li>
 <li>A link to a commonplace that does not exist opens a blank one. A link to an author or a book that does not exist is refused.</li>
+<li>A link to a passage opens with the passage in the middle of the window, or from its first line if it is too long to fit.</li>
 </ul>
 
 ### Copy and paste
@@ -208,7 +215,7 @@ The help the app opens with ⌃⌘H, written from `src/ui/help.html` by
 ### Shortcuts
 
 <ul>
-<li>⌃⌘S, the start of a code, and Enter put its text in at your cursor. Edit sets them up, one to a line, as <code>code: expansion</code>. Capitals matter, and lines starting with # are skipped.</li>
+<li>⌃⌘S, the start of a code, and Enter put its text in at your cursor. Edit, beside the search box, sets them up, one to a line, as <code>code: expansion</code>. Capitals matter, and lines starting with # are skipped.</li>
 </ul>
 
 ## Markdown mode
@@ -380,6 +387,7 @@ The help the app opens with ⌃⌘H, written from `src/ui/help.html` by
 <ul>
 <li>A save in one tab shows in the others. If two have changes to the same entry, the second save is refused: click the error to copy your text, then reload.</li>
 <li>If you renamed an entry in a tab whose save had been refused, there are now two. Reload, keep the right one, delete the other, and rename again.</li>
+<li>Shortcuts saved in two tabs are combined. A line changed in both is kept twice, so that you can choose.</li>
 </ul>
 
 ### Automatic backups

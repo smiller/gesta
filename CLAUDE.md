@@ -193,6 +193,12 @@ measured; a rule below names its plan where one exists.
   breaking change, the whole line 72 characters at most; then a blank line
   and a body with the detail (what changed, what was measured, "asked");
   then the trailers (`Co-Authored-By:`).
+- THE HELP FOLLOWS THE APP: the section of `src/ui/help.html` on what is being
+  changed is read as part of the work, and new wording shown before it goes in.
+  A `feat`, `fix` or `revert` that changes `src/` (tests aside) changes the
+  help, or its message says why not on a line of its own, `Help: <why>`, or
+  `hooks/commit-msg` refuses it (`tools/commitSubject.ts`): a promise, not a
+  proof. `node tools/helpPage.ts` then writes `docs/help.md` again.
 - DEPENDENCIES: `node_modules` carries the Dropbox-ignore attribute; a
   clean reinstall runs `mkdir -p node_modules && xattr -w com.dropbox.ignored 1 node_modules`
   FIRST. Versions are pinned exact (`npm install --save-exact`).
