@@ -120,7 +120,7 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   the tab can answer for itself). THE ACTS, the page's handlers, each
   a factory over the parts main.ts hands it: `searchActs.ts`,
   `gotoRowActs.ts` (the Go to row, its Title box with it), `gotoToolbarActs.ts`, `landingActs.ts` (a landing, ⌃⌘G's or
-  a link to a line's, and a search jump centred), `replaceActs.ts`, `bookmarkActs.ts`,
+  a link to a line's, and a search jump centred), `replaceActs.ts`, `bookmarkActs.ts`, `shortcutActs.ts`,
   `formatToolbarActs.ts`, `copyButtonActs.ts`, `folderActs.ts`, `menuActs.ts` (an open
   menu: its selection, keys, every closing and the focus it gives back),
   `openerActs.ts` (a menu or panel opened, toggled, answered again),

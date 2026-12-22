@@ -26,6 +26,7 @@ import { lifecycle } from "./ui/lifecycle.ts";
 import { keptState } from "./ui/keptState.ts";
 import { overlays } from "./ui/overlays.ts";
 import { bookmarkActs, type BookmarkPanel } from "./ui/bookmarkActs.ts";
+import { shortcutActs, type ShortcutPanel } from "./ui/shortcutActs.ts";
 import { replaceActs, type ReplaceToolbar } from "./ui/replaceActs.ts";
 import { copyButton } from "./ui/copyButtonActs.ts";
 import { gotoToolbarActs, type GotoToolbar } from "./ui/gotoToolbarActs.ts";
@@ -45,14 +46,12 @@ import { formatToolbar } from "./ui/formatToolbarActs.ts";
 import { backupsPanel } from "./ui/backupsPanelActs.ts";
 import { openerActs, type Openers } from "./ui/openerActs.ts";
 import { menuActs, type Menus } from "./ui/menuActs.ts";
-import { stepped } from "./ui/pickKeys.ts";
 import { menuArea, browserLayout, provideMenuArea } from "./editor/menuArea.ts";
 import { writeCap } from "./editor/fit.ts";
 import { chordAct, type ChordAct } from "./ui/chords.ts";
 import { isMenu, jRound, reasonOpened, type CloseReason, type MenuName, type Opened } from "./ui/menuModel.ts";
 import { NS, asAddress } from "./store/keys.ts";
 import { answerHandoff } from "./ui/answerHandoff.ts";
-import { parseShortcuts, filterShortcuts, type Shortcut } from "./store/shortcuts.ts";
 import { nsOf } from "./store/keys.ts";
 import { journalOf } from "./store/headings.ts";
 import { todayKey, entryKey, entryHash } from "./store/keys.ts";
@@ -113,11 +112,11 @@ interface Acts {
   create(): void; rename(): void; delete(): void;
   goto: Pick<GotoRow, "toggle" | "enter" | "pick" | "title">;
   formatToolbar(act: string): void; copyBlock(): void; lines(open: boolean): void;
-  shortcuts: { query(q: string): void; pick(i: number): void; walk(d: 1 | -1): void; enter(): void; edit(): void; draft(v: string): void; save(): void; escape(): void };
+  shortcuts: ShortcutPanel;
   bookmarks: Pick<BookmarkPanel, "key" | "act" | "draft" | "commit">;
   gotoToolbar: GotoToolbar; replace: ReplaceToolbar; search: SearchRow; menus: Menus;
 }
-const acts = { shortcuts: {} } as Acts;
+const acts = {} as Acts;
 const closeOpened = (reason: CloseReason = "displaced"): void => { if (isMenu(screen.opened)) acts.menus.close(reason); else screen.opened = null; };
 const overlay = overlays({
   opened: (by) => closeOpened(reasonOpened(by)),
@@ -352,88 +351,18 @@ const goRow = gotoRowActs({
   held: () => !!document.activeElement?.closest(".page-goto"),
 });
 acts.goto = goRow;
-/* CUSTOM SHORTCUTS (⌃⌘S): a code → text table in ONE localStorage key,
-   raw text verbatim, device-local. The panel filters by prefix as you
-   type and Enter or a row inserts the highlighted expansion at the
-   caret, in either view. The editor's text is loaded ONLY on its
-   hidden→shown transition and never while dirty, so a reopen after a
-   close cannot wipe lines typed but not yet saved; only a landed Save
-   makes it read as storage again. */
-const SHORTCUTS_KEY = NS + "shortcuts";
-const sc = screen.shortcuts;
-let shortcuts: Shortcut[] = [];
-let shortcutsUnread = false;
-/* a table that cannot be read is not an empty one: what was listed stays
-   (pin: shortcuts › ⌃⌘S with localStorage refused since) */
-const readShortcuts = (): void => {
-  const kept = readRaw(SHORTCUTS_KEY);
-  shortcutsUnread = kept === undefined;
-  if (kept !== undefined) shortcuts = parseShortcuts(kept ?? "");
-};
-const noShortcuts = (): void => {
-  sc.rows = [];
-  sc.active = 0;
-  sc.empty = shortcutsUnread ? "Shortcuts could not be read — reload." : "No shortcuts yet — add some below.";
-  if (!shortcutsUnread && !sc.editing) showEditor(true);
-};
-const shortcutsError = alerts.owner();
-const renderShortcuts = (): void => {
-  if (!shortcuts.length) { noShortcuts(); return; }
-  sc.rows = filterShortcuts(shortcuts, sc.query);
-  sc.empty = sc.rows.length ? "" : "No matches.";
-  sc.active = 0;
-};
-const editorIdle = (): boolean => !sc.editing && !sc.dirty;
-const showEditor = (on: boolean): void => {
-  if (on && editorIdle()) {
-    const kept = readRaw(SHORTCUTS_KEY);
-    /* an empty box here, saved, would replace the table that could not be
-       read (pin: shortcuts › Edit with localStorage refused) */
-    if (kept === undefined) { raise("shortcutsUnread"); return; }
-    sc.draft = kept ?? "";
-  }
-  sc.editing = on;
-};
 /* WHERE THE KEYS WERE when a card opened or an act began: the window's
    selection, which a button's press leaves where it was. A card that
    inserts reads it at its opening, so a card opened from outside the
    entry inserts nothing (pin: alerts and surfaces › a shortcut chosen with
    no cursor in the entry) */
 const caretInEntry = (): boolean => { const a = document.getSelection()?.anchorNode; return !!a && mountEl.contains(a); };
-let cardCaret = false;
-const openShortcuts = (): void => {
-  cardCaret = caretInEntry();
-  overlay.open("shortcuts");
-  /* read at each opening: another tab may have saved since (pin: shortcuts ›
-     ⌃⌘S after another tab's save) */
-  readShortcuts();
-  sc.query = "";
-  sc.editing = false;
-  renderShortcuts();
-  screen.opened = "shortcuts";
-  setTimeout(() => masthead.focusShortcuts(), 0);
-};
-const insertShortcut = (expansion: string): void => {
-  closeOpened();
-  if (!cardCaret || !session.insertText(expansion)) { raise("placeCursor"); session.focusText(); }
-};
-acts.shortcuts.query = (q) => { sc.query = q; renderShortcuts(); };
-acts.shortcuts.walk = (dir) => { sc.active = stepped(sc.active, dir, sc.rows.length); };
-acts.shortcuts.enter = () => { const row = sc.rows[sc.active]; if (row) insertShortcut(row.expansion); else raise("noShortcut"); };
-acts.shortcuts.pick = (i) => { const row = sc.rows[i]; if (row) insertShortcut(row.expansion); };
-acts.shortcuts.edit = () => showEditor(!sc.editing);
-acts.shortcuts.draft = (v) => { sc.draft = v; sc.dirty = true; };
-acts.shortcuts.save = () => {
-  try { localStorage.setItem(SHORTCUTS_KEY, sc.draft); }
-  catch (e) { shortcutsError.raise("shortcutsNotSaved", { caught: e }); return; }
-  shortcutsError.resolve();
-  shortcuts = parseShortcuts(sc.draft);
-  shortcutsUnread = false;
-  sc.dirty = false;
-  renderShortcuts();
-  raise("shortcutsSaved");
-};
-acts.shortcuts.escape = () => { closeOpened(); session.focusText(); };
+const shortcuts = shortcutActs({
+  sc: screen.shortcuts, session, raise, error: alerts.owner(), overlay, closeOpened, caretInEntry,
+  show: () => { screen.opened = "shortcuts"; },
+  focusPanel: () => masthead.focusShortcuts(),
+});
+acts.shortcuts = shortcuts;
 const bm = screen.bookmarks;
 const marks = bookmarkStore({
   seed: [{ key: "commonplace/Making Verity Cards", alias: "" }, { key: "commonplace/Verdour", alias: "" }],
@@ -501,7 +430,7 @@ acts.create = () => { life.create(); };
 acts.rename = () => { life.rename(); };
 acts.delete = () => { life.remove(); };
 const openers = openerActs({
-  screen, layer, journal, session, closeOpened, openBookmarks, openShortcuts, rereadBackups: bkPanel.reread,
+  screen, layer, journal, session, closeOpened, openBookmarks, openShortcuts: shortcuts.open, rereadBackups: bkPanel.reread,
   menus: { open: (name) => acts.menus.open(name), close: (reason) => acts.menus.close(reason), answer: () => acts.menus.answer() },
   open: (opening) => overlay.open(opening),
 });
