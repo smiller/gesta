@@ -11,6 +11,7 @@ import { hocrLines, stripSheets, findLine, type HocrLine } from "./harvardStrips
 import { KEPT_FORMS, KEPT_NAMES, respell } from "./miltonSpellings.ts";
 import { NUMERAL, runningHead, unspecked, elided, smallCaps, placeLines, indents, paragraphs } from "./miltonPoems.ts";
 import { thurberItems, misnumbered, maskPage, type Item } from "./miltonMasks.ts";
+import { corrected, departs, departureRow, esc, nearestLine, pageReading, tallied, type Tally } from "./miltonRun.ts";
 import { parseMarkdown } from "../src/model/parse.ts";
 import { serializeMarkdown } from "../src/model/serialize.ts";
 
@@ -114,22 +115,64 @@ const DEPARTURES: { at: string; harvard: string; milton: string }[] = [
 ];
 const IMPORTS = join(HOME, "Desktop/gesta-imports") + "/";
 if (!resolve(OUT).startsWith(IMPORTS)) throw new Error(`the folder is emptied before it is written, so it must be inside ${IMPORTS}: ${OUT}`);
-const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-const near = (k: string, ws: string[]): boolean => ws.some((v) => similar(k, v) >= 0.6);
 const entries: Record<string, string> = {};
 const report: string[] = [], spelt: string[] = [], respelled: string[] = [], seenRows: string[] = [], departures: string[] = [], unconfirmed: string[] = [];
 const disputed: { label: string; line: HocrLine }[] = [];
 const unused = new Set(Object.keys(SEEN)), unread = new Set(READINGS.map((r) => r.at));
 const counts = { items: 0, agreed: 0, read: 0 };
+const tally: Tally = { counts, unconfirmed, seenRows, disputed };
+
+const isVerse = (it: Item): it is Extract<Item, { kind: "line" }> => it.kind === "line" && !it.rest;
+function showIndents(key: string, items: Item[], placed: HocrLine[]): void {
+  const ind = indents(placed), opens = paragraphs(ind);
+  let n = 0;
+  items.filter(inScan).forEach((it, k) => {
+    if (!isVerse(it)) return;
+    n++;
+    const follows = items[items.indexOf(it) - 1]?.kind === "line", opening = opens[k] || it.opens;
+    if (follows && opening) console.log(`  ${key} ${n} harvard ${opens[k] ? ind[k] : "—"} thurber ${it.opens ? "yes" : "—"} ${it.text.slice(0, 50)}`);
+  });
+}
+const likeness = (cut: string | undefined, line: string): number => similar(letters(cut ?? ""), letters(line));
+type Scanned = Exclude<Item, { kind: "speaker" }>;
+function placeOf(it: Scanned, n: number): string {
+  if (it.kind === "line") return n + (it.rest ? " ⟨…⟩" : "");
+  return it.kind === "direction" ? "direction before " + (n + 1) : it.text;
+}
+/* names each item in turn by its place on the page, one met again numbered */
+function namer(key: string): (it: Scanned) => string {
+  const met = new Map<string, number>();
+  let n = 0;
+  return (it) => {
+    if (isVerse(it)) n++;
+    const base = `${key} ${placeOf(it, n)}`, times = (met.get(base) ?? 0) + 1;
+    met.set(base, times);
+    return times > 1 ? `${base} (${times})` : base;
+  };
+}
+function cased(it: Item, text: string): string {
+  if (it.kind !== "line") return plainCaps(text);
+  return /^\P{L}*\p{Lu}\p{L}*\p{Lu}/u.test(text) ? smallCaps(text) : text;
+}
+/* reads each line against Beeching's in turn, from the masque's first */
+function sweeper(first: string): (id: string, text: string) => void {
+  let at = BEECHING.findIndex((l) => similar(letters(l), letters(first)) > 0.6);
+  return (id, text) => {
+    const found = at < 0 ? null : nearestLine(BEECHING, at, 8, text);
+    if (found === null) return;
+    at = found + 1;
+    if (departs(words(text), words(BEECHING[found]))) departures.push(departureRow(id, text, BEECHING[found]));
+  };
+}
 
 for (const m of MASKS) {
   const t0 = THURBER.findIndex((l) => m.from.test(l)), t1 = THURBER.findIndex((l, i) => i > t0 && m.to.test(l));
   const items = thurberItems(THURBER.slice(t0, t1), m.directions);
   let count = 0;
-  for (const it of items) if (it.kind === "line" && !it.rest && m.opens?.includes(++count)) it.opens = true;
-  const lines = items.filter((i) => i.kind === "line" && !i.rest).length, rests = items.filter((i) => i.kind === "line" && i.rest).length;
+  for (const it of items.filter(isVerse)) if (m.opens?.includes(++count)) it.opens = true;
+  const spoken = items.filter((i) => i.kind === "line"), lines = spoken.filter(isVerse).length, rests = spoken.length - lines;
   const bad = misnumbered(items);
-  console.log(m.key, "lines", lines, "rests", rests, "speakers", items.filter((i) => i.kind === "speaker").length, "directions", items.filter((i) => i.kind === "direction").length, "headings", items.filter((i) => i.kind === "heading").map(textOf).join("/"), "paragraphs", items.filter((i) => i.kind === "line" && i.opens).length);
+  console.log(m.key, "lines", lines, "rests", rests, "speakers", items.filter((i) => i.kind === "speaker").length, "directions", items.filter((i) => i.kind === "direction").length, "headings", items.filter((i) => i.kind === "heading").map(textOf).join("/"), "paragraphs", spoken.filter((i) => i.opens).length);
   if (bad.length) console.log("  misnumbered:", bad.slice(0, 5));
   if (lines !== m.lines) throw new Error(`${m.key}: ${lines} lines, not ${m.lines}`);
   const w = items.filter(inScan).map(textOf);
@@ -137,58 +180,25 @@ for (const m of MASKS) {
   const sa = findStart(A, first), sb = findStart(B, first);
   if (sa == null || sb == null) throw new Error(`${m.key}: not found in a scan (${sa}, ${sb})`);
   const ca = cutPoem(A, sa, w), cb = cutPoem(B, sb, w);
-  const off = w.map((x, i) => [i, similar(letters(ca.lines[i] ?? ""), letters(x)), similar(letters(cb.lines[i] ?? ""), letters(x))] as const).filter(([, a, b]) => a < 0.6 || b < 0.6);
+  const off = w.map((x, i) => [i, likeness(ca.lines[i], x), likeness(cb.lines[i], x)] as const).filter(([, a, b]) => a < 0.6 || b < 0.6);
   console.log("  cut", ca.lines.length, cb.lines.length, "of", w.length, "off", off.slice(0, 8).map(([i, a, b]) => `${i}:${a.toFixed(2)}/${b.toFixed(2)} ${w[i].slice(0, 30)} | ${ca.lines[i]?.slice(0, 30)} | ${cb.lines[i]?.slice(0, 30)}`));
   /* the masque's own pages, from its first line or direction found whole */
   const h = HOCR.map((l) => ({ ...l, text: l.text.replace(PREFIX, "") }));
   const placed = placeLines(h.slice(h.indexOf(findLine(h, w[0], w[1])!)), w);
-  if (process.env.INDENTS) {
-    const ind = indents(placed), its = items.filter(inScan);
-    let n2 = 0;
-    its.forEach((it, k) => {
-      if (it.kind === "line" && !it.rest) n2++;
-      const prev = items[items.indexOf(it) - 1];
-      if (it.kind === "line" && !it.rest && prev?.kind === "line" && (paragraphs(ind)[k] || it.opens)) console.log(`  ${m.key} ${n2} harvard ${paragraphs(ind)[k] ? ind[k] : "—"} thurber ${it.opens ? "yes" : "—"} ${it.text.slice(0, 50)}`);
-    });
-  }
+  if (process.env.INDENTS) showIndents(m.key, items, placed);
   const read: string[] = [];
-  const ids = new Map<string, number>();
-  let n = 0, bAt = BEECHING.findIndex((l) => similar(letters(l), letters(w.find((_, k) => items.filter(inScan)[k].kind === "line")!)) > 0.6);
+  const nameOf = namer(m.key), sweep = sweeper(w.find((_, k) => items.filter(inScan)[k].kind === "line")!);
   items.filter(inScan).forEach((it, k) => {
-    if (it.kind === "line" && !it.rest) n++;
-    const base = `${m.key} ${it.kind === "line" ? n + (it.rest ? " ⟨…⟩" : "") : it.kind === "direction" ? "direction before " + (n + 1) : it.text}`;
-    ids.set(base, (ids.get(base) ?? 0) + 1);
-    const id = ids.get(base)! > 1 ? `${base} (${ids.get(base)})` : base;
-    const r = readLine(ca.lines[k], cb.lines[k], { witness: w[k], known: KNOWN, n: k ? 2 : 1 });
-    const seen = SEEN[id];
-    if (seen && similar(letters(seen), letters(r.text)) < 0.85) throw new Error(`${id}: the line read on the page is not this one: ${r.text}`);
+    const id = nameOf(it);
+    const { text: scans, decisions } = readLine(ca.lines[k], cb.lines[k], { witness: w[k], known: KNOWN, n: k ? 2 : 1 });
+    const seen = pageReading(SEEN, id, scans);
     unused.delete(id);
-    let text = seen ?? (it.kind === "line" ? (/^\P{L}*\p{Lu}\p{L}*\p{Lu}/u.test(r.text) ? smallCaps(r.text) : r.text) : plainCaps(r.text));
-    text = respell(ellipsis(unprimed(unstressed(elided(text)))), id, spelt, respelled);
-    for (const rd of READINGS.filter((rd) => rd.at === id)) {
-      if (!text.includes(rd.from)) throw new Error(`${id}: no "${rd.from}" in ${text}`);
-      text = text.replace(rd.from, rd.to);
-      unread.delete(rd.at);
-    }
+    const spelled = respell(ellipsis(unprimed(unstressed(elided(seen ?? cased(it, scans))))), id, spelt, respelled);
+    const text = corrected(spelled, id, READINGS, unread);
     read.push(text);
     counts.items++;
-    if (!r.decisions.length) counts.agreed++;
-    for (const d of r.decisions.filter((d) => d.why.startsWith("UNCONFIRMED"))) unconfirmed.push(`${id}: ${d.chose}`);
-    const hard = r.decisions.filter((d) => !/the witness's word|a speck|UNCONFIRMED/.test(d.why));
-    if (hard.length) {
-      counts.read++;
-      disputed.push({ label: `${id}\n${text}\n${hard.map((d) => `${d.a || "—"} / ${d.b || "—"} → ${d.chose || "out"}`).join("; ")}`, line: placed[k] });
-      seenRows.push(`<tr><td class="n">${esc(id)}</td><td>${hard.map((d) => `<code>${esc(d.a) || "—"}</code> / <code>${esc(d.b) || "—"}</code>`).join("; ")}</td><td>${seen ? `<b>${esc(seen)}</b>` : "as the scans’ reading has it"}</td></tr>`);
-    }
-    if (it.kind === "line" && bAt >= 0) {
-      let best = -1, bestAt = bAt;
-      for (let j = bAt; j < bAt + 8 && j < BEECHING.length; j++) { const s = similar(letters(BEECHING[j]), letters(text)); if (s > best) { best = s; bestAt = j; } }
-      if (best >= 0.5) {
-        bAt = bestAt + 1;
-        const ours = words(text).map(letters).filter(Boolean), theirs = words(BEECHING[bestAt]).map(letters).filter(Boolean);
-        if (ours.some((x) => !near(x, theirs)) || theirs.some((x) => !near(x, ours))) departures.push(`<tr><td class="n">${esc(id)}</td><td>${esc(text)}</td><td class="w">${esc(BEECHING[bestAt])}</td></tr>`);
-      }
-    }
+    tallied(tally, { id, text, seen, decisions, line: placed[k] });
+    if (it.kind === "line") sweep(id, text);
   });
   let r = 0;
   const harvard = items.map((it) => (inScan(it) ? { ...it, text: read[r++] } : it));

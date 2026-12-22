@@ -462,35 +462,45 @@ const NUMBERED_NOTES = {
   "commonplace/Numbered notes": "# Numbered notes\n\nA paragraph with its notes.\n\n::: note\n[KJV, Ecclesiastes 10.3](#bookshelf/KJV/Ecclesiastes/10):\n\n> ::: verse 3 numbered\n> Yea also, when he that is a fool walketh by the way, his wisdom faileth *him*, and he saith to every one *that* he *is* a fool.\n> :::\n:::\n\n::: note\n[KJV, Matthew 5.25](#bookshelf/KJV/Matthew/5):\n\n> ::: verse 25 numbered\n> Agree with thine adversary quickly, whiles thou art in the way with him; lest at any time the adversary deliver thee to the judge, and the judge deliver thee to the officer, and thou be cast into prison.\n> :::\n:::\n\n::: note\n[KJV, Psalms 119.125](#bookshelf/KJV/Psalms/119):\n\n> ::: verse 125 numbered\n> I *am* thy servant; give me understanding, that I may know thy testimonies.\n> :::\n:::\n",
 };
 
+/* ⌃⌘G's one box on a page cut by passage or by section: where each typed lands, and what is said of each refused */
+async function goesByBox(on: string, unit: "passage" | "section", lands: string[], refused: string[]): Promise<void> {
+  const shown = () => page.evaluate(() => [...document.querySelectorAll(".goto-toolbar .ask:not([hidden]) label, .goto-toolbar .askor:not([hidden])")].map((l) => (l.textContent ?? "").trim()));
+  const landedOn = () => page.evaluate(() => document.querySelector("#editor .landed")?.getAttribute("data-page") ?? null);
+  await page.keyboard.press("Control+Meta+g");
+  await rest(page);
+  await log(`⌃⌘G on ${on}`, { boxes: await shown() });
+  const enter = async (typed: string) => { await page.fill("#pageinput", typed); await page.press("#pageinput", "Enter"); };
+  for (const typed of lands) {
+    await enter(typed);
+    await rest(page);
+    await log(`Go to ${unit} ${typed}, Enter`, { landed: await landedOn() });
+  }
+  for (const typed of refused) await log(`Go to ${unit} ${typed}, Enter`, { said: await R.cornerAfter(page, () => enter(typed), new RegExp(unit)) });
+  await page.keyboard.press("Escape");
+  await rest(page);
+}
+type Selected = { from: string; to: string; as: string };
+/* ⌃⌘R on a selection in one part, then on one running into the next */
+async function copiesAcross(within: Selected, across: Selected): Promise<void> {
+  const copied = () => R.cornerAfter(page, () => page.keyboard.press("Control+Meta+r"), /copied|copy/);
+  await R.selectBetween(page, within.from, within.to);
+  await R.waitToolbar(page);
+  await copied();
+  await log(within.as, { label: (await R.clipboardLines(page))[0] });
+  await R.selectBetween(page, across.from, across.to);
+  const said = await copied();
+  await log(across.as, { said, label: (await R.clipboardLines(page))[0] });
+}
+
 section("passages", async () => {
   /* the Euthyphro's opening and its 6c-d, as the backup has them, and a note naming a passage: ⌃⌘G's one box and a reference by passage */
   await writeAll(EUTHYPHRO);
   await go("bookshelf/Plato/Euthyphro");
   await settled(page);
-  const shown = () => page.evaluate(() => [...document.querySelectorAll(".goto-toolbar .ask:not([hidden]) label, .goto-toolbar .askor:not([hidden])")].map((l) => (l.textContent ?? "").trim()));
-  const landedOn = () => page.evaluate(() => document.querySelector("#editor .landed")?.getAttribute("data-page") ?? null);
-  await page.keyboard.press("Control+Meta+g");
-  await rest(page);
-  await log("⌃⌘G on the Euthyphro", { boxes: await shown() });
-  const enter = async (typed: string) => { await page.fill("#pageinput", typed); await page.press("#pageinput", "Enter"); };
-  for (const typed of ["6d", "6", "2B"]) {
-    await enter(typed);
-    await rest(page);
-    await log(`Go to passage ${typed}, Enter`, { landed: await landedOn() });
-  }
-  for (const typed of ["6e", "9", "6f"]) await log(`Go to passage ${typed}, Enter`, { said: await R.cornerAfter(page, () => enter(typed), /passage/) });
-  await page.keyboard.press("Escape");
-  await rest(page);
+  await goesByBox("the Euthyphro", "passage", ["6d", "6", "2B"], ["6e", "9", "6f"]);
   /* a row's translation, the row opening in 2a; then the two rows running from 6c into 6d, not the one before them, which
      opens in 6b, a passage this text lacks */
-  await R.selectBetween(page, "Not in a suit", "Athenians use.");
-  await R.waitToolbar(page);
-  await R.cornerAfter(page, () => page.keyboard.press("Control+Meta+r"), /copied|copy/);
-  const first = (await R.clipboardLines(page))[0];
-  await log("⌃⌘R on Socrates’ first reply", { label: first });
-  await R.selectBetween(page, "Yes, Socrates; and, as I was saying", "murder.");
-  const said = await R.cornerAfter(page, () => page.keyboard.press("Control+Meta+r"), /copied|copy/);
-  await log("⌃⌘R from 6c into 6d", { said, label: (await R.clipboardLines(page))[0] });
+  await copiesAcross({ from: "Not in a suit", to: "Athenians use.", as: "⌃⌘R on Socrates’ first reply" }, { from: "Yes, Socrates; and, as I was saying", to: "murder.", as: "⌃⌘R from 6c into 6d" });
 });
 
 section("sections", async () => {
@@ -498,27 +508,7 @@ section("sections", async () => {
   await writeAll(BOOK_6);
   await go("bookshelf/Cicero/Republic (De re publica)/Book 6");
   await settled(page);
-  const shown = () => page.evaluate(() => [...document.querySelectorAll(".goto-toolbar .ask:not([hidden]) label, .goto-toolbar .askor:not([hidden])")].map((l) => (l.textContent ?? "").trim()));
-  const landedOn = () => page.evaluate(() => document.querySelector("#editor .landed")?.getAttribute("data-page") ?? null);
-  await page.keyboard.press("Control+Meta+g");
-  await rest(page);
-  await log("⌃⌘G on Book 6", { boxes: await shown() });
-  const enter = async (typed: string) => { await page.fill("#pageinput", typed); await page.press("#pageinput", "Enter"); };
-  for (const typed of ["15", "§9", "14"]) {
-    await enter(typed);
-    await rest(page);
-    await log(`Go to section ${typed}, Enter`, { landed: await landedOn() });
-  }
-  for (const typed of ["30", "xiv"]) await log(`Go to section ${typed}, Enter`, { said: await R.cornerAfter(page, () => enter(typed), /section/) });
-  await page.keyboard.press("Escape");
-  await rest(page);
+  await goesByBox("Book 6", "section", ["15", "§9", "14"], ["30", "xiv"]);
   /* a row's translation, the row opening in 9; then the last row of 14 and the first of 15 */
-  await R.selectBetween(page, "I was military tribune", "Fourth Legion");
-  await R.waitToolbar(page);
-  await R.cornerAfter(page, () => page.keyboard.press("Control+Meta+r"), /copied|copy/);
-  const first = (await R.clipboardLines(page))[0];
-  await log("⌃⌘R on the Dream's first row", { label: first });
-  await R.selectBetween(page, "When I saw him", "hasten thither to you?");
-  const said = await R.cornerAfter(page, () => page.keyboard.press("Control+Meta+r"), /copied|copy/);
-  await log("⌃⌘R from 14 into 15", { said, label: (await R.clipboardLines(page))[0] });
+  await copiesAcross({ from: "I was military tribune", to: "Fourth Legion", as: "⌃⌘R on the Dream's first row" }, { from: "When I saw him", to: "hasten thither to you?", as: "⌃⌘R from 14 into 15" });
 });

@@ -7,6 +7,7 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync } from "node:fs";
 import { join, dirname, basename, resolve } from "node:path";
 import { usage, recasings, applied, type Change } from "./miltonCaps.ts";
+import { esc } from "./miltonRun.ts";
 import { parseMarkdown } from "../src/model/parse.ts";
 import { serializeMarkdown } from "../src/model/serialize.ts";
 import { lineUnits } from "../src/editor/numbering.ts";
@@ -344,32 +345,39 @@ const OXFORD: { page: string; line: string; from: string; to: string }[] = [
 const label = (key: string): string => key.slice(MILTON.length + 1).replace(/\.md$/, "");
 const all: { page: string; n: number; line: string; c: Change; kept?: string; after?: string }[] = [];
 const met = new Set<(typeof KEPT)[number]>(), oxford = new Set<(typeof OXFORD)[number]>();
+/* the line's recasings but for a word kept, each noted */
+function recasingsMade(page: string, n: number, line: string): Change[] {
+  return recasings(line, TABLE).filter((c) => {
+    const k = KEPT.find((k) => k.page === page && line.includes(k.line) && k.word === c.from);
+    if (k) met.add(k);
+    all.push({ page, n, line, c, kept: k?.why });
+    return !k;
+  });
+}
+function oxfordMade(page: string, n: number, line: string): Change[] {
+  return OXFORD.filter((o) => o.page === page && line.includes(o.line)).map((o) => {
+    const at = line.slice(line.indexOf(o.line)).search(new RegExp(`\\b${o.from}\\b`)) + line.indexOf(o.line);
+    const c = { at, from: o.from, to: o.to, usage: TABLE.get(o.from.toLowerCase()) ?? { cap: 0, low: 0 } };
+    all.push({ page, n, line, c });
+    oxford.add(o);
+    return c;
+  });
+}
+function recased(page: string, n: number, line: string): string {
+  const changes = [...recasingsMade(page, n, line), ...oxfordMade(page, n, line)].sort((a, b) => a.at - b.at);
+  const after = applied(line, changes);
+  for (const a of all) if (a.page === page && a.line === line) a.after ??= after;
+  return after;
+}
 const out: Record<string, string> = {};
 for (const p of pages) {
   const md = readFileSync(p.from, "utf8");
   /* each line row's number as the page counts it */
   const numbers = lineUnits(parseMarkdown(md), 0).filter((u) => u.line && u.node.type.name === "line" && !/^\*.*\*$/.test(u.node.textContent)).map((u) => u.line);
-  let k = 0, n = 0;
+  let k = 0;
   const next = verseRows(md, (row) => {
-    n = numbers[k++];
     const body = row.replace(/^⟨(?:line|…)⟩/, ""), head = row.slice(0, row.length - body.length);
-    const changes = recasings(body, TABLE).filter((c) => {
-      const k = KEPT.find((k) => k.page === label(p.key) && body.includes(k.line) && k.word === c.from);
-      if (k) met.add(k);
-      all.push({ page: label(p.key), n, line: body, c, kept: k?.why });
-      return !k;
-    });
-    for (const o of OXFORD.filter((o) => o.page === label(p.key) && body.includes(o.line))) {
-      const at = body.slice(body.indexOf(o.line)).search(new RegExp(`\\b${o.from}\\b`)) + body.indexOf(o.line);
-      const c = { at, from: o.from, to: o.to, usage: TABLE.get(o.from.toLowerCase()) ?? { cap: 0, low: 0 } };
-      changes.push(c);
-      all.push({ page: label(p.key), n, line: body, c });
-      oxford.add(o);
-    }
-    changes.sort((a, b) => a.at - b.at);
-    const after = applied(body, changes);
-    for (const a of all) if (a.page === label(p.key) && a.line === body && a.after === undefined) a.after = after;
-    return head + after;
+    return head + recased(label(p.key), numbers[k++], body);
   });
   if (next !== md) out[p.key] = next;
 }
@@ -392,7 +400,6 @@ for (const p of pages) {
   mkdirSync(dirname(to), { recursive: true });
   writeFileSync(to, md);
 }
-const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const mark = (line: string, c: Change, word: string): string => esc(line.slice(0, c.at)) + `<b>${esc(word)}</b>` + esc(line.slice(c.at + c.from.length));
 const row = (a: (typeof all)[number], to: boolean) => `<tr><td class="n">${esc(a.page)} ${a.n}</td><td>${mark(a.line, a.c, a.c.from)}</td><td>${to ? mark(a.after!, a.c, a.c.to) : esc(a.kept!)}</td><td class="n">Paradise Lost ${a.c.usage.cap} capital, ${a.c.usage.low} lower</td></tr>`;
 writeFileSync(join(dirname(OUT), basename(OUT) + ".html"), `<!doctype html><meta charset="utf-8"><title>Milton's capitals</title>

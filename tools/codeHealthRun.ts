@@ -2,7 +2,7 @@ import { execFile, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { bareSignatures, functionsIn, type Lines } from "./bareSignatures.ts";
+import { bareSignatures, functionsIn, topLevelNamed, type Lines } from "./bareSignatures.ts";
 import { cacheKey, changedFiles, findingLines, lower, namedLines, NAMES_ALL, refusals, scoreOf, unseen, type Changed, type Result, type Review, type Scored } from "./codeHealth.ts";
 
 const CACHE = "tools/out/code-health-cache.json";
@@ -67,13 +67,15 @@ async function reviewed(text: string, path: string, under = HERE): Promise<Revie
   return cache[key];
 }
 const resultOf = (r: Review): Result => ({ score: scoreOf(r), findings: findingLines(r.review ?? []) });
+/* the file with its signatures bare, and its nameless top-level functions so too */
+const bareTexts = (text: string): string[] => [text, topLevelNamed(text)].filter((t) => t !== null).map(bareSignatures);
 async function scored(text: string, path: string): Promise<Result> {
-  const [asWritten, bare] = await Promise.all([reviewed(text, path), reviewed(bareSignatures(text), path)]);
-  return lower(resultOf(asWritten), resultOf(bare));
+  const read = await Promise.all([text, ...bareTexts(text)].map((t) => reviewed(t, path)));
+  return read.map(resultOf).reduce(lower);
 }
 async function unseenIn(text: string, path: string): Promise<Lines[]> {
-  const bare = bareSignatures(text);
-  return unseen(functionsIn(bare), namedLines(await reviewed(bare, path, NAMING)));
+  const each = await Promise.all(bareTexts(text).map(async (bare) => unseen(functionsIn(bare), namedLines(await reviewed(bare, path, NAMING)))));
+  return each.flat();
 }
 
 async function measure(c: Changed): Promise<Scored> {

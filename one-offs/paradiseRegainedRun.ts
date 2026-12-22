@@ -6,8 +6,9 @@
    beside it, the counts printed */
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import { join, dirname, basename, resolve } from "node:path";
-import { scanLines, findStart, cutPoem, readLine, readAgainst, vocabulary, words, letters, similar } from "./harvardMilton.ts";
+import { scanLines, findStart, cutPoem, readLine, readAgainst, vocabulary, words } from "./harvardMilton.ts";
 import { gutenbergBooks, regainedEntries, type Line } from "./paradiseRegained.ts";
+import { departs, esc, nearestLine, restoredWords } from "./miltonRun.ts";
 import { parseMarkdown } from "../src/model/parse.ts";
 import { serializeMarkdown } from "../src/model/serialize.ts";
 
@@ -97,12 +98,26 @@ const NOTE = "Text: *The Complete Poems of John Milton*, The Harvard Classics, v
 
 const IMPORTS = join(HOME, "Desktop/gesta-imports") + "/";
 if (!resolve(OUT).startsWith(IMPORTS)) throw new Error(`the folder is emptied before it is written, so it must be inside ${IMPORTS}: ${OUT}`);
-const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const { books } = gutenbergBooks(read("pg58.txt"));
 const out: Line[][] = [];
 const seenRows: string[] = [], restored: string[] = [], respelled: string[] = [], spelt: string[] = [];
 const kinds: Record<string, number> = {};
 const unused = new Set(Object.keys(SEEN));
+
+type Settled = ReturnType<typeof readAgainst>;
+/* every word or mark the scans and Gutenberg differ on has been read on the page, no more and no fewer */
+function counted(at: string, { diffs }: Settled): void {
+  const seen = SEEN[at] ?? [], hard = diffs.filter((d) => ["WORD", "MARK", "turn's hyphen"].includes(d.kind));
+  if (hard.length !== seen.length) throw new Error(`${at}: ${hard.length} places to read on the page, ${seen.length} read: ${JSON.stringify(hard)}`);
+  unused.delete(at);
+  for (const d of diffs) kinds[d.kind] = (kinds[d.kind] ?? 0) + 1;
+  if (hard.length) seenRows.push(`<tr><td class="n">${at}</td><td>${hard.map((d, k) => `<code>${esc(d.scans) || "—"}</code> / <code>${esc(d.typed) || "—"}</code> → ${seen[k] === "scans" ? "the scans’" : "Gutenberg’s"}`).join("; ")}</td></tr>`);
+}
+function respelt(at: string, text: string): string {
+  for (const n of SPELLINGS) text = text.replace(new RegExp(`(?<![\\p{L}’])${n.from}(?![\\p{L}’])`, "giu"), (old) => { const to = /^\p{Lu}/u.test(old) ? n.to[0].toUpperCase() + n.to.slice(1) : n.to; spelt.push(`${at}: ${old} → ${to}`); return to; });
+  for (const n of NAMES) text = text.replace(new RegExp(`\\b${n.from}\\b`, "g"), () => { respelled.push(`${at}: ${n.from} → ${n.to}`); return n.to; });
+  return text;
+}
 
 books.forEach((lines, bi) => {
   const w = lines.map((l) => l.text);
@@ -114,21 +129,9 @@ books.forEach((lines, bi) => {
     const at = `${bi + 1}.${i + 1}`;
     const scans = readLine(ca.lines[i], cb.lines[i], { witness: w[i], known: KNOWN, n: i + 1 }).text;
     const g = readAgainst(scans, w[i], SEEN[at], STRESS);
-    const hard = g.diffs.filter((d) => d.kind === "WORD" || d.kind === "MARK" || d.kind === "turn's hyphen");
-    if (hard.length !== (SEEN[at]?.length ?? 0)) throw new Error(`${at}: ${hard.length} places to read on the page, ${SEEN[at]?.length ?? 0} read: ${JSON.stringify(hard)}`);
-    unused.delete(at);
-    for (const d of g.diffs) kinds[d.kind] = (kinds[d.kind] ?? 0) + 1;
-    if (hard.length) seenRows.push(`<tr><td class="n">${at}</td><td>${hard.map((d, k) => `<code>${esc(d.scans) || "—"}</code> / <code>${esc(d.typed) || "—"}</code> → ${SEEN[at][k] === "scans" ? "the scans’" : "Gutenberg’s"}`).join("; ")}</td></tr>`);
-    let text = g.text;
-    for (const r of READINGS.filter((r) => r.at === at)) {
-      const re = new RegExp(`\\b${r.from}\\b`);
-      if (!re.test(text)) throw new Error(`${at}: no "${r.from}" in ${text}`);
-      text = text.replace(re, r.to);
-      restored.push(`${at}: ${r.from} → ${r.to}`);
-    }
-    for (const n of SPELLINGS) text = text.replace(new RegExp(`(?<![\\p{L}’])${n.from}(?![\\p{L}’])`, "giu"), (old) => { const to = /^\p{Lu}/u.test(old) ? n.to[0].toUpperCase() + n.to.slice(1) : n.to; spelt.push(`${at}: ${old} → ${to}`); return to; });
-    for (const n of NAMES) text = text.replace(new RegExp(`\\b${n.from}\\b`, "g"), () => { respelled.push(`${at}: ${n.from} → ${n.to}`); return n.to; });
-    return { text, opens: l.opens };
+    counted(at, g);
+    const text = restoredWords(g.text, at, READINGS.filter((r) => r.at === at), (r) => restored.push(`${at}: ${r.from} → ${r.to}`));
+    return { text: respelt(at, text), opens: l.opens };
   }));
 });
 if (unused.size) throw new Error("decisions for lines with nothing to decide: " + [...unused].join(", "));
@@ -136,18 +139,14 @@ if (unused.size) throw new Error("decisions for lines with nothing to decide: " 
 /* where the text's words differ from Milton's 1671 printing, spelling
    aside: a word of one line with no near word in the other, for a reading
    in the Oxford edition */
-const near = (k: string, ws: string[]): boolean => ws.some((v) => similar(k, v) >= 0.6);
 const departures: string[] = [];
 const bStart = BEECHING.findIndex((l) => /^I who e're while the happy Garden sung/i.test(l) || /erewhile the happy Garden/i.test(l));
 let bAt = bStart;
 out.forEach((lines, bi) => lines.forEach((l, i) => {
-  let best = -1, bestAt = bAt;
-  for (let k = bAt; k < bAt + 12 && k < BEECHING.length; k++) { const s = similar(letters(BEECHING[k]), letters(l.text)); if (s > best) { best = s; bestAt = k; } }
-  if (best < 0.5) return;
-  bAt = bestAt + 1;
-  const ours = words(l.text).map(letters).filter(Boolean), theirs = words(BEECHING[bestAt]).map(letters).filter(Boolean);
-  const a = ours.filter((k) => !near(k, theirs)), b = theirs.filter((k) => !near(k, ours));
-  if (a.length || b.length) departures.push(`${bi + 1}.${i + 1}\t${l.text}\t${BEECHING[bestAt]}`);
+  const found = nearestLine(BEECHING, bAt, 12, l.text);
+  if (found === null) return;
+  bAt = found + 1;
+  if (departs(words(l.text), words(BEECHING[found]))) departures.push(`${bi + 1}.${i + 1}\t${l.text}\t${BEECHING[found]}`);
 }));
 
 const entries = regainedEntries(out, NOTE);

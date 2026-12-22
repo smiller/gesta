@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node
 import { join, dirname, basename, resolve } from "node:path";
 import { scanLines, editionLines, findStart, witnessPoem, cutPoem, readLine, vocabulary, unstressed, type Decision } from "./harvardMilton.ts";
 import { italianPoem, cowperItalian, sonnetEntries, type Sonnet } from "./miltonSonnets.ts";
+import { esc, restoredWords } from "./miltonRun.ts";
 import { parseMarkdown } from "../src/model/parse.ts";
 import { serializeMarkdown } from "../src/model/serialize.ts";
 
@@ -70,7 +71,6 @@ const NOTE_CANZONE = "Text: *Poems of Mr. John Milton* (1645), from the transcri
 
 const IMPORTS = join(HOME, "Desktop/gesta-imports") + "/";
 if (!resolve(OUT).startsWith(IMPORTS)) throw new Error(`the folder is emptied before it is written, so it must be inside ${IMPORTS}: ${OUT}`);
-const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const numbered: Sonnet[] = [], apart: Sonnet[] = [];
 const report = new Map<string, string>();
 const respelled: string[] = [], restored: string[] = [];
@@ -82,18 +82,13 @@ for (const s of ENGLISH) {
   if (!witness || sa == null || sb == null) throw new Error(`${s.n || s.title}: not found (witness ${!!witness}, scan A ${sa}, scan B ${sb})`);
   const ca = cutPoem(A, sa, witness), cb = cutPoem(B, sb, witness);
   if (ca.lines.length !== s.lines || cb.lines.length !== s.lines) throw new Error(`${s.n || s.title}: ${ca.lines.length} and ${cb.lines.length} lines, not ${s.lines}`);
-  const lines: string[] = [], decisions: Decision[] = [];
+  const lines: string[] = [], decisions: Decision[] = [], name = s.n || s.title;
   ca.lines.forEach((la, i) => {
     const r = readLine(la, cb.lines[i], { witness: witness[i], known: KNOWN, n: i + 1 });
     /* the stress marks left off, as the bookshelf's Paradise Lost has them (asked) */
-    let text = unstressed(r.text);
-    for (const r of READINGS.filter((r) => r.poem === (s.n || s.title) && r.line === i + 1)) {
-      const re = new RegExp(`\\b${r.from}\\b`);
-      if (!re.test(text)) throw new Error(`${r.poem}.${r.line}: no "${r.from}" in ${text}`);
-      text = text.replace(re, r.to);
-      restored.push(`${r.poem}, line ${r.line}: ${r.from} → ${r.to}`);
-    }
-    for (const { from, to } of NAMES) text = text.replace(from, (old) => { respelled.push(`${s.n || s.title}, line ${i + 1}: ${old} → ${to}`); return to; });
+    const readings = READINGS.filter((r) => r.poem === name && r.line === i + 1);
+    let text = restoredWords(unstressed(r.text), `${name}.${i + 1}`, readings, (r) => restored.push(`${r.poem}, line ${r.line}: ${r.from} → ${r.to}`));
+    for (const { from, to } of NAMES) text = text.replace(from, (old) => { respelled.push(`${name}, line ${i + 1}: ${old} → ${to}`); return to; });
     lines.push(text);
     decisions.push(...r.decisions);
     if (!r.decisions.length) counts.agreed++;

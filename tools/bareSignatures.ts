@@ -79,3 +79,31 @@ export function functionsIn(text: string): Lines[] {
   };
   return walk(parsed(text), null);
 }
+
+const BRANCHES = /^(?:If|Conditional|Logical|Switch|For|ForIn|ForOf|While|DoWhile|Try)(?:Statement|Expression)$/;
+const branches = (n: Tree): boolean => BRANCHES.test(n.type) || under(n).some(branches);
+/* the functions no name leads to, from the file's top level; one inside a
+   named function is part of that function. One of a single line that never
+   branches holds nothing to score, and named, `() => {}` read as a copy of
+   every other (pin: bareSignatures.test › topLevelNamed: one of a single line) */
+function unnamedAtTop(text: string, n: Tree): Tree[] {
+  if (isFunction(n)) return isTree(n.id) || !(text.slice(n.start, n.end).includes("\n") || branches(n)) ? [] : [n];
+  return heldIn(n) || n.type === "MethodDefinition" ? [] : under(n).flatMap((c) => unnamedAtTop(text, c));
+}
+const breaksOf = (text: string): string => text.replace(/[^\n]/g, "");
+/* the CLI scores no function handed straight to a call at a file's top level,
+   nor any other without a name there: alone on their lines and named, it does.
+   Null where a file has none */
+export function topLevelNamed(text: string): string | null {
+  const found = unnamedAtTop(text, parsed(text));
+  let out = "", at = 0;
+  found.forEach((f, i) => {
+    const params = f.params as Tree[], body = f.body as Tree;
+    const from = params[0]?.start ?? body.start, to = params[params.length - 1]?.end ?? from;
+    const own = text.slice(body.start, body.end);
+    out += breaksOf(text.slice(at, from)) + (f.async ? "async " : "") + (f.generator ? "function* " : "function ") + "topLevel" + (i + 1) + "(" + text.slice(from, to) + ") "
+      + breaksOf(text.slice(to, body.start)) + (isBlock(body) ? own : "{ return (" + own + "); }");
+    at = body.end;
+  });
+  return found.length ? out + breaksOf(text.slice(at)) : null;
+}

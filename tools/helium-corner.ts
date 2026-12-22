@@ -12,8 +12,8 @@ if (PROFILE === A.profile) freshProfile(PROFILE);
 const logs: [string, string][] = [];
 const ctx = await launchHelium(PROFILE, { viewport: { width: 1000, height: 600 }, clock: { at: new Date(TODAY + "T12:00:00"), install: true } });
 await ctx.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
-await ctx.addInitScript(() => {
-  /* the editor's last writes, for a selection the editor redrew */
+/* the editor's last writes, for a selection the editor redrew */
+function keepWrites(): void {
   window.__muts = [];
   addEventListener("DOMContentLoaded", () => new MutationObserver((rs) => {
     for (const r of rs) {
@@ -23,6 +23,8 @@ await ctx.addInitScript(() => {
       if (window.__muts.length > 6) window.__muts.shift();
     }
   }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true }));
+}
+function keepSelectionCalls(): void {
   window.__selCalls = [];
   for (const m of ["addRange", "removeAllRanges", "collapse", "setBaseAndExtent", "extend", "empty"] as const) {
     const was = Selection.prototype[m] as (...a: unknown[]) => void;
@@ -37,7 +39,9 @@ await ctx.addInitScript(() => {
     };
     (Selection.prototype as unknown as Record<string, unknown>)[m] = recorded;
   }
-});
+}
+await ctx.addInitScript(keepWrites);
+await ctx.addInitScript(keepSelectionCalls);
 const page = await ctx.newPage();
 page.on("console", (m) => logs.push([current, m.type() + ": " + m.text()]));
 page.on("pageerror", (e) => logs.push([current, "pageerror: " + e.message]));

@@ -5,10 +5,11 @@
    review page beside it, the counts printed */
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import { join, dirname, basename, resolve } from "node:path";
-import { scanLines, editionLines, findStart, cutPoem, readLine, vocabulary, unstressed, letters, similar } from "./harvardMilton.ts";
+import { scanLines, editionLines, findStart, cutPoem, readLine, vocabulary, unstressed, type Decision } from "./harvardMilton.ts";
 import { hocrLines, stripSheets, type HocrLine } from "./harvardStrips.ts";
 import { KEPT_FORMS, KEPT_NAMES, respell } from "./miltonSpellings.ts";
 import { NUMERAL, runningHead, unspecked, witnessGaps as gapsOf, placeLines, indents as indentsOf, paragraphs, elided, smallCaps, poemPage } from "./miltonPoems.ts";
+import { corrected, departs, departureRow, esc, pageReading, tallied, type Tally } from "./miltonRun.ts";
 import { parseMarkdown } from "../src/model/parse.ts";
 import { serializeMarkdown } from "../src/model/serialize.ts";
 
@@ -178,14 +179,21 @@ const NOTE_REFRAIN = " The refrain, which the edition gives in full only in the 
 const AUTHOR = "bookshelf/Milton, John";
 const IMPORTS = join(HOME, "Desktop/gesta-imports") + "/";
 if (!resolve(OUT).startsWith(IMPORTS)) throw new Error(`the folder is emptied before it is written, so it must be inside ${IMPORTS}: ${OUT}`);
-const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-const near = (k: string, ws: string[]): boolean => ws.some((v) => similar(k, v) >= 0.6);
 const entries: Record<string, string> = {};
 const report: string[] = [], spelt: string[] = [], respelled: string[] = [], seenRows: string[] = [], departures: string[] = [], unconfirmed: string[] = [];
 const counts = { lines: 0, agreed: 0, settled: 0, read: 0 };
 const unused = new Set(Object.keys(SEEN)), unread = new Set(READINGS.map((r) => r.at));
 const why: Record<string, number> = {};
 const disputed: { label: string; line: HocrLine }[] = [];
+
+const tally: Tally = { counts, unconfirmed, seenRows, disputed };
+/* the reasons counted, and the line's decisions as its page's report lists them */
+function settled(n: number, decisions: Decision[]): string[] {
+  for (const d of decisions) why[d.why.replace(/:.*/, "")] = (why[d.why.replace(/:.*/, "")] ?? 0) + 1;
+  counts.settled += decisions.length;
+  if (!decisions.length) return [];
+  return [`<li>line ${n}: ${decisions.map((d) => `<code>${esc(d.a) || "—"}</code> / <code>${esc(d.b) || "—"}</code> → <code>${esc(d.chose) || "left out"}</code> (${esc(d.why)})`).join("; ")}</li>`];
+}
 
 for (const p of POEMS) {
   const c = cut(p), page = PAGE[p.key] ?? {};
@@ -195,34 +203,16 @@ for (const p of POEMS) {
   const lines: string[] = [], decided: string[] = [];
   c.a.forEach((la, i) => {
     const id = `${p.key} ${i + 1}`;
-    const r = readLine(la, c.b[i], { witness: p.witness ? c.w[i] : "", known: KNOWN, n: i + 1 });
-    const seen = SEEN[id];
-    if (seen && similar(letters(seen), letters(r.text)) < 0.85) throw new Error(`${id}: the line read on the page is not this one: ${r.text}`);
+    const { text: scans, decisions } = readLine(la, c.b[i], { witness: p.witness ? c.w[i] : "", known: KNOWN, n: i + 1 });
+    const seen = pageReading(SEEN, id, scans);
     unused.delete(id);
     /* the stress marks left off, as the bookshelf's Paradise Lost has them (asked) */
-    let text = unstressed(elided(PRINTED[id] ?? seen ?? (i ? r.text : smallCaps(r.text))));
-    text = respell(text, `${p.key} ${i + 1}`, spelt, respelled);
-    for (const r of READINGS.filter((r) => r.at === id)) {
-      if (!text.includes(r.from)) throw new Error(`${id}: no "${r.from}" in ${text}`);
-      text = text.replace(r.from, r.to);
-      unread.delete(r.at);
-    }
+    const plain = unstressed(elided(PRINTED[id] ?? seen ?? (i ? scans : smallCaps(scans))));
+    const text = corrected(respell(plain, id, spelt, respelled), id, READINGS, unread);
     lines.push(text);
-    const hard = r.decisions.filter((d) => !/the witness's word|a speck|UNCONFIRMED/.test(d.why));
-    for (const d of r.decisions) why[d.why.replace(/:.*/, "")] = (why[d.why.replace(/:.*/, "")] ?? 0) + 1;
-    for (const d of r.decisions.filter((d) => d.why.startsWith("UNCONFIRMED"))) unconfirmed.push(`${p.key} ${i + 1}: ${d.chose}`);
-    if (!r.decisions.length) counts.agreed++;
-    counts.settled += r.decisions.length;
-    if (hard.length) {
-      counts.read++;
-      disputed.push({ label: `${id}\n${text}\n${hard.map((d) => `${d.a || "—"} / ${d.b || "—"} → ${d.chose || "out"}`).join("; ")}`, line: at[i] });
-      seenRows.push(`<tr><td class="n">${esc(id)}</td><td>${hard.map((d) => `<code>${esc(d.a) || "—"}</code> / <code>${esc(d.b) || "—"}</code>`).join("; ")}</td><td>${seen ? `<b>${esc(seen)}</b>` : "as the scans’ reading has it"}</td></tr>`);
-    }
-    if (r.decisions.length) decided.push(`<li>line ${i + 1}: ${r.decisions.map((d) => `<code>${esc(d.a) || "—"}</code> / <code>${esc(d.b) || "—"}</code> → <code>${esc(d.chose) || "left out"}</code> (${esc(d.why)})`).join("; ")}</li>`);
-    if (milton) {
-      const ours = text.split(/[^\p{L}’]+/u).map(letters).filter(Boolean), theirs = milton[i].split(/[^\p{L}’']+/u).map(letters).filter(Boolean);
-      if (ours.some((k) => !near(k, theirs)) || theirs.some((k) => !near(k, ours))) departures.push(`<tr><td class="n">${esc(id)}</td><td>${esc(text)}</td><td class="w">${esc(milton[i])}</td></tr>`);
-    }
+    tallied(tally, { id, text, seen, decisions, line: at[i] });
+    decided.push(...settled(i + 1, decisions));
+    if (milton && departs(text.split(/[^\p{L}’]+/u), milton[i].split(/[^\p{L}’']+/u))) departures.push(departureRow(id, text, milton[i]));
   });
   counts.lines += lines.length;
   /* the edition's stanza numerals kept as italic rows (asked) */

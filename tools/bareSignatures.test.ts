@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { bareSignatures, functionsIn } from "./bareSignatures.ts";
+import { bareSignatures, functionsIn, topLevelNamed } from "./bareSignatures.ts";
 
 test("bareSignatures: a function's type parameters and return type go, its parameters are plain names, the types in its body stay", () => {
   expect(bareSignatures("function f<A extends object>(a: A, dir: 1 | -1, ...rest: string[]): { x: A }[] { const b: A = a; return [{ x: b }]; }"))
@@ -31,6 +31,18 @@ test("bareSignatures: a function inside another's body has its signature bared t
 });
 test("bareSignatures: every line keeps its number, a signature over several lines leaving its breaks", () => {
   expect(bareSignatures("function f(a: {\n  x: 1;\n}, b: B): {\n  y: 2;\n} {\n  return b;\n}")).toBe("function f(p1, p2\n\n)\n\n {\n  return b;\n}");
+});
+
+test("topLevelNamed: each function at a file's top level that has no name there, given one, on its own lines, and the rest of the file blank", () => {
+  expect(topLevelNamed("const a = 1;\nrun(a, async (x: T, y) => {\n  x;\n}, () => a || 1);\n")).toBe("\nasync function topLevel1(x: T, y) {\n  x;\n}function topLevel2() { return (a || 1); }\n");
+  expect(topLevelNamed("list(\n  ({ b }) =>\n    b,\n);")).toBe("\nfunction topLevel1({ b }) \n{ return (b); }\n");
+  expect(topLevelNamed("(() => { if (a) b(); })();\nconst e = [function* () { for (;;) yield 1; }];")).toBe("function topLevel1() { if (a) b(); }\nfunction* topLevel2() { for (;;) yield 1; }");
+});
+test("topLevelNamed: one of a single line that never branches is left out", () => {
+  expect(topLevelNamed("run(() => {}, (e) => { say(e); });")).toBe(null);
+});
+test("topLevelNamed: nothing of a file whose functions all have names, a callback inside one among them", () => {
+  expect(topLevelNamed("function f() { run(() => { 1; }); }\nconst g = () => run(() => 1), o = { h: () => 2, i() { 3; } };\nclass C { m() { run(() => 4); } }")).toBe(null);
 });
 
 test("functionsIn: the lines of each function of more than one, inner ones too; not one of a single line or expression, nor a callback handed straight to a call, but one called where it stands", () => {
