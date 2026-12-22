@@ -139,3 +139,4 @@ links left in place.
     "shortcuts not saved", "line numbers not saved", as a picture's does.
   - S45: the Line numbering error goes at the next choice kept. The choice's
     storage is src/store/lineInterval.ts, out of main.ts.
+- 19:44 — The review, /code-review high bf53315..HEAD: 164,108 tokens (2 input, 4,739 cache creation, 158,389 cache read, 978 output), no findings.
