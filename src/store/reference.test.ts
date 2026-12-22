@@ -277,25 +277,6 @@ test("referenceLabel under part titles in roman: Chaucer, *Canterbury Tales*, Th
   expect(referenceLabel(NS_BOOK.key, "Chaucer, Geoffrey/Troilus and Criseyde/1", { place: { kind: "numbers", text: "1-7" } }, ct)).toBe("Chaucer, *Troilus and Criseyde*, 1.1-7");
 });
 
-// Ovid: a book divided into parts a translator titled, its lines numbered on
-// through the book; the Remedia's parts stand under the work itself.
-const ov = journalOf({
-  "bookshelf/Ovid": "# Ovid",
-  "bookshelf/Ovid/Ars Amatoria": "# Ars Amatoria\n\n::: reference\npart titles left out\n:::",
-  "bookshelf/Ovid/Ars Amatoria/Book 1": "# Book 1",
-  "bookshelf/Ovid/Ars Amatoria/Book 1/His Task": "# His Task",
-  "bookshelf/Ovid/Remedia Amoris": "# Remedia Amoris\n\n::: reference\npart titles left out\n:::",
-  "bookshelf/Ovid/Remedia Amoris/Avoid the Arts": "# Avoid the Arts",
-  "bookshelf/Ovid/Fasti/Book 1/Janus": "# Janus",
-});
-test("referenceLabel under part titles left out: a line is the book's, its part unnamed; the part is named where no line is, and in a work without it", () => {
-  const lines = { place: { kind: "numbers" as const, text: "7-8" } };
-  expect(referenceLabel(NS_BOOK.key, "Ovid/Ars Amatoria/Book 1/His Task", lines, ov)).toBe("Ovid, *Ars Amatoria*, 1.7-8");
-  expect(referenceLabel(NS_BOOK.key, "Ovid/Remedia Amoris/Avoid the Arts", lines, ov)).toBe("Ovid, *Remedia Amoris*, 7-8");
-  expect(referenceLabel(NS_BOOK.key, "Ovid/Ars Amatoria/Book 1/His Task", { place: null }, ov)).toBe("Ovid, *Ars Amatoria*, 1, *His Task*");
-  expect(referenceLabel(NS_BOOK.key, "Ovid/Fasti/Book 1/Janus", lines, ov)).toBe("Ovid, *Fasti*, 1, *Janus*, 7-8");
-});
-
 test("mdLabel keeps a bracket that closes one opened in the label, and drops a bracket that would end the link", () => {
   expect(mdLabel("Silius, *Punica*, 16.[379]", "x")).toBe("Silius, *Punica*, 16.[379]");
   expect(mdLabel("371-[379]", "x")).toBe("371-[379]");

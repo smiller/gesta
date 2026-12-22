@@ -132,13 +132,6 @@ function labelParts(c: LabelCtx): Piece[] {
   if (!c.said.partTitlesInRoman) return parts;
   return parts.map((p, i) => (i > 0 && titledWork(p) ? { plain: p.t! } : p));
 }
-/* a part's title goes only where a line stands for it: without one the
-   reference would name the whole work (pin: reference.test › referenceLabel
-   under part titles left out) */
-function withoutPartTitles(parts: Piece[], place: Place | null, c: LabelCtx): Piece[] {
-  if (!c.said.partTitlesLeftOut || place?.kind !== "numbers") return parts;
-  return parts.filter((p, i) => i === 0 || p.t === undefined);
-}
 const titledWork = (p: Piece): boolean => p.t !== undefined && !p.translator;
 const hasTitle = (parts: Piece[]): boolean => parts.some((p) => p.t !== undefined);
 function fromLastTitle(parts: Piece[]): Piece[] {
@@ -232,7 +225,7 @@ export function referenceLabel(date: string, tag: string | null, at: Locator, jo
      referenceLabel: a work headed as given with a translation) */
   const facing = at.facing ?? "";
   const place: Place | null = !translator && facing ? { kind: "numbers", text: facing } : at.place;
-  const parts = framed(withoutPartTitles(pieces, place, c), c);
+  const parts = framed(pieces, c);
   const numbered = numberedDeepest(parts);
   const label = joinParts(withFirst(located(parts, { ...at, place }, c, numbered), c), c.said.byChapterAndVerse);
   /* (pin: reference.test › referenceLabel: under a work headed with its translation, a section names no facing rows) */
