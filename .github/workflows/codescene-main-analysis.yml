@@ -1,0 +1,20 @@
+name: Trigger CodeScene analysis on main
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  trigger-codescene-analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start CodeScene project analysis
+        env:
+          CODESCENE_TOKEN: ${{ secrets.CODESCENE_TOKEN }}
+          CODESCENE_PROJECT_ID: ${{ vars.CODESCENE_PROJECT_ID }}
+        run: |
+          curl --fail-with-body -X POST \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer ${CODESCENE_TOKEN}" \
+            "https://api.codescene.io/v2/projects/${CODESCENE_PROJECT_ID}/run-analysis"
