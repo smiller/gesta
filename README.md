@@ -11,9 +11,9 @@ The whole app builds to a single `index.html` that opens from `file://`. It has
 no server and no account: entries are stored as markdown in your browser, and
 backed up to a folder you choose.
 
-Gesta is a personal project, built for one reader on a Mac, and an experiment
-in how far a program can be built with Claude Code. The code is here; the
-journal and the books are not.
+Gesta is a personal project, and a place to experiment with building software
+well with Claude. The code is in the repo; the books and other contents are
+not.
 
 ## What it does
 
@@ -118,6 +118,3 @@ git config core.hooksPath hooks
   decided and measured.
 - [`CLAUDE.md`](CLAUDE.md) holds the rules for changing the code, which is
   written with Claude Code.
-
-Gesta replaces [writer](https://github.com/smiller/writer), an earlier version
-that is no longer maintained.
