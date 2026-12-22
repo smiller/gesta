@@ -322,7 +322,9 @@ async function addressesAsTheLoadFails(): Promise<void> {
 async function dayBeforeTheLoadEnds(): Promise<void> {
   const DAY = "2026-08-30", text = "A day already written.";
   const followed = async (): Promise<void> => {
-    await writeAll({ [DAY]: text + "\n" });
+    /* as a save writes it, with no line break at the end: one there was taken
+       off by the save of a page closing, which lands or not */
+    await writeAll({ [DAY]: text });
     await page.goto("about:blank");
     await page.goto(A.url("commonplace/Horace", "warm=slow"));
     await A.waitEntry(page, "commonplace/Horace", 5000);

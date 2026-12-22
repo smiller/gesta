@@ -83,6 +83,15 @@ test("verse lines copied from inside a block keep their numbers", () => {
   /* a selection from the prose above takes the block whole, from its own first line */
   expect(copied(sel("before\n\n" + verse, "before", "two line"))).toBe("before\n\n::: verse\none line\ntwo line\n:::");
 });
+test("a counted line copied by its italic or bold words alone still counts, at either end, in one column or two", () => {
+  const verse = "::: verse 10\nHe said *the last words*\nand went\n**The first** of all\n:::";
+  expect(copied(sel(verse, "the last", "went"))).toBe("::: verse 10\n⟨line⟩*the last words*\nand went\n:::");
+  expect(copied(sel(verse, "and went", "The first"))).toBe("::: verse 11\nand went\n⟨line⟩**The first**\n:::");
+  expect(copied(sel("::: verse\nmare *nostrum* | our *sea*\nibi | there\n:::", "sea", "there"))).toBe("::: verse\n⟨line⟩ | *sea*\nibi | there\n:::");
+  /* a direction and a speaker are not made lines, nor a stanza's rows marked */
+  expect(copied(sel("::: verse\n*Exeunt all*\nand went\n:::", "all", "went"))).toBe("::: verse\n*all*\nand went\n:::");
+  expect(copied(sel("::: verse stanza 1\nHe said *so*\nand went\n:::", "so", "went"))).not.toContain("⟨line⟩");
+});
 test("lines copied from a block numbered on both sides keep both numbers", () => {
   const facing = "::: verse 179 244\nTres | Before\n | So softly\nvivaque\nsidera | The starres\n:::";
   expect(copied(sel(facing, "So softly", "The starres"))).toBe("::: verse 180 245\n | So softly\nvivaque\nsidera | The starres\n:::");

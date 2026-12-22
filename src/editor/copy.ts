@@ -3,7 +3,7 @@ import { Selection } from "prosemirror-state";
 import type { EditorProps } from "prosemirror-view";
 import { schema } from "../model/schema.ts";
 import { serializeMarkdown } from "../model/serialize.ts";
-import { renumbered } from "./numbering.ts";
+import { edgesHeld, renumbered } from "./numbering.ts";
 
 const N = schema.nodes;
 export const COPY_MARK = "data-gesta-copy";
@@ -49,7 +49,8 @@ function pastRowEnd(doc: Node, from: number, to: number | undefined, slice: Slic
 export function copiedSlice(slice: Slice, doc?: Node, from?: number, to?: number): Slice {
   if (!doc || from === undefined) return closeRowSlice(new Slice(dropPageLabels(slice.content), slice.openStart, slice.openEnd));
   const at = pastRowEnd(doc, from, to, slice);
-  const cut = keepRightCell(doc, at.from, renumbered(doc, at.from, doc.copy(at.slice.content)));
+  const raw = keepRightCell(doc, at.from, renumbered(doc, at.from, doc.copy(at.slice.content)));
+  const cut = to === undefined ? raw : edgesHeld(doc, at.from, to, raw);
   return closeRowSlice(new Slice(dropPageLabels(cut.content), at.slice.openStart, at.slice.openEnd));
 }
 /* a cut opening inside a pair's right cell keeps the left one, empty:

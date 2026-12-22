@@ -60,11 +60,32 @@ export function whollyIn(row: Node, mark: MarkType): boolean {
 /* bold first: a row bold and italic both is a speaker (pin: numbering.test
    › a wholly bold-italic row is a speaker) */
 const declaredLine = (row: Node): boolean => row.attrs.kind === "line" || row.attrs.kind === "cont" || !!row.attrs.label;
-export function rowKind(row: Node): UnitKind {
+function rowKind(row: Node): UnitKind {
   if (declaredLine(row)) return "line";
   if (whollyIn(row, schema.marks.strong)) return "speaker";
   if (whollyIn(row, schema.marks.em)) return "stage";
   return "line";
+}
+/* a row holding part of a counted line, declared a line where its words, all
+   italic or bold, would read as a direction or a speaker and lose the number
+   (pin: passage.test › a line quoted by its italic)
+   (pin: copy.test › a counted line copied by its italic or bold words) */
+export const heldAsLine = (row: Node): Node => (rowKind(row) === "line" ? row : row.type.create({ ...row.attrs, kind: "line" }, row.content));
+const countsByWords = (block: Node, row: Node): boolean =>
+  block.type === N.verse && block.attrs.stanza == null && (row.type === N.line || row.type === N.pair) && rowKind(row) === "line";
+export const cutFrom = (block: Node, row: Node, cut: Node): Node => (countsByWords(block, row) ? heldAsLine(cut) : cut);
+/* the rows a cut opens and ends inside, each held as the line it was */
+export function edgesHeld(doc: Node, from: number, to: number, cut: Node): Node {
+  const held = (at: number, last: boolean): ((node: Node, d: number) => Node) => {
+    const $at = doc.resolve(at);
+    const mend = (node: Node, d: number): Node => {
+      if (d >= $at.depth || !node.firstChild) return node;
+      const i = last ? node.childCount - 1 : 0, child = node.child(i);
+      return node.copy(node.content.replaceChild(i, cutFrom($at.node(d), $at.node(d + 1), mend(child, d + 1))));
+    };
+    return mend;
+  };
+  return held(to, true)(held(from, false)(cut, 0), 0);
 }
 
 /* a block whose fence carries two numbers counts each column of its pairs

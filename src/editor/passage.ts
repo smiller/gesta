@@ -2,7 +2,7 @@ import { Fragment, Slice, type Node, type ResolvedPos } from "prosemirror-model"
 import { Selection } from "prosemirror-state";
 import { schema } from "../model/schema.ts";
 import { serializeMarkdown } from "../model/serialize.ts";
-import { blockUnits, fenceAt, paragraphOf, drawsInk, whollyIn, rowKind, renumbered, type Unit, type Side } from "./numbering.ts";
+import { blockUnits, fenceAt, paragraphOf, drawsInk, cutFrom, heldAsLine, renumbered, type Unit, type Side } from "./numbering.ts";
 import { quotePrefix } from "../model/grammar.ts";
 import { dropPageLabels } from "./copy.ts";
 
@@ -555,14 +555,11 @@ function rightWords(c: TranslationRun, row: Node, pos: number): Fragment {
    rest of the line the block before ends on numbers it as the block's start
    (pin: reference.test › blocks numbered on both sides, the second opening
    with the rest) */
-function lineKind(c: TranslationRun, row: Node, line: Node, u: Unit): string | null {
-  if (row.attrs.kind === "cont" && u.line === c.lastLine) return "cont";
-  return whollyIn(line, schema.marks.strong) || whollyIn(line, schema.marks.em) ? "line" : null;
-}
+const isRest = (c: TranslationRun, row: Node, u: Unit): boolean => row.attrs.kind === "cont" && u.line === c.lastLine;
 function translatedLine(c: TranslationRun, row: Node, pos: number, u: Unit | undefined): Node {
   const line = N.line.create(null, dropPageLabels(rightWords(c, row, pos)));
-  const kind = u ? lineKind(c, row, line, u) : null;
-  return kind ? N.line.create({ kind }, line.content) : line;
+  if (!u) return line;
+  return isRest(c, row, u) ? N.line.create({ kind: "cont" }, line.content) : heldAsLine(line);
 }
 function translationRow(c: TranslationRun, row: Node, pos: number): void {
   if (row.type === N.gap) {
@@ -631,17 +628,11 @@ function passageOver(doc: Node, from: number, to: number): Passage {
   const blocks = (): Block[] => (held ??= blocksOf(doc, lines));
   return { doc, from, to, facing: facingRun(doc, from, to), lines, blocks, halves: (u) => halvesInked(u, from, to) };
 }
-/* a counted line the passage starts or ends inside, its words quoted all
-   italic or bold, is declared a line: they read as a direction or a speaker,
-   and it lost its number (pin: passage.test › a line quoted by its italic) */
-const countedByItsWords = ($at: ResolvedPos): boolean =>
-  $at.parent.type === N.line && $at.node(-1).type === N.verse && $at.node(-1).attrs.stanza == null && !$at.parent.attrs.kind && rowKind($at.parent) === "line";
 function declaredAt(doc: Node, at: number, from: number, to: number): Node {
   const $at = doc.resolve(at), row = $at.parent;
-  if (!countedByItsWords($at)) return doc;
-  const pos = $at.before();
-  if (rowKind(row.copy(partOf(row, pos, from, to))) === "line") return doc;
-  return doc.replace(pos, pos + row.nodeSize, new Slice(Fragment.from(N.line.create({ ...row.attrs, kind: "line" }, row.content)), 0, 0));
+  if (row.type !== N.line) return doc;
+  const pos = $at.before(), { kind } = cutFrom($at.node(-1), row, row.copy(partOf(row, pos, from, to))).attrs;
+  return kind === row.attrs.kind ? doc : doc.replace(pos, pos + row.nodeSize, new Slice(Fragment.from(N.line.create({ ...row.attrs, kind }, row.content)), 0, 0));
 }
 /* the selection widened to the Latin a sentence stands beside, then to whole
    words: punctuation alone puts no row in (pin: pairMarks.test › punctuation
