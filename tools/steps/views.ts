@@ -313,7 +313,9 @@ const resultsPageNow = () => page.evaluate(() => {
   const s = window.__published("search");
   return { hash: decodeURIComponent(location.hash), page: s?.page, open: s?.open, answered: s?.answered, rows: s?.rows, active: s?.active, crumb: document.querySelector(".datelabel")?.textContent.replace(/\s+/g, " ").trim(), entryDrawn: !!document.querySelector("#editor")?.getClientRects().length };
 });
-const resultsPageUp = (up: boolean) => waitState(page, { name: "results page", ms: 8000 }, (up) => { const s = window.__published("search"); return !!s && s.page === up && (!up || s.answered !== null); }, up);
+/* up once the Search box holds the focus, which it takes back some 5ms after
+   the page is drawn: a reading between the two finds no cursor */
+const resultsPageUp = (up: boolean) => waitState(page, { name: "results page", ms: 8000 }, (up) => { const s = window.__published("search"); return !!s && s.page === up && (!up || (s.answered !== null && !!document.activeElement?.matches(".search-input"))); }, up);
 const newTabAt = async (press: () => Promise<void>): Promise<string | null> => {
   const tabs: { url(): string; close(): Promise<void> }[] = [];
   const came = expected("new tab", 5000, (ms) => ctx.waitForEvent("page", { timeout: ms }).then((p) => { tabs.push(p); }));

@@ -64,3 +64,10 @@
 {"at":"2026-12-22T14:47","ev":"start","id":"S48"}
 {"at":"2026-12-22T14:51","ev":"start","id":"S37"}
 {"at":"2026-12-22T14:52","ev":"done","id":"S37","note":"all 71 links find their words in the 14:17 backup or later (Boethius 65, by S51); seven played in Helium, one of each kind"}
+{"at":"2026-12-22T14:55","ev":"done","id":"S48","commits":["e8bdc4a"]}
+{"at":"2026-12-22T14:56","ev":"add","id":"U129","list":"U","title":"A link to a passage taller than the window opens at its beginning","detail":"Asked (2026-12-22): 'Yes, long passages opening to their beginning makes sense.' Why: a linked passage is centred, so one taller than the window opens with its beginning out of sight; 2015-07-20's Figure of Beatrice link starts 750 px above an 800 px window (MEASURED). Done when: such a passage opens with its first line at the top, under the masthead and any alert, and a shorter one is centred as now."}
+{"at":"2026-12-22T14:56","ev":"start","id":"U129"}
+{"at":"2026-12-22T14:56","ev":"add","id":"U130","list":"U","title":"The shortcuts panel's Edit button near the top","detail":"Asked (2026-12-22): 'if there are too many existing shortcuts, you can't see the edit button. We probably want to rearrange the shortcuts panel so that you can see Edit near the top.' Why: Edit stood after the whole list. Done when: Edit stands beside the search box and the edit box opens under it, above the list, with a table longer than the window."}
+{"at":"2026-12-22T14:56","ev":"start","id":"U130"}
+{"at":"2026-12-22T15:02","ev":"start","id":"F13","note":"woken by a Helium run: corner: section read otherwise — launch, menus, the corner, links"}
+{"at":"2026-12-22T15:02","ev":"start","id":"F15","note":"woken by a Helium run: corner: section read otherwise — a lettered line"}

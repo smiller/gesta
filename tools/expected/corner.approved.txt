@@ -150,7 +150,7 @@ references across blocks of each kind: arrived at commonplace/Facing: {"cursor":
 Ref (all) over the same: {"said":"Reference copied to clipboard","lines":["[*Facing*](…):","","> ::: verse 2 11",">  | second","> ","> ⟨…⟩ | the rest","> secunda | third","> :::"],"cursor":"selected 30","screen":"commonplace/Facing · sel 30 chars · toolbar on · opened none · rows none · html · corner [whatever stood]"}
 == shortcuts
 shortcuts: arrived at commonplace/Expanded: {"cursor":"at a line's start"}
-⌃⌘S, no table yet: {"rows":["No shortcuts yet — add some below."],"editor":true,"focused":"search-input","cursor":"on input","screen":"commonplace/Expanded · sel none · toolbar off · opened shortcuts · rows none · html · corner [whatever stood]"}
+⌃⌘S, no table yet: {"rows":["No shortcuts yet — add some above."],"editor":true,"focused":"search-input","cursor":"on input","screen":"commonplace/Expanded · sel none · toolbar off · opened shortcuts · rows none · html · corner [whatever stood]"}
 saved: {"rows":["sigSean Miller","mdmarkdown"],"editor":true,"focused":"toolbtn","corner":"shortcuts saved","cursor":"on button","screen":"commonplace/Expanded · sel none · toolbar off · opened shortcuts · rows none · html · corner [whatever stood]"}
 m typed: {"value":["mdmarkdown"],"cursor":"on input","screen":"commonplace/Expanded · sel none · toolbar off · opened shortcuts · rows none · html · corner [whatever stood]"}
 Enter: {"panel":null,"text":"markdown","cursor":"at the end","screen":"commonplace/Expanded · sel none · toolbar off · opened none · rows none · html · corner [whatever stood]"}

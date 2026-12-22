@@ -43,7 +43,7 @@ test("an empty table, or none yet, says so and opens the edit box", () => {
   for (const text of [null, "", "# only a comment"]) {
     const { sc, panel, codes } = tab(browser(text));
     panel.open();
-    expect([codes(), sc.empty, sc.editing, sc.draft]).toEqual([[], "No shortcuts yet — add some below.", true, text ?? ""]);
+    expect([codes(), sc.empty, sc.editing, sc.draft]).toEqual([[], "No shortcuts yet — add some above.", true, text ?? ""]);
   }
 });
 test("a table saved in another tab is listed at the next opening", () => {

@@ -45,16 +45,20 @@ export interface Landing {
   replayOwed(): void;
 }
 type View = EditorView;
+const UNDER_MASTHEAD = 16;
 
 export function landingActs(d: LandingDeps): Landing {
   const { session, conventions, raise, warmed, page, hand } = d;
   /* the landing is CENTRED in the readable band under the masthead — a
      reader who asked for line 254 wants the lines around it, and so does
-     one following a reference link, which lands the same way */
+     one following a reference link, which lands the same way. One too tall
+     for the band is read from its beginning: centred, that was off the
+     screen (pin: landingActs.test › a passage is centred in the band) */
   let lineAsked: number | string = 0;
   function scrollIntoBand(rect: { top: number; bottom: number }): void {
     const top = page.top();
-    page.scrollBy((rect.top + rect.bottom) / 2 - (top + (page.height() - top) / 2));
+    const centred = (rect.top + rect.bottom) / 2 - (top + (page.height() - top) / 2);
+    page.scrollBy(Math.min(centred, rect.top - top - UNDER_MASTHEAD));
   }
   const drawnView = (): View | null => htmlView(session.shown);
   function centreSelection(): void {

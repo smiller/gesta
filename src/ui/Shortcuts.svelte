@@ -24,7 +24,17 @@
 <!-- the keys reach the panel through the section; the box is the one field -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_element_to_interactive_role -->
 <section class="helppanel shortcuts" role="dialog" aria-label="Shortcuts" onkeydown={keydown} onfocusout={onLeave}>
-  <input type="search" class="search-input" placeholder="Type a code…" aria-label="Find a shortcut" autocomplete="off" spellcheck="false" bind:this={input} value={shortcuts.query} oninput={(e) => onQuery(e.currentTarget.value)}>
+  <div class="searchrow">
+    <input type="search" class="search-input" placeholder="Type a code…" aria-label="Find a shortcut" autocomplete="off" spellcheck="false" bind:this={input} value={shortcuts.query} oninput={(e) => onQuery(e.currentTarget.value)}>
+    <button class="toolbtn" type="button" onclick={onEdit}>Edit</button>
+  </div>
+  {#if shortcuts.editing}
+    <div class="editbox">
+      <p class="note">One shortcut per line, as <code>code: expansion</code>. Lines starting with # are ignored. Codes are case-sensitive.</p>
+      <textarea class="shortcut-edit" rows="8" spellcheck="false" aria-label="Shortcut list" value={shortcuts.draft} oninput={(e) => onDraft(e.currentTarget.value)}></textarea>
+      <button class="toolbtn" type="button" onclick={onSave}>Save</button>
+    </div>
+  {/if}
   <ul class="search-results">
     {#if shortcuts.empty}<li class="empty">{shortcuts.empty}</li>{/if}
     {#each shortcuts.rows as s, i (i)}
@@ -34,18 +44,11 @@
       </li>
     {/each}
   </ul>
-  <button class="toolbtn" type="button" onclick={onEdit}>Edit</button>
-  {#if shortcuts.editing}
-    <div class="editbox">
-      <p class="note">One shortcut per line, as <code>code: expansion</code>. Lines starting with # are ignored. Codes are case-sensitive.</p>
-      <textarea class="shortcut-edit" rows="8" spellcheck="false" aria-label="Shortcut list" value={shortcuts.draft} oninput={(e) => onDraft(e.currentTarget.value)}></textarea>
-      <button class="toolbtn" type="button" onclick={onSave}>Save</button>
-    </div>
-  {/if}
 </section>
 
 <style>
-  .search-input { width: 100%; box-sizing: border-box; margin: 12px 0 6px; padding: 8px 12px; font-family: var(--sans); font-size: 0.95em; color: var(--ink); background: var(--aside-bg); border: 1px solid var(--rule); border-radius: 5px; }
+  .searchrow { display: flex; align-items: center; gap: 8px; margin: 12px 0 6px; }
+  .search-input { flex: 1; min-width: 0; box-sizing: border-box; padding: 8px 12px; font-family: var(--sans); font-size: 0.95em; color: var(--ink); background: var(--aside-bg); border: 1px solid var(--rule); border-radius: 5px; }
   .search-input:focus { outline: none; border-color: var(--accent); }
   ul { list-style: none; margin: 0; padding: 0; }
   li { display: block; padding: 8px 4px; border-top: 1px solid var(--rule); font-size: 0.85em; cursor: pointer; }
@@ -55,7 +58,8 @@
   li.empty { color: var(--muted); font-style: italic; cursor: default; }
   .shortcut-code { font-family: var(--sans); font-weight: 600; color: var(--accent); margin-right: 0.6em; }
   .shortcut-exp { color: var(--muted); }
-  .toolbtn { margin-top: 8px; font-family: var(--sans); font-size: 0.85em; color: var(--accent); background: none; border: 1px solid var(--rule); border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+  .editbox { margin-bottom: 12px; }
+  .toolbtn { font-family: var(--sans); font-size: 0.85em; color: var(--accent); background: none; border: 1px solid var(--rule); border-radius: 4px; padding: 3px 10px; cursor: pointer; }
   .toolbtn:hover { border-color: var(--accent); }
   .note { font-size: 0.85em; color: var(--muted); margin: 0.4em 0 1em; }
   .note code { font-family: var(--mono); font-size: 0.85em; background: var(--aside-bg); border: 1px solid var(--rule); border-radius: 3px; padding: 0.05em 0.3em; }

@@ -78,7 +78,7 @@ export const sel = {
   corner: ".alert.show", backupsButton: ".toolbtn[title='Automatic folder backups']",
   replaceWith: "#replacewith", replaceAll: ".replace-toolbar button[title^='Replace every']", replaceSkip: ".replace-toolbar button[title^='Leave this']",
   markdown: "textarea.markdown", copybtn: ".copybtn", fmtB: ".fmt .b", fmtTag: ".fmt .t",
-  shortcutsEditor: ".shortcuts .shortcut-edit", shortcutsSave: ".shortcuts .editbox .toolbtn", shortcutsInput: ".shortcuts .search-input", shortcutsEdit: ".shortcuts > .toolbtn",
+  shortcutsEditor: ".shortcuts .shortcut-edit", shortcutsSave: ".shortcuts .editbox .toolbtn", shortcutsInput: ".shortcuts .search-input", shortcutsEdit: ".shortcuts .searchrow .toolbtn",
   bookmarkKey: ".bookmarks .bookmark-setalias", bookmarkDel: ".bookmarks .bookmark-del",
   tagbarLink: (href: string) => ".tagbar a[href='" + href + "']", renameButton: ".toolbtn[title=\"Rename this entry’s tag\"]", renameSubEntry: ".toolbtn[title^='Rename this']", renameAuthor: ".toolbtn[title='Rename this author']", newAuthor: ".menu .menu-act", deleteButton: ".toolbtn[title='Delete this tagged entry']",
   gotoDay: ".page-goto select[aria-label='Day']", gotoDestination: ".page-goto select[aria-label='Destination']", searchScope: ".page-search select", searchRows: ".search-results li",

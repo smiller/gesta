@@ -54,7 +54,7 @@ export function shortcutActs(d: ShortcutPanelDeps): ShortcutPanel {
     return there === base ? sc.draft : combinedLines({ base, here: sc.draft, there });
   };
   const nothingListed = (): void => {
-    sc.empty = unread ? "Shortcuts could not be read — reload." : "No shortcuts yet — add some below.";
+    sc.empty = unread ? "Shortcuts could not be read — reload." : "No shortcuts yet — add some above.";
     if (!unread && !sc.editing) openEditor();
   };
   const render = (): void => {
