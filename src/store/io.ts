@@ -334,9 +334,11 @@ export function writeBackup(run: BackupRun): Promise<Failure[]> {
     const lost: Record<string, true> = Object.create(null);
     for (const x of failures) lost[x.name] = true;
     for (const f of t.files) if (!lost[filePath(f)]) manifest![filePath(f)] = { sig: fileSig(f), size: fileSize(f) };
-    /* its old name still to go: unrecorded, so the next run tries again
-       (pin: io.test › writeBackup: a file under its old capitals) */
-    for (const r of t.recased) if (!t.reconcile || lost[r.old]) delete manifest![r.now];
+    /* its old name still to go: unrecorded under either, so the next run tries
+       again (pin: io.test › writeBackup: a file under its old capitals), and a
+       name changed back is written, the file holding the other's text (pin:
+       io.test › writeBackup: a name's capitals changed and changed back) */
+    for (const { old, now } of t.recased) if (!t.reconcile || lost[old]) { delete manifest![now]; delete manifest![old]; }
   }
   /* ONE ROOT AT A TIME, zipped and written before the next is begun: all
      at once would hold the whole corpus compressed in memory (~109 MB) */

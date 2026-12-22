@@ -140,3 +140,9 @@ links left in place.
   - S45: the Line numbering error goes at the next choice kept. The choice's
     storage is src/store/lineInterval.ts, out of main.ts.
 - 19:44 — The review, /code-review high bf53315..HEAD: 164,108 tokens (2 input, 4,739 cache creation, 158,389 cache read, 978 output), no findings.
+- 19:48 — The hand-check's backup half read in the real folder, Books renamed to
+  books and back: the Books folder and its files all born 18:58:39, their
+  links and sizes right, none left in other capitals.
+  - S46, found reading it and fixed, its test failing first: capitals changed
+    and changed back, with only a run between that may not delete, left the
+    backup the middle name's text, the old name's record standing.

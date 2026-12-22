@@ -149,3 +149,5 @@
 {"at":"2026-12-21T19:41","ev":"done","id":"S45","commits":["0695bb9"]}
 {"at":"2026-12-21T19:44","ev":"add","id":"A53","list":"A","title":"The batch review: /code-review at HIGH over bf53315..HEAD","detail":"Asked: 'Fix S44, S45, then do the review pass', 2026-12-21. Why: CLAUDE.md's batch review, main.ts being a DOM seam. Done when: every finding fixed or answered, its cost recorded."}
 {"at":"2026-12-21T19:45","ev":"done","id":"A53","note":"no findings; 164,108 tokens"}
+{"at":"2026-12-21T19:48","ev":"add","id":"S46","list":"S","title":"A name's capitals changed and changed back can leave the backup the middle text","detail":"Asked: found 19:50 (not asked), reading the backup after Books was renamed back. Why: a run that may not delete writes into the file under its old capitals and leaves the old name's record, so the name changed back is skipped as up to date; A51's code. The user's own files were right. Done when: the name changed back is written."}
+{"at":"2026-12-21T19:48","ev":"start","id":"S46"}

@@ -780,3 +780,12 @@ test("writeBackup: a run that may not delete leaves a name's old capitals, its t
   await run([page("commonplace/Red x.md", "new")]);
   expect(commonplaces(tree)).toEqual({ "Red x.md": "new" });
 });
+
+test("writeBackup: a name's capitals changed and changed back with no run between that may delete leaves the text of the name it has", async () => {
+  const tree: Tree = {}, run = mirrored(tree);
+  await run([page("commonplace/Red x.md", "to Red")]);
+  await run([page("commonplace/red x.md", "to red")], false);
+  expect(commonplaces(tree)).toEqual({ "Red x.md": "to red" });
+  await run([page("commonplace/Red x.md", "to Red")]);
+  expect(commonplaces(tree)).toEqual({ "Red x.md": "to Red" });
+});
