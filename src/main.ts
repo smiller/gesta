@@ -51,11 +51,10 @@ import { menuArea, browserLayout, provideMenuArea } from "./editor/menuArea.ts";
 import { writeCap } from "./editor/fit.ts";
 import { chordAct, type ChordAct } from "./ui/chords.ts";
 import { isMenu, jRound, reasonOpened, type CloseReason, type MenuName, type Opened } from "./ui/menuModel.ts";
-import { NS, asAddress } from "./store/keys.ts";
+import { NS } from "./store/keys.ts";
 import { answerHandoff } from "./ui/answerHandoff.ts";
 import { journalOf } from "./store/headings.ts";
-import { todayKey, entryKey, entryHash } from "./store/keys.ts";
-import { hashParts } from "./store/nav.ts";
+import { todayKey, entryHash } from "./store/keys.ts";
 import Alerts from "./ui/Alerts.svelte";
 import Masthead from "./ui/Masthead.svelte";
 import ResultsPage from "./ui/ResultsPage.svelte";
@@ -476,19 +475,12 @@ const wrote = READER ? openBundle() : q.get("store") === "write" ? layer.setEntr
 /* THE OPEN ENTRY FIRST, from ONE store row, before the warm reads the
    whole journal: without it the entry took two seconds to appear after a
    refresh, the time a full read takes over 13,565 rows (pin: places ›
-   before the warm). A day opens whether or not its row exists; any other
-   entry opens once its row is in the cache, and an absent one waits for
-   the warm to answer whether it is refused. The masthead lists read the
-   whole cache, so they are redrawn when the warm lands. */
-let opened = false;
+   before the warm). The masthead lists read the whole cache, so they are
+   redrawn when the warm lands. */
 /* a bare launch names the day it opens in the address (pin: alerts and
    surfaces › a bare launch) */
 if (!location.hash) history.replaceState(null, "", entryHash(todayKey()));
-const h0 = hashParts(asAddress(location.hash));
-const opensNow = (found: boolean): boolean => found || entryKey(h0.date, h0.tag) in layer.cache || !h0.tag;
-const primed = wrote.then(() => layer.primeEntry(entryKey(h0.date, h0.tag))).then((found) => {
-  if (opensNow(found)) { session.openHash(); opened = true; stage("primed"); }
-}, () => {});
+const primed = wrote.then(() => session.arrival.follow()).then((answered) => { if (answered) stage("primed"); }, () => {});
 /* the one way a step opens a page before the warm lands (pin: places › before the warm),
    and one where it never does (pin: losing nothing › a store that never answers) */
 const held = q.get("warm") === "slow" ? () => new Promise<void>((r) => setTimeout(r, 2000))
@@ -503,15 +495,10 @@ if (READER) wrote.then(loadWatch.start); else loadWatch.start();
 /* the pages became commonplaces before anything reads the keys: the
    lists, the search index, the backup's folders */
 primed.then(held).then(() => layer.warm()).then(() => loadWatch.landed(layer)).then(afterLoad({ layer, pictures: pictureMoves(images), kept: [(moved) => kept.relocate({ moved })], readOnly: READER }))
-  /* what is typed as an address waits is written before it opens (pin:
-     entries left and renamed › typed as an address waits for the warm) */
-  .then(() => session.save.flush()).then(() => {
-  const unanswered = !opened || session.hashDeferred;
+  .then(async () => {
   if (layer.storeReadFailed) {
     stage("fail"); publish("store", "failed: " + layer.storeReadError);
-    /* left waiting, the address named one entry and the screen showed another,
-       or none (pin: losing nothing › a link waiting as the load failed) */
-    if (unanswered) session.openHash();
+    await session.arrival.loadEnded();
     reanswerOpen();
     return;
   }
@@ -520,7 +507,7 @@ primed.then(held).then(() => layer.warm()).then(() => loadWatch.landed(layer)).t
   /* an entry opened from its primed row is redrawn only where the warm
      changes it: the masthead lists, and whether a contents page folds (pin:
      places › the warm landed) */
-  if (unanswered) session.openHash(); else { refreshMasthead(); session.refreshFolds(); }
+  if (!(await session.arrival.loadEnded())) { refreshMasthead(); session.refreshFolds(); }
   /* an entry opened before the migration shows the links it rewrote, and one
      whose row came in with the load what it holds */
   session.refresh();

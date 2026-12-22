@@ -5,10 +5,10 @@ import { pictureKey } from "./store/names.ts";
 import { pictureBlob } from "./store/pictures.ts";
 import { picturePaste } from "./ui/picturePaste.ts";
 import { setLineInterval } from "./editor/lineNumbers.ts";
-import { entryKey, entryHash, todayKey, nsOf, tagParts, NS, asAddress } from "./store/keys.ts";
+import { entryKey, entryHash, todayKey, NS, asAddress } from "./store/keys.ts";
 import { entryFile } from "./store/names.ts";
-import { hashParts, searchPageAt, repaged, standingAddress, type SearchPage, type Here } from "./store/nav.ts";
-import { navNeighbors, unmintedKey, registered } from "./store/lists.ts";
+import { hashParts, repaged, type SearchPage, type Here } from "./store/nav.ts";
+import { navNeighbors } from "./store/lists.ts";
 import { subEntryOrder, type ContentsLink } from "./store/contents.ts";
 import { foldMemory, parseFoldStore } from "./store/foldMemory.ts";
 import { stored } from "./store/local.ts";
@@ -27,8 +27,9 @@ import { placeKeeper, type Page } from "./editor/placeKeeper.ts";
 import { htmlMode, type HtmlMode } from "./editor/htmlMode.ts";
 import { markdownMode } from "./editor/markdownMode.ts";
 import { screenTake, type ScreenTake } from "./ui/tabWrite.ts";
+import { arrivals, type Arrival } from "./ui/arrival.ts";
 import { alertWords, said, type Raise, type Said, type ErrorOwner } from "./model/alertText.ts";
-import { loadState, refuseCold } from "./ui/journalLoad.ts";
+import { refuseCold } from "./ui/journalLoad.ts";
 import { pageTop, pageTopCached } from "./ui/alertArea.ts";
 import { publish } from "./published.ts";
 
@@ -77,13 +78,12 @@ export interface Session {
   /* null: every entry takes typing again */
   lockEntries(keys: Set<string> | null): void;
   open(date: string, tag: string | null, how?: OpenHow): void;
-  openHash(): void;
+  readonly arrival: Arrival;
   /* another tab landed a write under ekey */
   takeTabWrite(ekey: string): Promise<void>;
   readonly save: Pick<EntrySave, "now" | "flush" | "handOver">;
   refresh(): Promise<void>;
   surfaceMd(): string;
-  readonly hashDeferred: boolean;
   refreshFolds(): void;
   /* to null: deleted (pin: placeState.test › a rename carries the place) */
   movePlace(from: string, to: string | null): void;
@@ -265,82 +265,26 @@ export function startSession(opts: SessionOptions): Session {
     pending = { hl, gen: ++navGen };
     goto(entryHash(date, tag));
   }
-  /* a namespace that does not mint on visit refuses an unknown key; the
-     refusal lands on the entry already open — at boot, today — with the
-     address put back (pin: bridge › an unknown book is refused) */
-  let hashDeferred = false;
-  function openHash(): void { openAddress(false); }
-  function readThenOpen(want: string): void {
-    hashDeferred = true;
-    const asked = location.hash;
-    const still = (): boolean => hashDeferred && location.hash === asked;
-    const then = (): void => { if (still()) save.leave(() => { if (still()) openAddress(true); }); };
-    /* a read refused while the whole is being read proves no row absent: the
-       load's end answers the address */
-    layer.primeEntry(want).then(then, () => { if (loadState(layer) !== "loading") then(); });
-  }
-  const primedOrWarm = (want: string): boolean => layer.warmed || want in layer.cache;
-  function primeBeforeWarm(want: string): void {
-    hashDeferred = true;
-    layer.primeEntry(want).then(() => save.leave(() => { if (hashDeferred && primedOrWarm(want)) openHash(); }), () => {});
-  }
-  /* the noun for what is MISSING: when the root is gone every segment
-     under it reads unregistered too, so the depth asked for would call a
-     vanished author a book (pin: bridge › an unknown book under a known author) */
-  function missingNoun(h: ReturnType<typeof hashParts>): string {
-    const pp = tagParts(h.tag!), ns = nsOf(h.date)!;
-    return pp.sub && registered(Object.keys(layer.cache), h.date, pp.name) ? ns.subNoun : ns.noun;
-  }
-  function refuseUnminted(h: ReturnType<typeof hashParts>): void {
-    /* what a store that could not be read holds is not known: its own row not
-       answering is no proof there is none (pin: losing nothing › a link to
-       an author with no row, once the load failed) */
-    if (!layer.storeReadFailed) raise("noSuch", { noun: missingNoun(h) }); else refuseCold(layer, raise);
-    history.replaceState(null, "", entryHash(current.date, current.tag));
-    if (!surface.current) open(current.date, current.tag);
-  }
-  function takeStandingAddress(): void {
-    const there = standingAddress(Object.keys(layer.cache), asAddress(location.hash));
-    if (there) history.replaceState(null, "", there);
-  }
-  /* BEFORE THE WARM an address the cache lacks is neither refused nor drawn
-     blank: its own row is primed, and failing that the warm answers
-     (pin: places › a contents link clicked before the warm)
-     (pin: entries left and renamed › a tagged entry's address in other capitals, before the warm) */
-  const awaitsWarm = (h: ReturnType<typeof hashParts>): boolean => !!h.tag && loadState(layer) === "loading";
-  /* A DAY, OR ANY ADDRESS ONCE THE LOAD HAS ENDED, that the cache lacks is read
-     from the store first: a day drawn blank before its row was in was saved
-     blank over it (pin: losing nothing › a day followed before the load ends),
-     another window may have written an entry since the load, or the load failed
-     (pin: losing nothing › a link followed once the load failed)
-     (pin: bookmarks from another window › its row's commonplace opened from the first).
-     A read answers only while its own address is still the one asked
-     for: a later address opened by an earlier read went unread. What was
-     typed into the entry still on screen during the read is written
-     before the open (pin: entrySave.test › leaving writes the waiting
-     edit before it goes on) */
-  function readFirst(h: ReturnType<typeof hashParts>, want: string, primed: boolean): boolean {
-    if (want in layer.cache) return false;
-    if (awaitsWarm(h)) { primeBeforeWarm(want); return true; }
-    if (!primed) readThenOpen(want);
-    return !primed;
-  }
-  function openAddress(primed: boolean): void {
-    hashDeferred = false;
-    if (layer.warmed) takeStandingAddress();
-    results = searchPageAt(asAddress(location.hash));
-    opts.onHere?.(here());
-    if (results) return;
-    const h = hashParts(asAddress(location.hash));
-    const want = entryKey(h.date, h.tag);
-    if (readFirst(h, want, primed)) return;
-    if (unmintedKey(Object.keys(layer.cache), h.date, h.tag)) { refuseUnminted(h); return; }
+  const arrival = arrivals({
+    layer,
+    address: { now: () => asAddress(location.hash), put: (a) => { history.replaceState(null, "", a); } },
+    leave: save.leave,
+    came: (page) => { results = page; opts.onHere?.(here()); },
     /* a "?h=" payload replays LITERALLY: the passage is text, and an old
        link's nth, counted under substring rules, still lands
        (pin: reference paste › the reference link followed) */
-    if (h.hl) pending = { hl: h.hl, gen: ++navGen };
-    open(h.date, h.tag, "arrive");
-  }
+    open: (h) => {
+      if (h.hl) pending = { hl: h.hl, gen: ++navGen };
+      open(h.date, h.tag, "arrive");
+    },
+    /* a refusal lands on the entry already open — at boot, today — with the
+       address put back (pin: bridge › an unknown book is refused) */
+    refuse: (why) => {
+      raise(why);
+      history.replaceState(null, "", entryHash(current.date, current.tag));
+      if (!surface.current) open(current.date, current.tag);
+    },
+  });
   /* the entry on screen redrawn where it was, or left to its unsaved
      typing (a rename's suspension counted as such), or, deleted, kept on
      screen with its saves refused
@@ -450,7 +394,7 @@ export function startSession(opts: SessionOptions): Session {
     const p = entryLinkParts(current.date, current.tag, journal);
     copy({ text: "[" + p.label + "](" + p.url + ")", html: referenceAnchorHTML(p.url, p.label) }, "linkCopied", "linkNotCopied");
   }
-  window.addEventListener("hashchange", () => { save.leave(openHash); });
+  window.addEventListener("hashchange", () => { save.leave(() => { void arrival.follow(); }); });
   /* every key owed is written again too, not only the entry on screen
      (pin: entries.test › the keys owed are written again) */
   const owedOut = (): void => { save.now(); layer.retryOwed(); };
@@ -482,8 +426,7 @@ export function startSession(opts: SessionOptions): Session {
       if (pos !== null) keeper.carry(pos);
     },
     lockEntries: (keys) => { locked = keys; if (surface.current) lockedNow(surface.current); },
-    open, openHash, takeTabWrite, save, refresh, surfaceMd: currentMd, goto, step, today, copyReference, copyEntryLink, highlight, jump, setView: (md) => surface.switchTo(md), switchView, showWordCount, insertText,
-    get hashDeferred() { return hashDeferred; },
+    open, arrival, takeTabWrite, save, refresh, surfaceMd: currentMd, goto, step, today, copyReference, copyEntryLink, highlight, jump, setView: (md) => surface.switchTo(md), switchView, showWordCount, insertText,
     refreshFolds,
     movePlace: keeper.move,
     movePlaces: keeper.moveAll,

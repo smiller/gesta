@@ -112,7 +112,9 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   list's scroll), `richCopy.ts`, `clipboard.ts`, `counted.ts`,
   `heldKeys.ts`, `helpLinks.ts` (the help's list of its sections, and the way back to its top at each one's end), `chords.ts` (every ⌃⌘ chord: its key, act, help
   line and whether the reader has it), `alertArea.ts` (the alert area
-  under the masthead, and where the page shows from), `journalLoad.ts`
+  under the masthead, and where the page shows from), `arrival.ts` (what an
+  address opens, and when: at once, once its row is read, at the load's
+  end, or refused), `journalLoad.ts`
   (the journal's load: loading, failed or in, what an act refused
   before it says, and its errors), `resultsPageModel.ts` (the results
   page's rows split exact from close, its heading, said line and empty
