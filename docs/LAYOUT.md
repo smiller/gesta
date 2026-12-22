@@ -209,6 +209,8 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
     swallows its failure, its allowed list giving each exception's reason);
     `saidReadings.test.ts` (a Helium reading of what the page said reads
     `__said`; the corner only where its showing is the point);
+    `helpPage.ts` (writes `docs/help.md` from `src/ui/help.html`; its test
+    fails when the two differ);
     `alertsPage.ts` (writes `docs/alerts.md` from `src/model/alertText.ts`;
     its test fails when the page is not what the table writes);
     `sourceSpans.ts` (a source file's comments, strings and template
