@@ -13,6 +13,8 @@ export interface ArrivalDeps {
   /* the address followed: a results page's, or an entry's (null) */
   came(page: SearchPage | null): void;
   open(h: HashParts): void;
+  /* the entry drawn, or the day to draw where none is */
+  onScreen(): { address: Address; drawn: boolean };
   refuse(why: Said): void;
 }
 export interface Arrival {
@@ -48,10 +50,19 @@ export function arrivals(d: ArrivalDeps): Arrival {
     /* no row answering is no proof there is none, the whole unread (pin:
        arrival.test › once the load has failed) */
     d.refuse(layer.storeReadFailed ? said("loadFailedFirst") : said("noSuch", { noun: missingNoun(h) }));
+    putBack();
   }
   function takeStandingAddress(): void {
     const there = standingAddress(keys(), address.now());
     if (there) address.put(there);
+  }
+  /* a refusal lands on the entry on screen (pin: bridge › an unknown book is
+     refused); with none, the day is followed, not drawn: its row may be unread
+     (pin: arrival.test › a refusal puts the address back) */
+  function putBack(): void {
+    const at = d.onScreen();
+    address.put(at.address);
+    if (!at.drawn) void follow();
   }
   const rowSettles = (h: HashParts, want: string, read: boolean): boolean => want in layer.cache || (read && !h.tag);
   /* a read answers only while its own address is still the one asked for: a

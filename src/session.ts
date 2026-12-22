@@ -277,13 +277,8 @@ export function startSession(opts: SessionOptions): Session {
       if (h.hl) pending = { hl: h.hl, gen: ++navGen };
       open(h.date, h.tag, "arrive");
     },
-    /* a refusal lands on the entry already open — at boot, today — with the
-       address put back (pin: bridge › an unknown book is refused) */
-    refuse: (why) => {
-      raise(why);
-      history.replaceState(null, "", entryHash(current.date, current.tag));
-      if (!surface.current) open(current.date, current.tag);
-    },
+    onScreen: () => ({ address: asAddress(entryHash(current.date, current.tag)), drawn: !!surface.current }),
+    refuse: (why) => { raise(why); },
   });
   /* the entry on screen redrawn where it was, or left to its unsaved
      typing (a rename's suspension counted as such), or, deleted, kept on

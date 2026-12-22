@@ -1,4 +1,4 @@
-import { section, page, A, R, S, log, go, writeAll, cursor, winY, saidText, setAnswer, prompts, landed, rest, waitForSaid } from "./kit.ts";
+import { section, page, A, R, S, TODAY, log, go, writeAll, cursor, winY, saidText, setAnswer, prompts, landed, rest, waitForSaid } from "./kit.ts";
 import { waitShown, waitState } from "../adapters/waits.ts";
 import { said, markSaid } from "../adapters/said.ts";
 
@@ -315,6 +315,12 @@ async function addressesAsTheLoadFails(): Promise<void> {
   await failed();
   await rest(failing);
   await log("launched at a tag with no row, the load failing", await shown());
+  await failing.goto("about:blank");
+  await writeAll({ [TODAY]: "Today's own words." });
+  await failing.goto(A.url("search?q=sister&in=everything"));
+  await failed();
+  await follow("#bookshelf/Nobody, At All");
+  await log("a refusal from the results page, the load failed", { text: await failing.evaluate(textStart, S.editor), said: await said(failing) });
   await failing.close();
 }
 /* a day holding text, followed to while the whole read is held: shown, left

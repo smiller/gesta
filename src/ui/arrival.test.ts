@@ -10,7 +10,7 @@ const settled = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 /* one tab over a real store: its whole read held until `load` says how it ends */
 function world(rows: Record<string, string> = {}) {
   const mem = memEntryStore(), did: string[] = [];
-  let address = "#2026-01-01", refusing = false, ended: { in(): void; failed(): void };
+  let address = "#2026-01-01", refusing = false, drawn: string | null = null, ended: { in(): void; failed(): void };
   const whole = new Promise<void>((yes, no) => { ended = { in: yes, failed: () => no(new Error("not read")) }; });
   const store: EntryStore = { ...mem, all: () => whole.then(() => mem.all()), get: (key) => (refusing ? Promise.reject(new Error("refused")) : mem.get(key)) };
   const layer = entryLayer(store, quiet);
@@ -19,7 +19,8 @@ function world(rows: Record<string, string> = {}) {
     address: { now: () => asAddress(address), put: (a) => { address = a; } },
     leave: (then) => Promise.resolve().then(() => { did.push("wrote"); then(); }),
     came: (page) => { if (page) did.push("results " + page.q); },
-    open: (h) => { const key = entryKey(h.date, h.tag); did.push(key + ": " + layer.entryMd(key)); },
+    onScreen: () => ({ address: asAddress("#" + (drawn ?? TODAY)), drawn: drawn !== null }),
+    open: (h) => { const key = drawn = entryKey(h.date, h.tag); did.push(key + ": " + layer.entryMd(key)); },
     refuse: (why: Said) => { did.push("refused: " + alertWords(why)); },
   });
   const seeded = Promise.all(Object.entries(rows).map(([k, md]) => mem.foreignSet(k, md)));
@@ -33,7 +34,7 @@ function world(rows: Record<string, string> = {}) {
   };
   function shown(): string[] { return did.filter((d) => d !== "wrote"); }
 }
-const DAY = "2026-09-01", TAG = "2026-09-01/Aside", PAGE = "commonplace/Books", BOOK = "bookshelf/Keats, John";
+const TODAY = "2026-12-22", DAY = "2026-09-01", TAG = "2026-09-01/Aside", PAGE = "commonplace/Books", BOOK = "bookshelf/Keats, John";
 const KINDS = [DAY, TAG, PAGE, BOOK];
 const FULL = Object.fromEntries(KINDS.map((k) => [k, "text"]));
 type World = ReturnType<typeof world>;
@@ -55,7 +56,7 @@ test("while the entries load, an address stored opens from its own row; a day wi
   expect(await through(world(), DAY, "in")).toBe(DAY + ":  | ");
   expect(await through(world(), TAG, "in")).toBe(" | waited | " + TAG + ": ");
   expect(await through(world(), PAGE, "in")).toBe(" | waited | " + PAGE + ": ");
-  expect(await through(world(), BOOK, "in")).toBe(" | waited | refused: no such author");
+  expect(await through(world(), BOOK, "in")).toBe(" | waited | refused: no such author, " + TODAY + ": ");
 });
 test("a row refused while the entries load proves nothing absent: the address waits, a day too, and opens with its text", async () => {
   for (const key of KINDS) {
@@ -77,7 +78,17 @@ test("once the load has failed, an address is read from its own row, and a book 
 });
 test("an address waiting as the load fails is answered then", async () => {
   expect(await through(world(), TAG, "failed")).toBe(" | waited | " + TAG + ": ");
-  expect(await through(world(), BOOK, "failed")).toBe(" | waited | refused: couldn’t load entries — reload first");
+  expect(await through(world(), BOOK, "failed")).toBe(" | waited | refused: couldn’t load entries — reload first, " + TODAY + ": ");
+});
+test("a refusal puts the address back to the entry on screen; with none there, today opens, read from its own row", async () => {
+  for (const end of ["in", "failed"] as const) {
+    const w = world({ [TODAY]: "today's text" });
+    await through(w, "search?q=sister&in=everything", end);
+    expect((await w.go(BOOK)).slice(1)).toEqual([TODAY + ": today's text"]);
+    expect(w.address()).toBe("#" + TODAY);
+    expect((await w.go("bookshelf/None")).length).toBe(1);
+    expect(w.address()).toBe("#" + TODAY);
+  }
 });
 test("an address in other capitals becomes the standing entry's once the entries are in, its query kept", async () => {
   const w = world(FULL);

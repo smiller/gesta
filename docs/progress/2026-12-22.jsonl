@@ -85,3 +85,9 @@
 {"at":"2026-12-22T15:47","ev":"start","id":"A56.1.2"}
 {"at":"2026-12-22T15:50","ev":"done","id":"S52","commits":["788deaf"]}
 {"at":"2026-12-22T15:59","ev":"done","id":"A56.1.1","commits":["6c99ac7"]}
+{"at":"2026-12-22T16:07","ev":"done","id":"A56.1.2","commits":["3a5d246"]}
+{"at":"2026-12-22T16:07","ev":"done","id":"A56.1","commits":["6c99ac7","3a5d246"],"note":"both suggestions built, and S52 found; 186,387 tokens"}
+{"at":"2026-12-22T16:11","ev":"add","id":"A57","list":"A","title":"The batch review: /code-review at HIGH over 4755918..3a5d246","detail":"Asked: /code-review high 4755918..3a5d246, typed at 16:11. Why: CLAUDE.md's batch review, owed when a batch touches a DOM seam or closes a phase. Done when: its findings land in one fix commit and its cost is recorded in the plan."}
+{"at":"2026-12-22T16:11","ev":"start","id":"A57"}
+{"at":"2026-12-22T16:27","ev":"add","id":"U131","list":"U","title":"Code health badge reads 9.99 again","detail":"Asked: the badge reads 9.99 after the 16:15 push. Why: the pipeTables.ts fix (e818a2f) first left this machine in that push; the 9.99 is likely the older analysis. Done when: CodeScene has analysed 3a5d246 or later and the badge reads 10."}
+{"at":"2026-12-22T16:27","ev":"add","id":"S53","list":"S","title":"The health gate does not score top-level callbacks","detail":"Found while looking into the badge (2026-12-22). Why: named, a function handed straight to a call at a file's top level is below 10 in seven files (miltonMasksRun 8.82, steps/verse 9.38, miltonPoemsRun 9.47, paradiseRegainedRun 9.50, helium-corner 9.53, miltonCapsRun and miltonSonnetsRun 9.68). Done when: the gate scores them and the seven are at 10."}
