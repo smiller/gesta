@@ -80,7 +80,8 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   they now stand), `nearBuild.ts` (that index built in idle steps),
   `closeMatch.ts` (a quotation's passage found despite its differences),
   `closeResults.ts` (close matches as the same passages), `bookmarks.ts`, `bookmarkStore.ts`,
-  `shortcuts.ts`, `contents.ts`, `readingOrder.ts` (the store's entries
+  `shortcuts.ts`, `mergeLines.ts` (one text edited in two tabs, combined
+  line by line), `contents.ts`, `readingOrder.ts` (the store's entries
   in the order their pages list them, for Search and the Title box), `foldMemory.ts` (which entries fold, and the
   sections each holds otherwise than it starts them), `placeState.ts`,
   `links.ts` (a text's links, visited and rewritten), `entryLinks.ts` (the

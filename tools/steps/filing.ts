@@ -1,5 +1,6 @@
 import { section, page, A, R, S, log, go, cursor, winY, saidText, setAnswer, prompts, landed, rest, waitForSaid } from "./kit.ts";
 import { waitShown, waitState } from "../adapters/waits.ts";
+import { said, markSaid } from "../adapters/said.ts";
 
 section("author filing", async () => {
   /* "New author…" asks the name, then where it sorts, filled with the surname first; Rename on an author with a book re-files it, the book and the link to it with it, and the corner says so */
@@ -198,6 +199,7 @@ section("losing nothing", async () => {
   await exportPressedTwiceFollowing();
   await typedIntoEntryImport();
   await storeThatNeverAnswers();
+  await addressesAsTheLoadFails();
 });
 async function fenceWordsBothViews(): Promise<void> {
   await go("commonplace/Kept");
@@ -284,4 +286,33 @@ async function storeThatNeverAnswers(): Promise<void> {
   await rest(hung);
   await log("a store that never answers", await hung.evaluate((c) => ({ corner: document.querySelector(c)?.textContent || "", persistAsked: !!window.__persistAsked }), S.corner));
   await hung.close();
+}
+/* the whole read refused, a single row still answering: a blocked or
+   half-read store */
+const refuseWholeRead = (): void => {
+  for (const own of ["getAll", "openCursor"] as const) IDBObjectStore.prototype[own] = () => { throw new DOMException("not read", "UnknownError"); };
+};
+async function addressesAsTheLoadFails(): Promise<void> {
+  const failing = await page.context().newPage();
+  await failing.addInitScript(refuseWholeRead);
+  const shown = async () => ({ entry: await A.entry(failing), address: await failing.evaluate(() => decodeURIComponent(location.hash)), said: await said(failing) });
+  const failed = () => waitState(failing, { name: "the load failed", ms: 8000 }, () => String(window.__published("store")).startsWith("failed"));
+  const follow = async (hash: string): Promise<void> => { await markSaid(failing); await failing.evaluate((h) => { location.hash = h; }, hash); await rest(failing); };
+  await failing.goto(A.url("commonplace/Horace", "warm=slow"));
+  await A.waitEntry(failing, "commonplace/Horace", 5000);
+  await follow("#commonplace/No Such Page");
+  await failed();
+  await rest(failing);
+  await log("a link waiting as the load failed", await shown());
+  await follow("#commonplace/Horace");
+  await follow("#bookshelf/Browning, Robert/Pippa Passes");
+  await log("a link followed once the load failed", await shown());
+  await follow("#bookshelf/Nobody, At All");
+  await log("a link to an author with no row, once the load failed", await shown());
+  await failing.goto("about:blank");
+  await failing.goto(A.url("2026-09-05/No Such Tag"));
+  await failed();
+  await rest(failing);
+  await log("launched at a tag with no row, the load failing", await shown());
+  await failing.close();
 }

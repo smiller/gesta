@@ -506,13 +506,21 @@ primed.then(held).then(() => layer.warm()).then(() => loadWatch.landed(layer)).t
   /* what is typed as an address waits is written before it opens (pin:
      entries left and renamed › typed as an address waits for the warm) */
   .then((migrated) => session.save.flush().then(() => migrated)).then((migrated) => {
-  if (layer.storeReadFailed) { stage("fail"); publish("store", "failed: " + layer.storeReadError); reanswerOpen(); return; }
+  const unanswered = !opened || session.hashDeferred;
+  if (layer.storeReadFailed) {
+    stage("fail"); publish("store", "failed: " + layer.storeReadError);
+    /* left waiting, the address named one entry and the screen showed another,
+       or none (pin: losing nothing › a link waiting as the load failed) */
+    if (unanswered) session.openHash();
+    reanswerOpen();
+    return;
+  }
   stage("all"); count();
   raise("entriesStored", { n: Object.keys(layer.cache).length });
   /* an entry opened from its primed row is redrawn only where the warm
      changes it: the masthead lists, and whether a contents page folds (pin:
      places › the warm landed) */
-  if (!opened || session.hashDeferred) session.openHash(); else { refreshMasthead(); session.refreshFolds(); }
+  if (unanswered) session.openHash(); else { refreshMasthead(); session.refreshFolds(); }
   /* an entry opened before the migration shows the links it rewrote */
   if (migrated) session.refresh();
   reanswerOpen();

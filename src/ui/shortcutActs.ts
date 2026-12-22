@@ -1,7 +1,8 @@
 import type { Session } from "../session.ts";
 import type { Screen } from "./screen.svelte.ts";
 import type { ErrorOwner, Raise } from "../model/alertText.ts";
-import { parseShortcuts, filterShortcuts, combinedLines, type Shortcut } from "../store/shortcuts.ts";
+import { combinedLines } from "../store/mergeLines.ts";
+import { parseShortcuts, filterShortcuts, type Shortcut } from "../store/shortcuts.ts";
 import { isQuota, readRaw } from "../store/local.ts";
 import { NS } from "../store/keys.ts";
 import { stepped } from "./pickKeys.ts";

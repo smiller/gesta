@@ -71,3 +71,8 @@
 {"at":"2026-12-22T14:56","ev":"start","id":"U130"}
 {"at":"2026-12-22T15:02","ev":"start","id":"F13","note":"woken by a Helium run: corner: section read otherwise — launch, menus, the corner, links"}
 {"at":"2026-12-22T15:02","ev":"start","id":"F15","note":"woken by a Helium run: corner: section read otherwise — a lettered line"}
+{"at":"2026-12-22T15:07","ev":"done","id":"U129","commits":["3d84b0e"]}
+{"at":"2026-12-22T15:07","ev":"done","id":"U130","commits":["3d84b0e"]}
+{"at":"2026-12-22T15:07","ev":"done","id":"F14","commits":["3d84b0e"]}
+{"at":"2026-12-22T15:07","ev":"add","id":"A56","list":"A","title":"The batch review: /code-review at HIGH over 4b642c0..3d84b0e","detail":"Asked: /code-review high 4b642c0..3d84b0e, typed at 15:07. Why: CLAUDE.md's batch review, owed when a batch touches a DOM seam or closes a phase. Done when: its findings land in one fix commit and its cost is recorded in the plan."}
+{"at":"2026-12-22T15:07","ev":"start","id":"A56"}

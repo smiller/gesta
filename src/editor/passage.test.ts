@@ -90,12 +90,14 @@ test("a passage begun on an opening mark that ends its line starts on the next l
   expect(words(doc, span(doc, "cried,")[1], span(doc, "O soul")[1])).toBe("O soul");
 });
 test("a passage begun on a « set off by a space keeps it, as one begun on the word after it does; a « that closes is no part of the next word", () => {
-  const doc = parseMarkdown("::: verse\n« Ballade du duel »\nIl dit : « Bonjour\n«\u00a0Non\u00a0»\n»Hallo« sagte er\n:::");
+  const doc = parseMarkdown("::: verse\n« Ballade du duel »\nIl dit : « Bonjour\n«\u00a0Non\u00a0»\n»Hallo« sagte er\n» Hallo « rief er\n« Oui » dit-il, « Voilà\n:::");
   expect(words(doc, ...span(doc, "« Ballade", "duel"))).toBe("« Ballade du duel");
   expect(words(doc, ...span(doc, "Ballade", "duel"))).toBe("« Ballade du duel");
   expect(words(doc, ...span(doc, "Bonjour"))).toBe("« Bonjour");
   expect(words(doc, ...span(doc, "Non"))).toBe("«\u00a0Non");
   expect(words(doc, ...span(doc, "sagte", "er"))).toBe("sagte er");
+  expect(words(doc, ...span(doc, "rief", "er"))).toBe("rief er");
+  expect(words(doc, ...span(doc, "Voilà", "Voilà"))).toBe("« Voilà");
 });
 test("a line quoted by its italic or bold words alone is still a line; a direction and a speaker stay what they are", () => {
   const doc = parseMarkdown("::: verse 7\n**KEATS**\n“*In the wide sea there lives*\nShe *sang* **aloud**\n*Exit singing*\n:::");

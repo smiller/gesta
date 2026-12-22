@@ -360,9 +360,11 @@ const inWord = (ch: string): boolean => /[\p{L}\p{N}’'-]/u.test(ch);
 const opening = (ch: string): boolean => /[“‘«(\[]/.test(ch);
 const textOf = (n: Node): string => n.textBetween(0, n.content.size, undefined, "￼");
 const midWord = (t: string, i: number): boolean => i > 0 && i < t.length && inWord(t[i - 1]) && inWord(t[i]);
-/* French sets a « off by a space. The same mark after a letter or a stop
-   closes, as in German (pin: passage.test › a passage begun on a « set off) */
-const spacedMark = (t: string, i: number): boolean => t[i] === "«" && /^\s[\p{L}\p{N}]/u.test(t.slice(i + 1, i + 3)) && !/\S/.test(t[i - 1] ?? "");
+/* French sets a « off by a space. The same mark closes, as in German, after a
+   letter or a stop, or a » nothing has closed (pin: passage.test › a passage
+   begun on a « set off) */
+const inGermanQuote = (before: string): boolean => before.split("»").length > before.split("«").length;
+const spacedMark = (t: string, i: number): boolean => t[i] === "«" && !inGermanQuote(t.slice(0, i)) && /^\s[\p{L}\p{N}]/u.test(t.slice(i + 1, i + 3)) && !/\S/.test(t[i - 1] ?? "");
 const opensWord = (t: string, i: number): boolean => (opening(t[i]) && inWord(t[i + 1] ?? "")) || spacedMark(t, i);
 const passedAtStart = (t: string, i: number): boolean => i < t.length && !inWord(t[i]) && !opensWord(t, i);
 const markBefore = (t: string, i: number): boolean => i > 0 && i < t.length && opening(t[i - 1]) && inWord(t[i]);

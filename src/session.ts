@@ -28,7 +28,7 @@ import { htmlMode, type HtmlMode } from "./editor/htmlMode.ts";
 import { markdownMode } from "./editor/markdownMode.ts";
 import { screenTake, type ScreenTake } from "./ui/tabWrite.ts";
 import { alertWords, said, type Raise, type Said, type ErrorOwner } from "./model/alertText.ts";
-import { refuseCold } from "./ui/journalLoad.ts";
+import { loadState, refuseCold } from "./ui/journalLoad.ts";
 import { pageTop, pageTopCached } from "./ui/alertArea.ts";
 import { publish } from "./published.ts";
 
@@ -290,11 +290,14 @@ export function startSession(opts: SessionOptions): Session {
     return pp.sub && registered(Object.keys(layer.cache), h.date, pp.name) ? ns.subNoun : ns.noun;
   }
   function refuseUnminted(h: ReturnType<typeof hashParts>): void {
-    raise("noSuch", { noun: missingNoun(h) });
+    /* what a store that could not be read holds is not known: its own row not
+       answering is no proof there is none (pin: losing nothing › a link to
+       an author with no row, once the load failed) */
+    if (!layer.storeReadFailed) raise("noSuch", { noun: missingNoun(h) }); else refuseCold(layer, raise);
     history.replaceState(null, "", entryHash(current.date, current.tag));
     if (!surface.current) open(current.date, current.tag);
   }
-  const unreadAfterWarm = (want: string): boolean => layer.warmed && !(want in layer.cache);
+  const unreadOnceLoaded = (want: string): boolean => loadState(layer) !== "loading" && !(want in layer.cache);
   function takeStandingAddress(): void {
     const there = standingAddress(Object.keys(layer.cache), asAddress(location.hash));
     if (there) history.replaceState(null, "", there);
@@ -303,9 +306,10 @@ export function startSession(opts: SessionOptions): Session {
      blank: its own row is primed, and failing that the warm answers
      (pin: places › a contents link clicked before the warm)
      (pin: entries left and renamed › a tagged entry's address in other capitals, before the warm) */
-  const awaitsWarm = (h: ReturnType<typeof hashParts>, want: string): boolean => !!h.tag && !primedOrWarm(want) && !layer.storeReadFailed;
-  /* AFTER THE WARM an address the cache lacks is read from the store
-     first: another window may have written it since
+  const awaitsWarm = (h: ReturnType<typeof hashParts>, want: string): boolean => !!h.tag && loadState(layer) === "loading" && !(want in layer.cache);
+  /* ONCE THE LOAD HAS ENDED an address the cache lacks is read from the store
+     first: another window may have written it since, or the load failed
+     (pin: losing nothing › a link followed once the load failed)
      (pin: bookmarks from another window › its row's commonplace opened from the first).
      A read answers only while its own address is still the one asked
      for: a later address opened by an earlier read went unread. What was
@@ -314,7 +318,7 @@ export function startSession(opts: SessionOptions): Session {
      edit before it goes on) */
   function readFirst(h: ReturnType<typeof hashParts>, want: string, primed: boolean): boolean {
     if (awaitsWarm(h, want)) { primeBeforeWarm(want); return true; }
-    if (primed || !unreadAfterWarm(want)) return false;
+    if (primed || !unreadOnceLoaded(want)) return false;
     readThenOpen(want);
     return true;
   }
