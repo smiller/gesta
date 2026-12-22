@@ -1055,3 +1055,5 @@ investigate", then a mock-up to paste, then "build it".
   100,000 generated. blankRow.ts is read by the Helium run.
 - LEFT: a callback handed straight to a call at a file's top level (a test's
   body among them) is not scored; the CLI names none.
+- The review's cost (A54): 201,117 tokens, 30 tool uses, 339 s. Four findings,
+  all four fixed in eab0f13.
