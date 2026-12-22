@@ -4,7 +4,7 @@ import { journalOf } from "./headings.ts";
 import { NS_BOOK, NS_COMMONPLACE } from "./keys.ts";
 import help from "../ui/help.html?raw";
 
-const NONE: Conventions = { byInnermostTitleAlone: false, byTitleAlone: false, byChapterAndVerse: false, partTitlesInRoman: false, proseByParagraphVerseByLine: false, byBookChapterAndParagraph: false, byHalfLine: false, speakersInTheLine: false, byThisTitleAndThePart: false };
+const NONE: Conventions = { byInnermostTitleAlone: false, byTitleAlone: false, byChapterAndVerse: false, partTitlesInRoman: false, proseByParagraphVerseByLine: false, byBookChapterAndParagraph: false, byHalfLine: false, speakersInTheLine: false, byThisTitleAndThePart: false, partTitlesLeftOut: false };
 const block = (...lines: string[]): string => "# W\n\n::: reference\n" + lines.join("\n") + "\n:::\n";
 const under = (root: string, work: string, tag = "A/W/1"): Conventions =>
   conventionsOf(NS_BOOK.key, tag, journalOf({ "bookshelf/A": root, "bookshelf/A/W": work }));
@@ -15,8 +15,8 @@ test("a root's directives hold for the root and every entry under it", () => {
   for (const tag of ["A", "A/W", "A/W/1", "A/W/1/2"]) expect(conventionsOf(NS_BOOK.key, tag, journalOf({ "bookshelf/A": root }))).toEqual(said);
 });
 test("a work's directives hold for the entries below it, not for the work's own page or its author's", () => {
-  const work = block("prose by paragraph, verse by line", "by book, chapter, and paragraph", "part titles in roman", "by this title and the part's");
-  const said = { ...NONE, proseByParagraphVerseByLine: true, byBookChapterAndParagraph: true, partTitlesInRoman: true, byThisTitleAndThePart: true };
+  const work = block("prose by paragraph, verse by line", "by book, chapter, and paragraph", "part titles in roman", "by this title and the part's", "part titles left out");
+  const said = { ...NONE, proseByParagraphVerseByLine: true, byBookChapterAndParagraph: true, partTitlesInRoman: true, byThisTitleAndThePart: true, partTitlesLeftOut: true };
   expect(under("# A", work)).toEqual(said);
   expect(under("# A", work, "A/W/1/2")).toEqual(said);
   expect(under("# A", work, "A/W")).toEqual(NONE);
@@ -37,7 +37,7 @@ test("speakers in the line holds from the page that says it down, its own page i
   expect(directiveTrouble("bookshelf", "A", ["speakers in the line"], journalOf({}))).toEqual([]);
 });
 test("a directive on the wrong level is not read: a work's on the root, a root's on the work", () => {
-  expect(under(block("prose by paragraph, verse by line", "by book, chapter, and paragraph", "part titles in roman", "by this title and the part's"), "# W")).toEqual(NONE);
+  expect(under(block("prose by paragraph, verse by line", "by book, chapter, and paragraph", "part titles in roman", "by this title and the part's", "part titles left out"), "# W")).toEqual(NONE);
   expect(under("# A", block("by chapter and verse", "by title alone", "by innermost title alone"))).toEqual(NONE);
 });
 test("nothing is read outside the namespaces that title their roots", () => {

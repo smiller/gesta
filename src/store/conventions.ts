@@ -14,6 +14,7 @@ export interface Conventions {
   byHalfLine: boolean;
   speakersInTheLine: boolean;
   byThisTitleAndThePart: boolean;
+  partTitlesLeftOut: boolean;
 }
 export interface Directives {
   directives(ekey: string): string[];
@@ -63,6 +64,7 @@ const DIRECTIVES: Directive[] = [
   { key: "byHalfLine", said: line("by half-line"), level: ownOrAbove },
   { key: "speakersInTheLine", said: line("speakers in the line"), level: ownOrAbove },
   { key: "byThisTitleAndThePart", said: line("by this title and the part’s"), level: work, under: "byInnermostTitleAlone" },
+  { key: "partTitlesLeftOut", said: line("part titles left out"), level: work },
 ];
 
 export function conventionsOf(date: string, tag: string | null, journal: Directives): Conventions {
