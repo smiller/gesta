@@ -27,3 +27,7 @@
 {"at":"2026-12-22T08:32","ev":"done","id":"U116","commits":["00c51b3"]}
 {"at":"2026-12-22T08:37","ev":"add","id":"U117","list":"U","title":"Shakespeare's villanous and villany in the modern spelling","detail":"Asked 2026-12-22, from Hamlet 3.2: 'should be villainous, not villanous', then 'Change all 85 and rebuild.' Why: the Cambridge edition's old spelling reads as a slip. Done when: the 57 pages and the entries quoting them are imported and match the backup, and the 2010-2015 folder is rebuilt on them."}
 {"at":"2026-12-22T08:40","ev":"done","id":"U117","commits":["93afc4e"]}
+{"at":"2026-12-22T09:32","ev":"add","id":"U118","list":"U","title":"Name the speaker in older Shakespeare quotations","detail":"Asked 2026-12-22, from Merchant of Venice 5.1: 'add the speaker to all 150 in a separate import with preview.' Why: links made before U115 have no speaker. Done when: gesta-speakers is imported and matches the backup."}
+{"at":"2026-12-22T09:35","ev":"add","id":"U119","list":"U","title":"Double colons after Shakespeare links","detail":"Asked 2026-12-22 ('Yes please' to fixing them). Why: 62 link lines end in :: instead of one colon. Done when: gesta-double-colons is imported, last of the three folders, and matches the backup."}
+{"at":"2026-12-22T09:37","ev":"done","id":"U118","commits":["66c71b1"]}
+{"at":"2026-12-22T09:37","ev":"done","id":"U119","commits":["66c71b1"]}
