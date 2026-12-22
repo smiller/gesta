@@ -177,3 +177,4 @@
 {"at":"2026-12-21T21:54","ev":"detail","id":"U106","text":"Asked: 2026-12-21, 'let's pull in the whole of The Once and Future King. I think there are several references'. Why: public domain in Canada (White died in 1964); 22 journal quotations of it on 19 days. Done when: gesta-toafk is imported and its 122 files match the backup."}
 {"at":"2026-12-21T21:54","ev":"done","id":"U105"}
 {"at":"2026-12-21T21:58","ev":"done","id":"U106"}
+{"at":"2026-12-21T22:10","ev":"add","id":"U107","list":"U","title":"John Keats on the bookshelf, the journal's quotations linked to it","detail":"Asked: a collection of Keats with Chapman's Homer and Lamia at least, before gesta-verse-quotes. Why: 2018-01-03 and 2023-01-12 quote him. Done when: gesta-keats is in the backup and 2023-01-12's Chapman's Homer is a reference link."}
