@@ -151,3 +151,4 @@
 {"at":"2026-12-21T19:45","ev":"done","id":"A53","note":"no findings; 164,108 tokens"}
 {"at":"2026-12-21T19:48","ev":"add","id":"S46","list":"S","title":"A name's capitals changed and changed back can leave the backup the middle text","detail":"Asked: found 19:50 (not asked), reading the backup after Books was renamed back. Why: a run that may not delete writes into the file under its old capitals and leaves the old name's record, so the name changed back is skipped as up to date; A51's code. The user's own files were right. Done when: the name changed back is written."}
 {"at":"2026-12-21T19:48","ev":"start","id":"S46"}
+{"at":"2026-12-21T19:51","ev":"done","id":"S46","commits":["fc69edb"]}
