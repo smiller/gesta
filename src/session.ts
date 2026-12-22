@@ -7,7 +7,7 @@ import { picturePaste } from "./ui/picturePaste.ts";
 import { setLineInterval } from "./editor/lineNumbers.ts";
 import { entryKey, entryHash, todayKey, nsOf, tagParts, NS, asAddress } from "./store/keys.ts";
 import { entryFile } from "./store/names.ts";
-import { hashParts, searchPageAt, repaged, type SearchPage, type Here } from "./store/nav.ts";
+import { hashParts, searchPageAt, repaged, standingAddress, type SearchPage, type Here } from "./store/nav.ts";
 import { navNeighbors, unmintedKey, registered } from "./store/lists.ts";
 import { subEntryOrder, type ContentsLink } from "./store/contents.ts";
 import { foldMemory, parseFoldStore } from "./store/foldMemory.ts";
@@ -280,7 +280,7 @@ export function startSession(opts: SessionOptions): Session {
   const primedOrWarm = (want: string): boolean => layer.warmed || want in layer.cache;
   function primeBeforeWarm(want: string): void {
     hashDeferred = true;
-    layer.primeEntry(want).then(() => { if (hashDeferred && primedOrWarm(want)) openHash(); }, () => {});
+    layer.primeEntry(want).then(() => save.leave(() => { if (hashDeferred && primedOrWarm(want)) openHash(); }), () => {});
   }
   /* the noun for what is MISSING: when the root is gone every segment
      under it reads unregistered too, so the depth asked for would call a
@@ -289,33 +289,45 @@ export function startSession(opts: SessionOptions): Session {
     const pp = tagParts(h.tag!), ns = nsOf(h.date)!;
     return pp.sub && registered(Object.keys(layer.cache), h.date, pp.name) ? ns.subNoun : ns.noun;
   }
-  function refuseUnminted(h: ReturnType<typeof hashParts>, want: string): void {
-    /* BEFORE THE WARM an address the cache lacks is not yet refused: its
-       own row is primed, and failing that the warm answers
-       (pin: places › a contents link clicked before the warm) */
-    if (!layer.warmed) { primeBeforeWarm(want); return; }
+  function refuseUnminted(h: ReturnType<typeof hashParts>): void {
     raise("noSuch", { noun: missingNoun(h) });
     history.replaceState(null, "", entryHash(current.date, current.tag));
     if (!surface.current) open(current.date, current.tag);
   }
   const unreadAfterWarm = (want: string): boolean => layer.warmed && !(want in layer.cache);
+  function takeStandingAddress(): void {
+    const there = standingAddress(Object.keys(layer.cache), asAddress(location.hash));
+    if (there) history.replaceState(null, "", there);
+  }
+  /* BEFORE THE WARM an address the cache lacks is neither refused nor drawn
+     blank: its own row is primed, and failing that the warm answers
+     (pin: places › a contents link clicked before the warm)
+     (pin: entries left and renamed › a tagged entry's address in other capitals, before the warm) */
+  const awaitsWarm = (h: ReturnType<typeof hashParts>, want: string): boolean => !!h.tag && !primedOrWarm(want) && !layer.storeReadFailed;
+  /* AFTER THE WARM an address the cache lacks is read from the store
+     first: another window may have written it since
+     (pin: bookmarks from another window › its row's commonplace opened from the first).
+     A read answers only while its own address is still the one asked
+     for: a later address opened by an earlier read went unread. What was
+     typed into the entry still on screen during the read is written
+     before the open (pin: entrySave.test › leaving writes the waiting
+     edit before it goes on) */
+  function readFirst(h: ReturnType<typeof hashParts>, want: string, primed: boolean): boolean {
+    if (awaitsWarm(h, want)) { primeBeforeWarm(want); return true; }
+    if (primed || !unreadAfterWarm(want)) return false;
+    readThenOpen(want);
+    return true;
+  }
   function openAddress(primed: boolean): void {
     hashDeferred = false;
+    if (layer.warmed) takeStandingAddress();
     results = searchPageAt(asAddress(location.hash));
     opts.onHere?.(here());
     if (results) return;
     const h = hashParts(asAddress(location.hash));
-    /* AFTER THE WARM an address the cache lacks is read from the store
-       first: another window may have written it since
-       (pin: bookmarks from another window › its row's commonplace opened from the first).
-       A read answers only while its own address is still the one asked
-       for: a later address opened by an earlier read went unread. What was
-       typed into the entry still on screen during the read is written
-       before the open (pin: entrySave.test › leaving writes the waiting
-       edit before it goes on) */
     const want = entryKey(h.date, h.tag);
-    if (!primed && unreadAfterWarm(want)) { readThenOpen(want); return; }
-    if (unmintedKey(Object.keys(layer.cache), h.date, h.tag)) { refuseUnminted(h, want); return; }
+    if (readFirst(h, want, primed)) return;
+    if (unmintedKey(Object.keys(layer.cache), h.date, h.tag)) { refuseUnminted(h); return; }
     /* a "?h=" payload replays LITERALLY: the passage is text, and an old
        link's nth, counted under substring rules, still lands
        (pin: reference paste › the reference link followed) */

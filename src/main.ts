@@ -53,7 +53,6 @@ import { chordAct, type ChordAct } from "./ui/chords.ts";
 import { isMenu, jRound, reasonOpened, type CloseReason, type MenuName, type Opened } from "./ui/menuModel.ts";
 import { NS, asAddress } from "./store/keys.ts";
 import { answerHandoff } from "./ui/answerHandoff.ts";
-import { nsOf } from "./store/keys.ts";
 import { journalOf } from "./store/headings.ts";
 import { todayKey, entryKey, entryHash } from "./store/keys.ts";
 import { hashParts } from "./store/nav.ts";
@@ -477,7 +476,7 @@ const wrote = READER ? openBundle() : q.get("store") === "write" ? layer.setEntr
 /* THE OPEN ENTRY FIRST, from ONE store row, before the warm reads the
    whole journal: without it the entry took two seconds to appear after a
    refresh, the time a full read takes over 13,565 rows (pin: places ›
-   before the warm). A day opens whether or not its row exists; a keyed
+   before the warm). A day opens whether or not its row exists; any other
    entry opens once its row is in the cache, and an absent one waits for
    the warm to answer whether it is refused. The masthead lists read the
    whole cache, so they are redrawn when the warm lands. */
@@ -486,7 +485,7 @@ let opened = false;
    surfaces › a bare launch) */
 if (!location.hash) history.replaceState(null, "", entryHash(todayKey()));
 const h0 = hashParts(asAddress(location.hash));
-const opensNow = (found: boolean): boolean => found || entryKey(h0.date, h0.tag) in layer.cache || !nsOf(h0.date);
+const opensNow = (found: boolean): boolean => found || entryKey(h0.date, h0.tag) in layer.cache || !h0.tag;
 const primed = wrote.then(() => layer.primeEntry(entryKey(h0.date, h0.tag))).then((found) => {
   if (opensNow(found)) { session.openHash(); opened = true; stage("primed"); }
 }, () => {});
@@ -503,7 +502,10 @@ const loadWatch = loadErrors(LOAD_PATIENCE_MS, alerts.owner());
 if (READER) wrote.then(loadWatch.start); else loadWatch.start();
 /* the pages became commonplaces before anything reads the keys: the
    lists, the search index, the backup's folders */
-primed.then(held).then(() => layer.warm()).then(() => loadWatch.landed(layer)).then(afterLoad({ layer, pictures: pictureMoves(images), kept: [(moved) => kept.relocate({ moved })], readOnly: READER })).then((migrated) => {
+primed.then(held).then(() => layer.warm()).then(() => loadWatch.landed(layer)).then(afterLoad({ layer, pictures: pictureMoves(images), kept: [(moved) => kept.relocate({ moved })], readOnly: READER }))
+  /* what is typed as an address waits is written before it opens (pin:
+     entries left and renamed › typed as an address waits for the warm) */
+  .then((migrated) => session.save.flush().then(() => migrated)).then((migrated) => {
   if (layer.storeReadFailed) { stage("fail"); publish("store", "failed: " + layer.storeReadError); reanswerOpen(); return; }
   stage("all"); count();
   raise("entriesStored", { n: Object.keys(layer.cache).length });

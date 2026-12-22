@@ -1,4 +1,4 @@
-import { confirms, section, laid, page, ctx, A, R, S, log, go, winY, inView, saidText, wheelTo, setAnswer, MARGIN_SEEDS, rest, settled, keep, seed, landed, jump, closeCorner } from "./kit.ts";
+import { confirms, writeAll, section, laid, page, ctx, A, R, S, log, go, winY, inView, saidText, wheelTo, setAnswer, MARGIN_SEEDS, rest, settled, keep, seed, landed, jump, closeCorner } from "./kit.ts";
 import { waitShown, waitState } from "../adapters/waits.ts";
 
 section("places", async () => {
@@ -210,7 +210,39 @@ section("entries left and renamed", async () => {
   await unknownPageLeftUntouched();
   await deletedScrolledPlaceDropped();
   await copyWithClipboardRefused();
+  await otherCapitals();
 });
+/* typed into, each would make a second entry of the name */
+async function otherCapitals(): Promise<void> {
+  await go("2026-09-05");
+  await page.evaluate(() => { location.hash = "#commonplace/points%20back?h=long"; });
+  await A.waitEntry(page, "commonplace/Points Back", 5000);
+  await rest(page);
+  await log("an address in other capitals", { entry: await A.entry(page), address: await page.evaluate(() => location.hash), selected: await page.evaluate(() => String(getSelection())) });
+  await writeAll({ "2026-09-05/Aside": "An aside.\n" });
+  await page.goto("about:blank");
+  await page.goto(A.url("2026-09-05/aside", "warm=slow"));
+  await A.waitWarm(page);
+  await A.waitEntry(page, "2026-09-05/Aside", 5000);
+  await log("a tagged entry's address in other capitals, before the warm", { entry: await A.entry(page), second: (await A.stored(page, "2026-09-05/aside")) ?? null });
+  await typedAsAddressWaits();
+}
+/* typed without a rest until the entry goes, so the last of it is still unsaved as the other opens */
+async function typedAsAddressWaits(): Promise<void> {
+  await page.goto("about:blank");
+  await page.goto(A.url("2026-09-05/Aside", "warm=slow"));
+  await A.waitEntry(page, "2026-09-05/Aside", 5000);
+  await R.caretAfter(page, "An aside", "An aside".length);
+  await page.evaluate(() => { location.hash = "#commonplace/points%20back"; });
+  let typed = 0;
+  for (; typed < 400 && (await A.entry(page)) === "2026-09-05/Aside"; typed++) await page.keyboard.type("x", { delay: 20 });
+  await A.waitEntry(page, "commonplace/Points Back", 5000);
+  await landed(page, 1500);
+  const kept = ((await A.stored(page, "2026-09-05/Aside")) ?? "").split("x").length - 1;
+  /* the last key may land in the entry opened: read from a page left as it was */
+  await go("commonplace/Horace");
+  await log("typed as an address waits for the warm", { some: typed > 1, kept: typed - kept <= 1 });
+}
 async function unknownPageLeftUntouched(): Promise<void> {
   await go("commonplace/Never%20Typed");
   await go("commonplace/Horace");

@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { hashParts, namesEntry, entryAt, internalHash, makeHref, holdsEntry, sameEntry, searchPageHash, searchPageAt, repaged } from "./nav.ts";
+import { hashParts, namesEntry, entryAt, internalHash, makeHref, holdsEntry, sameEntry, searchPageHash, searchPageAt, repaged, standingAddress } from "./nav.ts";
 import { todayKey, entryHash, asAddress } from "./keys.ts";
 
 const today = todayKey();
@@ -159,4 +159,16 @@ test("repaged: the results page's address is rewritten only while the address is
   const page = { q: "Maecenas", scope: "bookshelf/Horace" };
   expect(repaged(searchPageHash("Maec", "everything"), page)).toBe(searchPageHash("Maecenas", "bookshelf/Horace"));
   expect(repaged(entryHash("commonplace", "Horace"), page)).toBe(null);
+});
+
+test("standingAddress: an address in other capitals is the standing entry's, its query kept; one named exactly, or naming nothing, is left", () => {
+  const keys = ["2020-02-03", "2020-02-03/My Tag", "commonplace/Books", "commonplace/Books/Read", "commonplace/Twin", "commonplace/twin", "bookshelf/Keats, John"];
+  const at = (a: string) => standingAddress(keys, asAddress(a));
+  expect(at("#commonplace/books?h=a%20b&n=2")).toBe("#commonplace/Books?h=a%20b&n=2");
+  expect(at("#commonplace/books/read?line=2.1")).toBe("#commonplace/Books/Read?line=2.1");
+  expect(at("#2020-02-03/my%20tag")).toBe("#2020-02-03/My%20Tag");
+  expect(at("#bookshelf/keats%2C%20john")).toBe("#bookshelf/Keats%2C%20John");
+  /* a new name under a parent that stands goes under it */
+  expect(at("#commonplace/books/New")).toBe("#commonplace/Books/New");
+  for (const a of ["#commonplace/Books", "#commonplace/twin", "#commonplace/New", "#2020-02-03", "#garbage", "#search?q=books&in="]) expect(at(a)).toBe(null);
 });

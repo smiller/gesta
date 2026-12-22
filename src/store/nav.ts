@@ -1,5 +1,6 @@
-import { isDayKey, nsOf, todayKey, asAddress, beforeQuery, encPart, type Address, type Highlight } from "./keys.ts";
+import { isDayKey, nsOf, todayKey, asAddress, beforeQuery, encPart, entryHash, entryKey, type Address, type Highlight } from "./keys.ts";
 import { entryName } from "./names.ts";
+import { registered, standingKey } from "./lists.ts";
 
 export interface HashParts { date: string; tag: string | null; hl: Highlight | null }
 /* The today fallback — an undecodable escape, a bare or empty #commonplace/, an
@@ -60,6 +61,16 @@ function namedBy(whole: string): HashParts | null {
   }
   if (!isDayKey(date)) return null;
   return { date, tag: tag || null, hl };
+}
+/* the address of the entry standing under this one's name in other capitals,
+   or null: opened as typed, it was a blank page, and typing there made a
+   second entry whose file is the first's (pin: entries left and renamed ›
+   an address in other capitals) */
+export function standingAddress(keys: string[], a: Address): Address | null {
+  const e = entryAt(a);
+  if (!e?.tag || registered(keys, e.date, e.tag)) return null;
+  const key = entryKey(e.date, e.tag), there = standingKey(keys, key, key);
+  return there === key ? null : asAddress(entryHash(e.date, there.slice(e.date.length + 1)) + a.slice(beforeQuery(a).length));
 }
 /* the results page: no entry, so "search" can never be a day or a namespace */
 const SEARCH_PAGE = "#search?";
