@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { changedFiles, inScope, refusals, scoreOf, lower, findingLines, cacheKey } from "./codeHealth.ts";
+import { changedFiles, inScope, refusals, scoreOf, lower, unseen, namedLines, findingLines, cacheKey } from "./codeHealth.ts";
 
 test("inScope: a TypeScript file under src/, its tests included, and a TypeScript or module script under tools/ or one-offs/; not a component, a declaration, a tool's output or another directory", () => {
   expect(["src/a.ts", "src/x/b.test.ts", "src/ui/alertLedger.svelte.ts", "tools/a.ts", "tools/a.test.ts", "tools/helium-steps.mjs", "tools/adapters/successor.mjs", "one-offs/a.ts", "one-offs/a.test.ts"].every(inScope)).toBe(true);
@@ -17,21 +17,28 @@ test("changedFiles: a modified, a new or an untracked file is measured against H
   ]);
 });
 
-test("refusals: a score below HEAD's is refused, and so is a new file below 10; an equal or higher score passes", () => {
+test("refusals: a score below HEAD's is refused, and so is a new file below 10 or one holding a function the CLI did not name; an equal or higher score passes", () => {
   const rows = [
-    { path: "src/same.ts", before: 7.5, after: 7.5, findings: [] },
-    { path: "src/up.ts", before: 7.5, after: 8.1, findings: [] },
-    { path: "src/down.ts", before: 10, after: 9.68, findings: ["Complex Method · f · cc = 9"] },
-    { path: "src/newGood.ts", before: null, after: 10, findings: [] },
-    { path: "src/newBad.ts", before: null, after: 9.5, findings: ["Bumpy Road Ahead · g · bumps = 2"] },
+    { path: "src/same.ts", before: 7.5, after: 7.5, findings: [], unseen: [] },
+    { path: "src/up.ts", before: 7.5, after: 8.1, findings: [], unseen: [] },
+    { path: "src/down.ts", before: 10, after: 9.68, findings: ["Complex Method · f · cc = 9"], unseen: [] },
+    { path: "src/newGood.ts", before: null, after: 10, findings: [], unseen: [] },
+    { path: "src/newBad.ts", before: null, after: 9.5, findings: ["Bumpy Road Ahead · g · bumps = 2"], unseen: [] },
+    { path: "src/hidden.ts", before: 10, after: 10, findings: [], unseen: [{ start: 4, end: 9 }] },
   ];
-  expect(refusals(rows).map((r) => r.path)).toEqual(["src/down.ts", "src/newBad.ts"]);
+  expect(refusals(rows).map((r) => r.path)).toEqual(["src/down.ts", "src/newBad.ts", "src/hidden.ts"]);
 });
 
 test("scoreOf: the CLI's score, and no scorable code reads as 10", () => {
   expect(scoreOf({ score: 8.09 })).toBe(8.09);
   expect(scoreOf({ score: null })).toBe(10);
   expect(scoreOf({})).toBe(10);
+});
+
+test("unseen: a function neither the CLI's own nor inside one it named, nor holding one it named", () => {
+  const review = { review: [{ category: "Large Method", functions: [{ title: "a", "start-line": 1, "end-line": 9 }, { title: "f.b", "start-line": 21, "end-line": 24 }] }, { category: "Primitive Obsession" }] };
+  expect(namedLines(review)).toEqual([{ start: 1, end: 9 }, { start: 21, end: 24 }]);
+  expect(unseen([{ start: 1, end: 9 }, { start: 3, end: 5 }, { start: 20, end: 30 }, { start: 40, end: 44 }], namedLines(review))).toEqual([{ start: 40, end: 44 }]);
 });
 
 test("lower: of two readings of one file the lower score stands, with its own findings", () => {

@@ -26,7 +26,7 @@ await ctx.addInitScript(() => {
   window.__selCalls = [];
   for (const m of ["addRange", "removeAllRanges", "collapse", "setBaseAndExtent", "extend", "empty"] as const) {
     const was = Selection.prototype[m] as (...a: unknown[]) => void;
-    (Selection.prototype as unknown as Record<string, unknown>)[m] = function (this: Selection, ...a: unknown[]) {
+    const recorded = function (this: Selection, ...a: unknown[]) {
       const had = !this.isCollapsed, out = was.apply(this, a), emptied = had && this.isCollapsed;
       /* a stack only for the call that empties a selection: one on every
          call costs a stack capture per selection update */
@@ -35,6 +35,7 @@ await ctx.addInitScript(() => {
       if (window.__selCalls.length > 8) window.__selCalls.shift();
       return out;
     };
+    (Selection.prototype as unknown as Record<string, unknown>)[m] = recorded;
   }
 });
 const page = await ctx.newPage();

@@ -103,7 +103,9 @@ measured; a rule below names its plan where one exists.
   written and with its functions' signatures bare
   (`tools/bareSignatures.ts`), the lower standing: the CLI passes over a
   function whose signature it cannot read and still answers 10, so a 10 from
-  `cs review` or the MCP alone proves nothing. A CLI that cannot measure
+  `cs review` or the MCP alone proves nothing. It refuses too a file holding
+  a function the CLI does not name even so; a callback handed straight to a
+  call at a file's top level is neither named nor scored. A CLI that cannot measure
   fails `verify` but lets a Stop through; sign it in with
   `! ~/Library/Caches/codehealth-mcp/MCP-*/cs auth login`. Primitive
   Obsession and String Heavy Function Arguments are OFF

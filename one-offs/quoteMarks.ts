@@ -83,17 +83,20 @@ interface Spaced { q: Scan; at: number; b: Back; a: Ahead }
 const plural = (md: string, b: Back): boolean => !NOT_PLURAL.has(/\p{L}*$/u.exec(md.slice(Math.max(0, b.from - 20), b.from))![0].toLowerCase());
 const opensHere = ({ q, b, a }: Spaced): boolean =>
   b.ch === "“" || (!q.open && (b.ch === "\n" || PUNCT.test(b.ch) || /\p{Lu}/u.test(a.ch) || closesOnLine(q.md, a.to)));
+/* the speech's close and the narration's, the double typed opening
+   (pin: quoteMarks.test › quoteMarks: a spaced mark inside a quotation, a spaced opening double) */
+function closesBoth({ q, at, b, a }: Spaced): boolean {
+  const inQuotation = q.open && b.ch !== "\n", next = ahead(q.md, a.to);
+  const doubleEndsLine = a.ch === "“" && next.ch === "\n";
+  if (!inQuotation || !doubleEndsLine) return false;
+  fix(q, { at, kind: "spacedClose", ch: "’”", del: [...range(b.from, at), ...range(at + 1, next.to)] }, false);
+  return true;
+}
 /* a spaced opening mark's readings, in order, the first that answers deciding */
 const SPACED: ((s: Spaced) => boolean)[] = [
+  closesBoth,
   /* a spaced mark beside another, or with nothing after it on its line, is
      left (pin: quoteMarks.test › quoteMarks: a spaced mark beside another) */
-  ({ q, at, b, a }) => {
-    if (a.ch !== "“" || !q.open || b.ch === "\n" || ahead(q.md, a.to).ch !== "\n") return false;
-    /* the speech's close and the narration's, the double typed opening
-       (pin: quoteMarks.test › quoteMarks: a spaced mark inside a quotation, a spaced opening double) */
-    fix(q, { at, kind: "spacedClose", ch: "’”", del: [...range(b.from, at), ...range(at + 1, ahead(q.md, a.to).to)] }, false);
-    return true;
-  },
   ({ q, at, a }) => /[‘’“”"]/.test(a.ch) && fix(q, { at, kind: "left", ch: "‘", del: [] }),
   /* nothing after it on its line, after punctuation: a speech's close,
      opened before a blank line (pin: quoteMarks.test › quoteMarks: a spaced mark ending its line) */

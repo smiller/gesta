@@ -190,7 +190,7 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
   - The checkers: `comments.ts` with `commentRules.ts`, `testTitles.ts`
     with `testTitlesRun.ts`, `codeHealth.ts` with `codeHealthRun.ts` and
     `bareSignatures.ts` (a file's text with its functions' signatures bare,
-    so the CLI sees every function),
+    and the list of its functions, each of which the CLI must name),
     `vocabulary.ts` with `vocabularyRun.ts` (the retired words' rules, and
     `npm run vocabulary`, every line using one, run when a word is retired;
     not under `verify`), `claudeLayout.test.ts` (every src/ module named

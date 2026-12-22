@@ -1,9 +1,9 @@
 import { execFile, execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { bareSignatures } from "./bareSignatures.ts";
-import { cacheKey, changedFiles, findingLines, lower, refusals, scoreOf, type Changed, type Result, type Scored } from "./codeHealth.ts";
+import { bareSignatures, functionsIn, type Lines } from "./bareSignatures.ts";
+import { cacheKey, changedFiles, findingLines, lower, namedLines, NAMES_ALL, refusals, scoreOf, unseen, type Changed, type Result, type Review, type Scored } from "./codeHealth.ts";
 
 const CACHE = "tools/out/code-health-cache.json";
 const RULES = ".codescene/code-health-rules.json";
@@ -39,32 +39,47 @@ function cliVersion(): string {
 }
 const version = cliVersion();
 const rules = existsSync(RULES) ? readFileSync(RULES, "utf8") : "";
-const cache: Record<string, Result> = existsSync(CACHE) ? JSON.parse(readFileSync(CACHE, "utf8")) : {};
+const cache: Record<string, Review> = existsSync(CACHE) ? JSON.parse(readFileSync(CACHE, "utf8")) : {};
 
-function review(text: string, path: string): Promise<Result> {
+/* the CLI reads its limits from the repo it runs in, so the ones that name every function stand in a repo of their own */
+function namingRepo(): string {
+  const dir = mkdtempSync(join(tmpdir(), "gesta-health-"));
+  process.on("exit", () => rmSync(dir, { recursive: true, force: true }));
+  execFileSync("git", ["init", "-q", dir]);
+  mkdirSync(join(dir, ".codescene"));
+  writeFileSync(join(dir, RULES), NAMES_ALL);
+  return dir;
+}
+const HERE = { cwd: process.cwd(), rules }, NAMING = { cwd: namingRepo(), rules: NAMES_ALL };
+
+function review(text: string, path: string, cwd: string): Promise<Review> {
   return new Promise((resolve, reject) => {
-    const child = execFile(cli, ["review", "--file-name", path, "--output-format", "json"], { env, maxBuffer: 1 << 26 }, (err, out) => {
+    const child = execFile(cli, ["review", "--file-name", path, "--output-format", "json"], { cwd, env, maxBuffer: 1 << 26 }, (err, out) => {
       if (err) return reject(new Error(path + ": " + (out || err.message).trim().split("\n")[0]));
-      const result = JSON.parse(out);
-      resolve({ score: scoreOf(result), findings: findingLines(result.review ?? []) });
+      resolve(JSON.parse(out));
     });
     child.stdin!.end(text);
   });
 }
-
-async function reviewed(text: string, path: string): Promise<Result> {
-  const key = cacheKey(text, path, rules, version);
-  cache[key] ??= await review(text, path);
+async function reviewed(text: string, path: string, under = HERE): Promise<Review> {
+  const key = cacheKey("review", text, path, under.rules, version);
+  cache[key] ??= await review(text, path, under.cwd);
   return cache[key];
 }
+const resultOf = (r: Review): Result => ({ score: scoreOf(r), findings: findingLines(r.review ?? []) });
 async function scored(text: string, path: string): Promise<Result> {
   const [asWritten, bare] = await Promise.all([reviewed(text, path), reviewed(bareSignatures(text), path)]);
-  return lower(asWritten, bare);
+  return lower(resultOf(asWritten), resultOf(bare));
+}
+async function unseenIn(text: string, path: string): Promise<Lines[]> {
+  const bare = bareSignatures(text);
+  return unseen(functionsIn(bare), namedLines(await reviewed(bare, path, NAMING)));
 }
 
 async function measure(c: Changed): Promise<Scored> {
-  const [after, before] = await Promise.all([scored(readFileSync(c.path, "utf8"), c.path), c.was ? scored(atHead(c.was), c.was) : null]);
-  return { path: c.path, before: before?.score ?? null, after: after.score, findings: after.findings };
+  const text = readFileSync(c.path, "utf8");
+  const [after, before, hidden] = await Promise.all([scored(text, c.path), c.was ? scored(atHead(c.was), c.was) : null, unseenIn(text, c.path)]);
+  return { path: c.path, before: before?.score ?? null, after: after.score, findings: after.findings, unseen: hidden };
 }
 
 const rows = await Promise.all(changed.map(measure)).catch((e: Error) => unmeasured(e.message));
@@ -74,14 +89,15 @@ writeFileSync(CACHE, JSON.stringify(cache));
 const shown = (r: Scored): string => "  " + r.path + "  " + (r.before === null ? "new" : r.before.toFixed(2)) + " → " + r.after.toFixed(2);
 const refused = refusals(rows);
 if (!refused.length) {
-  console.log("code health: " + rows.length + " file(s) measured, none below its score at HEAD, none new below 10");
+  console.log("code health: " + rows.length + " file(s) measured, none below its score at HEAD, none new below 10, no function unread");
   for (const r of rows) console.log(shown(r));
   process.exit(0);
 }
-console.log("code health: FAIL — a changed file may not score below HEAD's copy, and a new file must score 10:");
+console.log("code health: FAIL — a changed file may not score below HEAD's copy, a new file must score 10, and neither may hold a function the CLI does not read:");
 for (const r of refused) {
   console.log(shown(r));
   for (const f of r.findings) console.log("      " + f);
+  for (const u of r.unseen) console.log("      a function the CLI does not read, so does not score (lines " + u.start + "-" + u.end + "): give it a name of its own");
 }
 console.log("restructure until each scores at least its HEAD score (10 for a new file), the suite still green; `npm run test:health` re-reads");
 process.exit(1);

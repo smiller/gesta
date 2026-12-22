@@ -1035,3 +1035,23 @@ investigate", then a mock-up to paste, then "build it".
   rows, 60,726. Not compared so, the page's layout and selections being
   theirs: dualLanguage.ts, fit.ts, rowKeys.ts and format.ts, read by the suite
   and the Helium run.
+- 20:42. The review of e818a2f, four findings (A55), each reproduced
+  (MEASURED): a typed variable or property holding a function, a function in
+  parentheses or cast, a default of two items or a call, a parameter or a
+  function named `set`, `get`, `is` and the like still hid a function.
+- DECISION: no list of forms is relied on. The bare text puts plain names for
+  every parameter list and takes the wraps and types off a held function; then
+  the gate asks the CLI, its limits set to 1 in a scratch repo, which
+  functions it reads, and refuses a file holding one it does not. Of 35 ways
+  of writing one function of cc 25, as new files, it refused 33 (MEASURED);
+  the two were a callback, left, and a function called where it stands, since
+  added.
+- "The whole tree to 10, 475 files", above, was wrong: codeKeys.ts read 8.54
+  and blankRow.ts 9.47 (MEASURED), arrows whose whole body is another function
+  having hidden them. Both to 10; the unread callbacks of quoteMarks.ts and
+  helium-corner.ts named.
+- Old against new, nothing differing (MEASURED): Tab in a code block, 60,000
+  generated, 42,595 with a change; quote marks, 19,069 backup entries and
+  100,000 generated. blankRow.ts is read by the Helium run.
+- LEFT: a callback handed straight to a call at a file's top level (a test's
+  body among them) is not scored; the CLI names none.
