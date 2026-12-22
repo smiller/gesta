@@ -86,20 +86,25 @@ function linksIn(doc: Node): Linked[] {
   doc.descendants((n) => { const l = n.isText ? n.marks.find((m) => m.type.name === "link") : undefined; if (l && l.attrs.href !== PROBE_HREF) out.push({ text: n.text!, href: l.attrs.href }); });
   return out;
 }
+type Landing = MarkdownSpan | "free";
+const linksToProbe = (n: Node): boolean => n.marks.some((m) => m.type.name === "link" && m.attrs.href === PROBE_HREF);
+function literalIn(n: Node, parent: Node | null): Landing {
+  if (parent?.type.name === "code_block") return "fence";
+  return n.marks.some((m) => m.type.name === "code") ? "code" : "link";
+}
+function landingIn(n: Node, parent: Node | null): Landing | null {
+  if (n.type.name === "image") return n.attrs.src === PROBE_HREF ? "picture" : null;
+  if (!n.isText) return null;
+  if (linksToProbe(n)) return parent?.type.name === "heading" ? "heading" : "free";
+  return n.text!.includes(PROBE) ? literalIn(n, parent) : null;
+}
 /* where the probe link landed: as a link, by its parent; as a picture,
    where a "!" before it made it one; else as literal text, by the code it
    fell in or the link it broke; "lost" where no text holds it, a fence's
    own line having taken it for its language */
-function landed(doc: Node): MarkdownSpan | "free" | "lost" {
-  let at: MarkdownSpan | "free" | null = null;
-  doc.descendants((n, _pos, parent) => {
-    if (at !== null) return false;
-    if (n.type.name === "image" && n.attrs.src === PROBE_HREF) { at = "picture"; return false; }
-    if (!n.isText) return true;
-    if (n.marks.some((m) => m.type.name === "link" && m.attrs.href === PROBE_HREF)) at = parent?.type.name === "heading" ? "heading" : "free";
-    else if (n.text!.includes(PROBE)) at = parent?.type.name === "code_block" ? "fence" : n.marks.some((m) => m.type.name === "code") ? "code" : "link";
-    return at === null;
-  });
+function landed(doc: Node): Landing | "lost" {
+  let at: Landing | null = null;
+  doc.descendants((n, _pos, parent) => { at ??= landingIn(n, parent); return at === null; });
   return at ?? "lost";
 }
 const sameLinks = (a: Linked[], b: Linked[]): boolean => a.length === b.length && a.every((l, i) => l.text === b[i].text && l.href === b[i].href);

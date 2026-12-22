@@ -19,6 +19,7 @@ const tabular = (rest: string): boolean => DIVIDER.test(rest) || rest.trim().sta
 const cells = (rest: string): string[] =>
   rest.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
 const words = (s: string): string => s.replace(/\s+/g, "");
+const quoted = (text: string, q: string): string[] => text.split("\n").map((l) => l ? q + l : q.trimEnd());
 
 type Row = { num?: number; left: string; right?: string } | "break";
 export interface Table { line: number; before: string[]; after?: string[]; why?: string; shelf?: string; intro?: { before: string; after: string } }
@@ -27,6 +28,7 @@ const OLD_LINK = /\[\[[^\]\s]+\]\[([^\]]+)\]\]/g;
 /* the reference a table's lines make when they quote the bookshelf, null when
    they do not, or why they are not one; `line`, the table's first */
 export type Refer = (lines: Quoted[], line: number) => Referred | { why: string } | null;
+const NO_REFERENCE: Refer = () => null;
 
 type Line = Exclude<Row, "break">;
 type Why = { why: string };
@@ -77,51 +79,58 @@ function readsBack(out: string[], q: string, lines: Line[]): boolean {
 }
 
 /* the verse a run of table lines reads as, or why it is left */
-function verse(lines: string[], prefix: string, refer: Refer, line: number): { out?: string[]; why?: string; shelf?: Referred } {
+function verse(lines: string[], q: string, refer: Refer, line: number): { out?: string[]; why?: string; shelf?: Referred } {
   const rows = rowsOf(lines);
   if ("why" in rows) return rows;
   const lines2 = rows.filter((r): r is Line => r !== "break");
   const start = firstNumber(lines2);
   if (typeof start !== "number") return start;
-  const q = quote(prefix);
   const shelved = refer(lines2.map((r) => ({ left: r.left, right: r.right })), line);
-  if (shelved && "text" in shelved) return { out: shelved.text.split("\n").map((l) => l ? q + l : q.trimEnd()), shelf: shelved };
+  if (shelved && "text" in shelved) return { out: quoted(shelved.text, q), shelf: shelved };
   const out = blockOf(rows, q, start);
   if (!readsBack(out, q, lines2)) return { why: "the verse would read as other words" };
   return { out, why: shelved ? shelved.why : undefined };
 }
 
-export function versePipeTables(md: string, refer: Refer = () => null): { md: string; tables: Table[] } {
+/* the run: table lines, and blank lines between them, at one depth of quotation */
+function runEnd(src: string[], first: number, q: string): number {
+  let last = first;
+  for (let j = first + 1; j < src.length; j++) {
+    const [, prefix, rest] = PREFIX.exec(src[j])!;
+    if (quote(prefix) !== q || FENCE.test(src[j])) break;
+    if (tabular(rest)) last = j;
+    else if (rest.trim()) break;
+  }
+  return last;
+}
+
+/* the old link introducing the quotation becomes the reference, its
+   words kept, and the table the passage alone (pin: pipeTables.test ›
+   versePipeTables: a table quoting the bookshelf after a line ending in
+   an old link) */
+function introduce(out: string[], shelf?: Referred): Table["intro"] {
+  if (!shelf) return undefined;
+  let k = out.length - 1;
+  while (k >= 0 && !PREFIX.exec(out[k])![2].trim()) k--;
+  const before = out[k] ?? "";
+  const old = /:\s*$/.test(before) ? [...before.matchAll(OLD_LINK)].pop() : undefined;
+  if (!old) return undefined;
+  const after = before.slice(0, old.index) + "[" + old[1] + "](" + shelf.url + ")" + before.slice(old.index + old[0].length);
+  out[k] = after;
+  return { before, after };
+}
+
+export function versePipeTables(md: string, refer: Refer = NO_REFERENCE): { md: string; tables: Table[] } {
   const src = md.split("\n"), out: string[] = [], tables: Table[] = [];
   let fence = false;
   for (let i = 0; i < src.length; i++) {
     if (FENCE.test(src[i])) fence = !fence;
     const [, prefix, rest] = PREFIX.exec(src[i])!;
     if (fence || !tabular(rest)) { out.push(src[i]); continue; }
-    /* the run: table lines, and blank lines between them, at one depth of quotation */
-    let j = i + 1, last = i;
-    while (j < src.length) {
-      const [, p, r] = PREFIX.exec(src[j])!;
-      if (quote(p) !== quote(prefix) || FENCE.test(src[j])) break;
-      if (tabular(r)) last = j; else if (r.trim()) break;
-      j++;
-    }
-    const before = src.slice(i, last + 1);
-    const v = verse(before, prefix, refer, i + 1);
-    let after = v.out;
-    /* the old link introducing the quotation becomes the reference, its
-       words kept, and the table the passage alone (pin: pipeTables.test ›
-       versePipeTables: a table quoting the bookshelf after a line ending in
-       an old link) */
-    let k = out.length - 1;
-    while (k >= 0 && !PREFIX.exec(out[k])![2].trim()) k--;
-    const old = v.shelf && k >= 0 && /:\s*$/.test(out[k]) ? [...out[k].matchAll(OLD_LINK)].pop() : undefined;
-    let intro: Table["intro"];
-    if (v.shelf && old) {
-      intro = { before: out[k], after: out[k].slice(0, old.index) + "[" + old[1] + "](" + v.shelf.url + ")" + out[k].slice(old.index! + old[0].length) };
-      out[k] = intro.after;
-      after = v.shelf.passage.split("\n").map((l) => l ? quote(prefix) + l : quote(prefix).trimEnd());
-    }
+    const q = quote(prefix), last = runEnd(src, i, q), before = src.slice(i, last + 1);
+    const v = verse(before, q, refer, i + 1);
+    const intro = introduce(out, v.shelf);
+    const after = intro ? quoted(v.shelf!.passage, q) : v.out;
     tables.push({ line: i + 1, before, after, why: v.why, shelf: v.shelf?.key, intro });
     out.push(...(after ?? before));
     i = last;

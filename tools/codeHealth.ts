@@ -23,6 +23,9 @@ export function changedFiles(nameStatus: string, untracked: string[]): Changed[]
 
 export const refusals = (rows: Scored[]): Scored[] => rows.filter((r) => r.after < (r.before ?? 10));
 
+export interface Result { score: number; findings: string[] }
+export const lower = (a: Result, b: Result): Result => (b.score < a.score ? b : a);
+
 export const scoreOf = (result: { score?: number | null }): number => result.score ?? 10;
 
 const fnLine = (category: string) => (f: Fn): string =>

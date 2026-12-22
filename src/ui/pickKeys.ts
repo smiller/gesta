@@ -2,14 +2,15 @@ interface Mods { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean; altKey: 
 
 export type Step = 1 | -1 | "home" | "end";
 const STEPS: Record<string, Step> = { ArrowDown: 1, ArrowUp: -1, Home: "home", End: "end" };
+const modified = (e: Mods): boolean => e.shiftKey || e.metaKey || e.ctrlKey || e.altKey;
 /* `ends`: Home and End are the list's only where the list holds the focus;
    in a text box they move the caret */
 export function listKey(e: { key: string; isComposing: boolean } & Mods, ends = false): "enter" | Step | null {
   if (e.isComposing) return null;
   if (e.key === "Enter") return "enter";
-  if (e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return null;
-  const step = STEPS[e.key];
-  return step === undefined || (!ends && typeof step === "string") ? null : step;
+  if (modified(e)) return null;
+  const step = STEPS[e.key] ?? null;
+  return ends || typeof step !== "string" ? step : null;
 }
 export function stepped(active: number, by: Step, n: number): number {
   if (!n) return active;

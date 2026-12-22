@@ -20,6 +20,15 @@ beforeEach(() => {
 });
 
 const atOnce = { now: () => 0, idle: (run: () => void) => { setTimeout(run, 0); }, soon: (run: () => void) => { setTimeout(run, 0); } };
+interface Went { went: string[]; replaced: string[]; jumped: string[] }
+const sessionAt = (here: () => Here, to: Went) => ({
+  get here() { return here(); },
+  save: { flush: () => Promise.resolve(true) },
+  focusText() {},
+  jump: (date: string, tag: string | null) => to.jumped.push(date + "/" + tag),
+  goto: (hash: string) => to.went.push(hash),
+  repage: (p: SearchPage) => to.replaced.push(searchPageHash(p.q, p.scope)),
+});
 function rig(o: { warmed?: boolean; at?: { date: string; tag: string | null }; broken?(index: SearchIndex): void } = {}) {
   const cache: Record<string, string> = { "commonplace/Links": "A link to [Horace](#commonplace/Horace) and one [outside](https://example.org/).\n", "commonplace/Horace": "Maecenas atavis edite regibus.\n" };
   const sr = screenState(5).search;
@@ -37,7 +46,7 @@ function rig(o: { warmed?: boolean; at?: { date: string; tag: string | null }; b
     openTab: (href) => tabs.push(href),
     handoff: { ask: (page, got) => asks.push({ page, got }) },
     index: indexBuild({ index: words, keeper: memIndexKeeper(), schedule: atOnce, onHidden() {} }),
-    session: { get here() { return here; }, save: { flush: () => Promise.resolve(true) }, focusText() {}, jump: (date: string, tag: string | null) => jumped.push(date + "/" + tag), goto: (hash: string) => went.push(hash), repage: (p: SearchPage) => replaced.push(searchPageHash(p.q, p.scope)) } as never,
+    session: sessionAt(() => here, { went, replaced, jumped }) as never,
     alerts: { progress: () => ({ step() {}, ok: (t: Said) => said.push(alertWords(t)), fail: (t: Said) => said.push(alertWords(t)), cancel() {} }), state: { busy: false } } as never,
   });
   const at = (page: SearchPage | null): void => { here = page ? { kind: "results", page } : entry; row.arrived(); };
@@ -52,6 +61,13 @@ async function asked(q: string, o: Parameters<typeof rig>[0] = {}) {
   const pending = r.sr.answered;
   await vi.advanceTimersByTimeAsync(150);
   return { ...r, pending };
+}
+
+async function handedOver(q: string): Promise<Handed> {
+  const { row } = await asked(q);
+  row.scope(0);
+  await vi.advanceTimersByTimeAsync(0);
+  return row.handOver(q, "everything")!;
 }
 
 test("a typed query stands unanswered until its scan has run, then the rows and the query they answer are published together", async () => {
@@ -232,10 +248,7 @@ test("on the page, an exact row found by its word-edge markers links to the word
 test("a results page asks for its answer; one handed over is drawn at once, before the store is read, and stands until the query or the scope moves", async () => {
   const { sr, layer, row, at, asks } = rig({ warmed: false });
   at({ q: "outside", scope: "everything" });
-  const given = await asked("outside");
-  given.row.scope(0);
-  await vi.advanceTimersByTimeAsync(0);
-  const handed = given.row.handOver("outside", "everything")!;
+  const handed = await handedOver("outside");
   handed.options = [...handed.options, { ...handed.options[0], label: "listed only by the giving tab" }];
   expect(asks.map((a) => a.page)).toEqual([{ q: "outside", scope: "everything" }]);
   asks[0].got(handed);
@@ -270,10 +283,7 @@ test("leaving an entry leaves no search behind: no query, rows or answer, and no
 test("a handed answer stands once the tab can answer for itself: its rows, the row a reader walked to and its close matches stay", async () => {
   const { sr, layer, row, at, asks } = rig({ warmed: false });
   at({ q: "a", scope: "everything" });
-  const given = await asked("a");
-  given.row.scope(0);
-  await vi.advanceTimersByTimeAsync(0);
-  const handed = given.row.handOver("a", "everything")!;
+  const handed = await handedOver("a");
   asks[0].got(handed);
   row.walk(1);
   layer.warmed = true;
@@ -283,10 +293,7 @@ test("a handed answer stands once the tab can answer for itself: its rows, the r
 });
 
 test("scopes handed over stand only while the store is unread; a tab that has read it keeps its own", async () => {
-  const given = await asked("outside");
-  given.row.scope(0);
-  await vi.advanceTimersByTimeAsync(0);
-  const handed = given.row.handOver("outside", "everything")!;
+  const handed = await handedOver("outside");
   const { sr, at, asks } = rig();
   at({ q: "outside", scope: "everything" });
   const own = sr.options.map((o) => o.label);

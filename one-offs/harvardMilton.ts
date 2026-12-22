@@ -87,19 +87,29 @@ export function words(line: string): string[] {
 const marks = (w: string): string => w.normalize("NFD").replace(/[\p{L}̀-ͯ]/gu, "");
 const accented = (w: string): boolean => /[̀-ͯ]/.test(w.normalize("NFD"));
 
+const wordCost = (x: string, y: string): number => (x === y ? 0 : letters(x) === letters(y) ? 1 : similar(letters(x), letters(y)) >= 0.5 ? 2 : 4);
+const GAP = 3;
+/* the least cost of aligning each run of first words of `a` with each of `b` */
+function costs(a: string[], b: string[]): number[][] {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i ? 0 : j * GAP)));
+  for (let i = 1; i <= a.length; i++) {
+    d[i][0] = i * GAP;
+    for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + GAP, d[i][j - 1] + GAP, d[i - 1][j - 1] + wordCost(a[i - 1], b[j - 1]));
+  }
+  return d;
+}
 /* the two scans' words aligned, a pair either side's word or a gap */
 export function align(a: string[], b: string[]): [string | null, string | null][] {
-  const cost = (x: string, y: string): number => (x === y ? 0 : letters(x) === letters(y) ? 1 : similar(letters(x), letters(y)) >= 0.5 ? 2 : 4);
-  const n = a.length, m = b.length;
-  const d = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i ? (j ? 0 : i * 3) : j * 3)));
-  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) d[i][j] = Math.min(d[i - 1][j] + 3, d[i][j - 1] + 3, d[i - 1][j - 1] + cost(a[i - 1], b[j - 1]));
-  const out: [string | null, string | null][] = [];
-  for (let i = n, j = m; i || j;) {
-    if (i && j && d[i][j] === d[i - 1][j - 1] + cost(a[i - 1], b[j - 1])) { out.unshift([a[--i], b[--j]]); }
-    else if (i && d[i][j] === d[i - 1][j] + 3) out.unshift([a[--i], null]);
-    else out.unshift([null, b[--j]]);
+  const d = costs(a, b), out: [string | null, string | null][] = [];
+  let i = a.length, j = b.length;
+  while (i && j) {
+    if (d[i][j] === d[i - 1][j - 1] + wordCost(a[i - 1], b[j - 1])) out.push([a[--i], b[--j]]);
+    else if (d[i][j] === d[i - 1][j] + GAP) out.push([a[--i], null]);
+    else out.push([null, b[--j]]);
   }
-  return out;
+  while (i) out.push([a[--i], null]);
+  while (j) out.push([null, b[--j]]);
+  return out.reverse();
 }
 
 /* the poem's first words, set in small capitals, are read as capitals or
@@ -203,32 +213,40 @@ export const vocabulary = (...texts: string[]): Set<string> => new Set(texts.fla
    (malecontent, one word on the page, typed male-content) */
 export type Against = "accent" | "nested quote" | "ligature" | "speck" | "turn's hyphen" | "MARK" | "WORD";
 const READ_ON_PAGE = new Set<Against>(["WORD", "MARK", "turn's hyphen"]);
+type Difference = [kind: Against, take: string | null];
+const quoteless = (w: string): string => w.replace(/[‘’“”]/g, "'");
+const unaccented = (w: string): string => w.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const unhyphened = (w: string): string => w.replace(/-/g, "");
+const isLigature = (x: string, y: string): boolean =>
+  /[æœ]/i.test(y) && (ligatures(x).includes(y) || ligatures(x.replace(/^\P{L}+/u, "")).some((v) => y.endsWith(v)) || similar(letters(x), letters(y)) >= 0.7);
+function lettersAlike(x: string, y: string): Difference {
+  if (quoteless(x) === quoteless(y)) return ["nested quote", y];
+  if (x.replace(/[^\p{L}’'‘“”,.;:!?()—-]/gu, "") === y) return ["speck", y];
+  return unhyphened(x) === unhyphened(y) && keyed(x) === keyed(y) ? ["turn's hyphen", y] : ["MARK", x];
+}
+/* a stress accent the scans read, kept or not (`stress`); an accent the typed text has is a letter's own (Meroë) */
+function bothRead(x: string, y: string, stress: boolean): Difference {
+  if (unaccented(x) === unaccented(y)) return ["accent", accented(y) || !stress ? y : x];
+  if (letters(x) === letters(y)) return lettersAlike(x, y);
+  return isLigature(x, y) ? ["ligature", y] : ["WORD", x];
+}
+const typedAlone = (y: string): Difference => [letters(y) ? "WORD" : "MARK", y];
+const scansAlone = (x: string): Difference => (letters(x) ? ["WORD", x] : ["speck", null]);
+function differenceOf(x: string | null, y: string | null, stress: boolean): Difference {
+  if (x == null) return typedAlone(y!);
+  return y == null ? scansAlone(x) : bothRead(x, y, stress);
+}
 export function readAgainst(scans: string, typed: string, seen: ("scans" | "typed")[] = [], stress = false): { text: string; diffs: { kind: Against; scans: string; typed: string }[] } {
   const out: string[] = [], diffs: { kind: Against; scans: string; typed: string }[] = [];
   let hard = 0;
-  const quoteless = (w: string): string => w.replace(/[‘’“”]/g, "'");
   for (const [x, y] of align(words(scans), words(typed))) {
-    if (x != null && y != null && x === y) { out.push(x); continue; }
+    if (x != null && x === y) { out.push(x); continue; }
+    const [kind, take] = differenceOf(x, y, stress);
+    diffs.push({ kind, scans: x ?? "", typed: y ?? "" });
     /* a word or a mark read on the page: `seen` the side it is, in order */
-    const say = (kind: Against, take: string | null) => {
-      diffs.push({ kind, scans: x ?? "", typed: y ?? "" });
-      if (READ_ON_PAGE.has(kind)) { const side = seen[hard++]; if (side) take = side === "scans" ? x : y; }
-      if (take) out.push(take);
-    };
-    if (x == null) { say(letters(y!) ? "WORD" : "MARK", y); continue; }
-    if (y == null) { say(letters(x) ? "WORD" : "speck", letters(x) ? x : null); continue; }
-    const bare = (w: string): string => w.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    /* a stress accent the scans read, kept or not (`stress`); an accent the typed text has is a letter's own (Meroë) */
-    if (bare(x) === bare(y)) { say("accent", accented(y) || !stress ? y : x); continue; }
-    if (letters(x) === letters(y)) {
-      if (quoteless(x) === quoteless(y)) { say("nested quote", y); continue; }
-      if (x.replace(/[^\p{L}’'‘“”,.;:!?()—-]/gu, "") === y) { say("speck", y); continue; }
-      if (x.replace(/-/g, "") === y.replace(/-/g, "") && keyed(x) === keyed(y)) { say("turn's hyphen", y); continue; }
-      say("MARK", x);
-      continue;
-    }
-    if (/[æœ]/i.test(y) && (ligatures(x).includes(y) || ligatures(x.replace(/^\P{L}+/u, "")).some((v) => y.endsWith(v)) || similar(letters(x), letters(y)) >= 0.7)) { say("ligature", y); continue; }
-    say("WORD", x);
+    const side = READ_ON_PAGE.has(kind) ? seen[hard++] : undefined;
+    const put = side ? { scans: x, typed: y }[side] : take;
+    if (put) out.push(put);
   }
   return { text: out.join(" "), diffs };
 }

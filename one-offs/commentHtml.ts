@@ -48,26 +48,23 @@ function entry(raw: string, quoted: boolean): Entry | null {
   return { kind: "reply", lines: [...lines.slice(0, reply).map((l) => curl(l, wholly)), ...lines.slice(reply).map((l, k) => curl(k === 0 ? l.replace(/^((?:<\/?i>)*)\[I/, "$1").replace(/^((?:<\/?i>)*)-(?=\s)/, "$1–") : l, marks))] };
 }
 
+const BLOCK_TAG = /^<\/?(?:p|blockquote)>$/;
+const QUOTES = new Map([["<blockquote>", true], ["</blockquote>", false]]);
+/* a quotation with no reply goes with the chapter's words that follow it */
+const goesOn = (last: Entry | undefined, e: Entry): last is Entry => last?.kind === "alone" && (e.kind === "alone" || e.kind === "reply");
 export function commentMarkdown(html: string): { text: string; entries: { html: string; md: string }[] } {
   const out: Entry[] = [], entries: { html: string; md: string }[] = [];
-  const parts = html.split(/(<\/?(?:p|blockquote)>)/);
   let quoted = false;
-  for (const part of parts) {
-    if (part === "<blockquote>") { quoted = true; continue; }
-    if (part === "</blockquote>") { quoted = false; continue; }
-    if (part === "<p>" || part === "</p>") continue;
-    const e = entry(part, quoted);
+  for (const part of html.split(/(<\/?(?:p|blockquote)>)/)) {
+    quoted = QUOTES.get(part) ?? quoted;
+    const e = BLOCK_TAG.test(part) ? null : entry(part, quoted);
     if (!e) continue;
     const html = (quoted ? "<blockquote>" : "") + part.trim();
-    /* a quotation with no reply goes with the chapter's words that follow it */
     const last = out[out.length - 1];
-    if (last?.kind === "alone" && (e.kind === "alone" || e.kind === "reply")) {
-      last.lines.push(...e.lines); last.kind = e.kind;
-      const prev = entries[entries.length - 1];
-      prev.html += "\n\n" + html; prev.md = last.lines.join("\n");
-      continue;
-    }
-    out.push(e); entries.push({ html, md: e.lines.join("\n") });
+    if (!goesOn(last, e)) { out.push(e); entries.push({ html, md: e.lines.join("\n") }); continue; }
+    last.lines.push(...e.lines); last.kind = e.kind;
+    const prev = entries[entries.length - 1];
+    prev.html += "\n\n" + html; prev.md = last.lines.join("\n");
   }
   return { text: out.map((e) => e.lines.join("\n")).join("\n\n"), entries };
 }

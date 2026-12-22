@@ -102,13 +102,14 @@ function dropBlankRow(state: EditorState, dir: 1 | -1): Transaction {
    together do, the skips kept after the joined line: a skip draws nothing,
    so the key reaches the line it can see, and nothing unseen is taken out
    (pin: rowKeys.test › a skipped line number between two lines) */
-function joinAcrossSkips(tr: Transaction, block: Node, blockStart: number, idx: number, dir: 1 | -1): Transaction | null {
+function joinAcrossSkips(tr: Transaction, { $c, r, idx, dir }: EdgeAt): Transaction | null {
+  const block = r.block;
   let k = idx + dir;
   while (block.maybeChild(k)?.type === N.skip) k += dir;
   const other = block.maybeChild(k);
   if (!other || other.type !== N.line) return null;
   const [upper, lower] = dir < 0 ? [k, idx] : [idx, k];
-  let at = blockStart;
+  let at = $c.start(r.blockDepth);
   for (let j = 0; j < upper; j++) at += block.child(j).nodeSize;
   const upperEnd = at + block.child(upper).nodeSize - 1;
   let lowerStart = at;
@@ -245,7 +246,7 @@ export const pipeInLine: Command = (state, dispatch) => {
 interface EdgeAt { $c: ResolvedPos; r: Row; idx: number; at: number; dir: 1 | -1 }
 function joinedAt(tr: Transaction, e: EdgeAt, other: Node): Transaction | null {
   if (other.type === N.line) return tr.join(e.at);
-  if (other.type === N.skip) return joinAcrossSkips(tr, e.r.block, e.$c.start(e.r.blockDepth), e.idx, e.dir);
+  if (other.type === N.skip) return joinAcrossSkips(tr, e);
   return null;
 }
 function besideTr(tr: Transaction, e: EdgeAt, other: Node): Transaction {
@@ -264,17 +265,20 @@ function edgeTr(tr: Transaction, $c: ResolvedPos, r: Row, dir: 1 | -1): Transact
   return besideTr(tr, { $c, r, idx, at: dir < 0 ? $c.before(r.rowDepth) : $c.after(r.rowDepth), dir }, other);
 }
 const atRowEdge = ($c: ResolvedPos, dir: 1 | -1): boolean => (dir < 0 ? $c.parentOffset === 0 : $c.parentOffset >= $c.parent.content.size);
+function caretRow(sel: Selection): { $c: ResolvedPos; r: Row } | null {
+  if (!sel.empty || !(sel instanceof TextSelection)) return null;
+  const r = rowOf(sel.$from);
+  return r && { $c: sel.$from, r };
+}
 function edgeKey(dir: 1 | -1): Command {
   return (state, dispatch) => {
     if (blankRowSelected(state)) {
       dispatch?.(dropBlankRow(state, dir));
       return true;
     }
-    const sel = state.selection;
-    if (!sel.empty || !(sel instanceof TextSelection)) return false;
-    const $c = sel.$from, r = rowOf($c);
-    if (!r || !atRowEdge($c, dir)) return false;
-    const tr = edgeTr(state.tr, $c, r, dir);
+    const at = caretRow(state.selection);
+    if (!at || !atRowEdge(at.$c, dir)) return false;
+    const tr = edgeTr(state.tr, at.$c, at.r, dir);
     if (tr) dispatch?.(tr);
     return true;
   };

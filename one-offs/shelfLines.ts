@@ -631,45 +631,56 @@ export function withinQuotation(md: string, index: ShelfIndex, runs: Run[]): { r
   return { runs: out, left };
 }
 const inked = (passage: string): string => norm(passage.split("\n").filter((l) => !/^:::/.test(bare(l))).join(" "));
+interface Paragraph { from: number; to: number }
+interface Passage { run: Run; ref: Referred; letters: number }
+interface ProsePlaces { lines: string[]; place(p: Paragraph): Referred | null }
+const lettersIn = (ref: Referred): number => inked(ref.passage).length;
+function paragraphsOf(count: number, free: (i: number) => boolean): Paragraph[] {
+  const out: Paragraph[] = [];
+  for (let i = 0; i < count; i++) {
+    if (!free(i)) continue;
+    const from = i;
+    while (i + 1 < count && free(i + 1)) i++;
+    out.push({ from, to: i });
+  }
+  return out;
+}
+const blankLineOn = (lines: string[], open: Passage, p: Paragraph): boolean => p.from === open.run.end + 2 && !lines[open.run.end + 1].trim();
+/* the open passage with the next paragraph taken in, null where the two are not one with nothing left out between them */
+function withNext(open: Passage, p: Paragraph, next: Referred, w: ProsePlaces): Passage | null {
+  if (next.key !== open.ref.key || !blankLineOn(w.lines, open, p)) return null;
+  const ref = w.place({ from: open.run.start, to: p.to }), letters = open.letters + lettersIn(next);
+  if (ref?.key !== open.ref.key || lettersIn(ref) !== letters) return null;
+  return { run: { ...open.run, end: p.to }, ref, letters };
+}
+function passagesOf(paragraphs: Paragraph[], w: ProsePlaces): Passage[] {
+  const found: Passage[] = [];
+  let open: Passage | null = null;
+  for (const p of paragraphs) {
+    const ref = w.place(p);
+    if (!ref) { open = null; continue; }
+    const joined: Passage | null = open && withNext(open, p, ref, w);
+    if (joined) found.pop();
+    open = joined ?? { run: { start: p.from, end: p.to, key: ref.key, first: 0, last: 0, from: 0, to: 0, prose: true }, ref, letters: lettersIn(ref) };
+    found.push(open);
+  }
+  return found;
+}
 /* A BOOK'S PASSAGE QUOTED AS TEXT, in a prose book or a translation beside
    verse: each quoted paragraph placed, and joined to the next a blank line
    on while the two are one passage with nothing of the book left out
    between them (pin: shelfLines.test › quotedPassages: quoted paragraphs
    join one by one); lines a verse run took are its */
 export function quotedPassages(md: string, index: ShelfIndex, prefixes: string[], taken: Run[]): { run: Run; ref: Referred }[] {
-  const lines = md.split("\n"), skip = skipped(lines), found: { run: Run; ref: Referred }[] = [];
+  const lines = md.split("\n"), skip = skipped(lines);
   const free = (i: number): boolean => QUOTE.test(lines[i]) && !skip[i] && !/^:::/.test(bare(lines[i])) && !taken.some((r) => i >= r.start && i <= r.end);
-  const place = (from: number, to: number): Referred | null => {
+  const place = ({ from, to }: Paragraph): Referred | null => {
     for (const prefix of prefixes) { const ref = quotedProse(index, prefix + "/", lines.slice(from, to + 1)); if (ref) return ref; }
     return null;
   };
-  const paragraphs: { from: number; to: number; ref: Referred | null }[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    if (!free(i)) continue;
-    let j = i;
-    while (j + 1 < lines.length && free(j + 1)) j++;
-    paragraphs.push({ from: i, to: j, ref: place(i, j) });
-    i = j;
-  }
-  let open: { run: Run; ref: Referred; letters: number } | null = null;
-  for (let k = 0; k < paragraphs.length; k++) {
-    const p = paragraphs[k];
-    if (!p.ref) { open = null; continue; }
-    if (open && p.from === open.run.end + 2 && !lines[open.run.end + 1].trim() && p.ref.key === open.ref.key) {
-      const joined = place(open.run.start, p.to);
-      const letters = open.letters + inked(p.ref.passage).length;
-      if (joined && joined.key === open.ref.key && inked(joined.passage).length === letters) {
-        Object.assign(open, { ref: joined, letters });
-        open.run.end = p.to;
-        found[found.length - 1].ref = joined;
-        continue;
-      }
-    }
-    open = { run: { start: p.from, end: p.to, key: p.ref.key, first: 0, last: 0, from: 0, to: 0, prose: true }, ref: p.ref, letters: inked(p.ref.passage).length };
-    found.push({ run: open.run, ref: open.ref });
-  }
   /* too short to be a quotation, in prose as in verse (pin: shelfLines.test › quotedPassages: a quotation as short as a verse run too common to count) */
-  return found.filter(({ run }) => norm(lines.slice(run.start, run.end + 1).map(bare).join("")).length >= ENOUGH);
+  const long = ({ run }: Passage): boolean => norm(lines.slice(run.start, run.end + 1).map(bare).join("")).length >= ENOUGH;
+  return passagesOf(paragraphsOf(lines.length, free), { lines, place }).filter(long).map(({ run, ref }) => ({ run, ref }));
 }
 /* a quotation and its translation one after another, a blank line apart,
    are one reference, its passage the one that holds the other's: a
@@ -895,11 +906,11 @@ function diffing(yours: string, theirs: string): Diffing {
   return { a, b, ka, kb, lcs };
 }
 function nextOp(D: Diffing, i: number, j: number): WordOp[0] {
-  const hasA = i < D.a.length, hasB = j < D.b.length;
-  if (hasA && hasB && D.ka[i] === D.kb[j]) return "=";
-  if (!hasB || (hasA && D.lcs[i][j + 1] < D.lcs[i + 1][j])) return "-";
+  if (i >= D.a.length) return "+";
+  if (j >= D.b.length) return "-";
+  if (D.ka[i] === D.kb[j]) return "=";
   /* a change's words taken out before those put in */
-  return hasA && D.lcs[i + 1][j] === D.lcs[i][j + 1] ? "-" : "+";
+  return D.lcs[i][j + 1] <= D.lcs[i + 1][j] ? "-" : "+";
 }
 function opsOf(D: Diffing): WordOp[] {
   const ops: WordOp[] = [];

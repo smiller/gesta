@@ -45,6 +45,7 @@ export interface LayerOptions {
 const GONE = Symbol("gone");
 const rewriteOutcome = (ok: boolean, unchanged: boolean): Rewrite => (!ok ? "failed" : unchanged ? "unchanged" : "landed");
 interface RewriteTry { ekey: string; edit: (md: string) => string | null; seqAt: number | undefined; writeAt: number; unchanged: boolean }
+const anyText = (_md: string | null): boolean => true;
 export function entryLayer(store: EntryStore, alerts: EntryAlerts, opts: LayerOptions = {}): EntryLayer {
   const cache: Record<string, string> = Object.create(null);
   /* per key, bumped by removal: a save caught in an async gap commits only
@@ -255,14 +256,18 @@ export function entryLayer(store: EntryStore, alerts: EntryAlerts, opts: LayerOp
      A delete taken clears the key's debts, as removeEntry does */
   let warmLanded: () => void = () => {};
   const afterWarm = new Promise<void>((r) => { warmLanded = r; });
-  function takeTabWrite(ekey: string, accept: (md: string | null) => boolean = () => true): Promise<boolean> {
-    if (!warmed) return storeReadFailed ? Promise.resolve(false) : afterWarm.then(() => warmed ? takeTabWrite(ekey, accept) : false);
+  function takeTabWrite(ekey: string, accept = anyText): Promise<boolean> {
+    if (warmed) return readTabWrite(ekey, accept);
+    return storeReadFailed ? Promise.resolve(false) : afterWarm.then(() => warmed ? takeTabWrite(ekey, accept) : false);
+  }
+  const heldMd = (ekey: string): string | null => ekey in cache ? cache[ekey] : null;
+  function readTabWrite(ekey: string, accept: (md: string | null) => boolean): Promise<boolean> {
     const seqAt = saveSeq[ekey], writeAt = writeSeq[ekey];
     const moved = (): boolean => saveSeq[ekey] !== seqAt || writeSeq[ekey] !== writeAt || unlanded(ekey);
     const read = (): Promise<boolean> => store.peek(ekey).then((row) => {
       if (moved()) return false;
-      const md = row ? row.md : null, held = ekey in cache ? cache[ekey] : null;
-      if (md === held || !accept(md)) return false;
+      const md = row ? row.md : null;
+      if (md === heldMd(ekey) || !accept(md)) return false;
       return tabWriteTaken(ekey, md);
     });
     return (chain[ekey] || Promise.resolve()).then(read, read);

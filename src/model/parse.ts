@@ -180,42 +180,41 @@ function emitReference(sink: Sink, lines: string[], from: number): number {
   return from + 1;
 }
 
+interface RowRead { body: string; declared?: { kind: "line" | "cont"; label?: string } }
+function rowRead(line: string): RowRead {
+  const text = line.trim();
+  if (text.startsWith(ROW_TOKEN_ESCAPE + "⟨")) return { body: text.slice(ROW_TOKEN_ESCAPE.length) };
+  const labelled = ROW_LABEL_AT.exec(text);
+  if (labelled) return { body: text.slice(labelled[0].length), declared: { kind: "line", label: labelled[1] } };
+  const kind = ROW_KIND_AT.exec(text);
+  return kind ? { body: text.slice(kind[0].length), declared: { kind: kind[1] === "line" ? "line" : "cont" } } : { body: text };
+}
+function emitPair(sink: Sink, cells: [string, string], meta: RowRead["declared"]): void {
+  const open = sink.push("pair_open", "div", 1);
+  if (meta) open.meta = meta;
+  for (const cell of cells) sink.inline("cell", "div", unescapeCell(cell));
+  sink.push("pair_close", "div", -1);
+}
+function emitRow(sink: Sink, line: string, cls: "verse" | "prose"): void {
+  const { body, declared } = rowRead(line);
+  const at = verseSplit(body), cells: [string, string] = [body.slice(0, at).trim(), body.slice(at + 1).trim()];
+  const written = at < 0 || cls === "verse" ? body : cells.join("");
+  if (!written && !declared) sink.push("gap", "div", 0);
+  else if (at < 0) sink.inline("line", "div", unescapeCell(body), declared);
+  else emitPair(sink, cells, declared);
+}
+const NOTE_ROWS: [RegExp, "note" | "margin_note"][] = [[NOTE_OPEN, "note"], [MARGIN_NOTE_OPEN, "margin_note"]];
 function emitRows(sink: Sink, lines: string[], from: number, cls: "verse" | "prose"): number {
   const stanza = stanzaNumber(lines[from]);
   const { start, facing } = stanza === null ? fenceNumbers(lines[from]) : { start: 1, facing: null };
   from++;
   const open = sink.push(cls + "_open", "div", 1);
   open.meta = { start, stanza, dual: DUAL_OPEN.test(lines[from - 1]), facing, numbered: fenceNumbered(lines[from - 1]) };
-  const emptyPairGaps = cls === "prose";
   while (from < lines.length && !CARD_CLOSE.test(lines[from])) {
-    const line = lines[from];
-    if (NOTE_OPEN.test(line)) { from = emitNote(sink, lines, from, "note"); continue; }
-    if (MARGIN_NOTE_OPEN.test(line)) { from = emitNote(sink, lines, from, "margin_note"); continue; }
-    const trimmed = line.trim();
-    if (trimmed === ROW_SKIP_TOKEN && cls === "verse") { sink.push("skip", "div", 0); from++; continue; }
-    const escaped = trimmed.startsWith(ROW_TOKEN_ESCAPE + "⟨");
-    const raw = escaped ? trimmed.slice(ROW_TOKEN_ESCAPE.length) : trimmed;
-    const labelled = escaped ? null : ROW_LABEL_AT.exec(raw);
-    const head = labelled ?? (escaped ? null : ROW_KIND_AT.exec(raw));
-    const declared = !!head;
-    const body = head ? raw.slice(head[0].length) : raw;
-    const meta = labelled ? { kind: "line", label: labelled[1] } : head ? { kind: head[1] === "line" ? "line" : "cont" } : undefined;
-    if (!body && !declared) sink.push("gap", "div", 0);
-    else {
-      const at = verseSplit(body);
-      if (at < 0) sink.inline("line", "div", unescapeCell(body), meta);
-      else {
-        const a = body.slice(0, at).trim(), b = body.slice(at + 1).trim();
-        if (emptyPairGaps && !a && !b && !declared) sink.push("gap", "div", 0);
-        else {
-          const open = sink.push("pair_open", "div", 1);
-          if (meta) open.meta = meta;
-          sink.inline("cell", "div", unescapeCell(a));
-          sink.inline("cell", "div", unescapeCell(b));
-          sink.push("pair_close", "div", -1);
-        }
-      }
-    }
+    const line = lines[from], note = NOTE_ROWS.find(([opens]) => opens.test(line));
+    if (note) { from = emitNote(sink, lines, from, note[1]); continue; }
+    if (cls === "verse" && line.trim() === ROW_SKIP_TOKEN) sink.push("skip", "div", 0);
+    else emitRow(sink, line, cls);
     from++;
   }
   sink.push(cls + "_close", "div", -1);

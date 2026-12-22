@@ -988,3 +988,50 @@ investigate", then a mock-up to paste, then "build it".
   4. The source view joins a terminal's copy too, through the browser's own
      insert (Helium: "x" before, "x passed before it landed." after).
   5. The pins named; the restating comment gone; `unwrapped` once.
+
+### The functions the gate did not see (2026-12-21, U100)
+
+- 19:55. Asked: the badge read 9.99, and how, the gate holding 10; the reader
+  named pipeTables.ts from the dashboard. `cs review` gave all 465 scored files
+  10 (MEASURED).
+- 20:03. The cause: the CLI, 1.0.58, passes over a function whose signature it
+  cannot read and scores the file without it. pipeTables.ts with its default
+  parameter named: 10 → 8.75, `versePipeTables` cc 19 (MEASURED). Batch 2's
+  9.01 → 10 for that file left the function unseen.
+- 20:08. Which signatures: with the complexity and length limits set to 1 in a
+  scratch repo the CLI names every function it sees; set against a parser's
+  list, 85 function declarations were missing (MEASURED). Among them: a
+  default that is a function, literal types (`1 | -1`), some return types,
+  `x?` without a type, a parameter `[a, b]`.
+- DECISION: the gate scores each file twice, as written and with its
+  signatures bare (`tools/bareSignatures.ts`), the lower standing. Not built,
+  though agreed: refusing a function as a default, and naming it in 11 more
+  files; it would have caught one form of several. Bare, one declaration of
+  four lines stays unseen (`sameInsets`, fit.ts); arrows of one expression
+  and callbacks handed straight to a call are still not reported (MEASURED).
+- pipeTables.ts 8.75, fencedProse.ts 9.43 and entries.ts 9.66 to 10
+  (MEASURED, `npm run test:health`). Old against new, nothing differing:
+  pipeTables over 22,612 backup entries and 40,000 generated texts;
+  fencedProse over the 273 entries with a fence and 12,000 generated texts.
+- LEFT, below 10 with signatures bare (MEASURED): strayMarks.ts 6.53,
+  harvardMilton.ts 8.03, shelfLines.ts 8.28, dualLanguage.ts 8.34, parse.ts
+  8.54, commentHtml.ts 8.81, pickKeys.ts 9.24, goto.ts, rowKeys.ts,
+  closeMatch.ts and searchActs.test.ts 9.38, fit.ts 9.47, markdownKeys.ts
+  9.63, shelfLines.test.ts, format.ts, chords.ts, gotoRowModel.ts and
+  searchModel.ts 9.68.
+- 20:17. Asked: "Fix all 18, starting with src/" (U100.1). All 18 to 10, and
+  the whole tree with it, 475 files (MEASURED, `cs review` over each with its
+  signatures bare). harvardMilton.ts held a second, `align`, cc 15, behind the
+  first. The shapes: a branch of a long function made its own function; the
+  stray marks an ordered list of rules, the first with a say deciding; five
+  arguments made four by an object already standing (`EdgeAt`) or a pair (an
+  entry and its conventions, a range).
+- Old against new, nothing differing (MEASURED): the parser over 11,806 backup
+  entries with a ::: block and 60,000 generated; close matches, 4,439 queries
+  over a sixth of the backup; the go to, 361,838 asks over bookshelf pages;
+  the markdown spans, 659,071 carets; stray marks, 18,969 backup entries and
+  150,000 generated; quoted passages, 1,129; word diffs, 40,000; readAgainst,
+  40,000; align, 20,000; commentHtml, 40,000; list keys, chords and grouped
+  rows, 60,726. Not compared so, the page's layout and selections being
+  theirs: dualLanguage.ts, fit.ts, rowKeys.ts and format.ts, read by the suite
+  and the Helium run.

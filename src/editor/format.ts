@@ -160,7 +160,7 @@ export function cutMd(doc: Node, from: number, to: number): string {
   return serializeMarkdown(doc.cut(from, to)).trim();
 }
 const LINK_HOSTS = new Set([N.paragraph, N.line, N.cell]);
-export function replaceWithLink(state: EditorState, from: number, to: number, href: string, label: string): EditorState["tr"] {
+export function replaceWithLink(state: EditorState, { from, to }: { from: number; to: number }, href: string, label: string): EditorState["tr"] {
   const tr = state.tr;
   const link = schema.text(label, [M.link.create({ href })]);
   tr.deleteRange(from, to);

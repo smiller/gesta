@@ -99,7 +99,11 @@ measured; a rule below names its plan where one exists.
   Health 10, and no change lowers one. `npm run test:health`, under
   `verify` and the Stop hook, scores each file that differs from HEAD and
   refuses one below its HEAD score, or a new one below 10, naming its
-  smells; the Stop hook's refusal is the loop. A CLI that cannot measure
+  smells; the Stop hook's refusal is the loop. It scores each file twice, as
+  written and with its functions' signatures bare
+  (`tools/bareSignatures.ts`), the lower standing: the CLI passes over a
+  function whose signature it cannot read and still answers 10, so a 10 from
+  `cs review` or the MCP alone proves nothing. A CLI that cannot measure
   fails `verify` but lets a Stop through; sign it in with
   `! ~/Library/Caches/codehealth-mcp/MCP-*/cs auth login`. Primitive
   Obsession and String Heavy Function Arguments are OFF

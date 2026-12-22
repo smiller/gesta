@@ -68,13 +68,13 @@ test("cutMd: a whole heading selected alone is cut as the heading; a phrase from
 test("cutMd and replaceWithLink: mid-paragraph, whole blocks, and an emptied heading", () => {
   const mid = sel("before middle after", "middle");
   expect(cutMd(mid.doc, mid.selection.from, mid.selection.to)).toBe("middle");
-  const t1 = mid.apply(replaceWithLink(mid, mid.selection.from, mid.selection.to, "#2026-09-07/Ideas", "Ideas"));
+  const t1 = mid.apply(replaceWithLink(mid, mid.selection, "#2026-09-07/Ideas", "Ideas"));
   expect(md(t1)).toBe("before [Ideas](#2026-09-07/Ideas) after");
   const line = sel("::: verse\nIf music be the food\nplay on\n:::", "music");
   expect(cutMd(line.doc, line.selection.from, line.selection.to)).toBe("music");
   const whole = sel("keep\n\n# Title\n\nbody text\n\nrest", "Title", "text");
   expect(cutMd(whole.doc, whole.selection.from, whole.selection.to)).toBe("# Title\n\nbody text");
-  const t2 = whole.apply(replaceWithLink(whole, whole.selection.from, whole.selection.to, "#commonplace/P/Title", "Title"));
+  const t2 = whole.apply(replaceWithLink(whole, whole.selection, "#commonplace/P/Title", "Title"));
   expect(md(t2)).toBe("keep\n\n[Title](#commonplace/P/Title)\n\nrest");
 });
 test("code over lines broken by Enter keeps each line, and back again", () => {

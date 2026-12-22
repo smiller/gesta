@@ -74,16 +74,18 @@ export function scopeOptions(date: string, tag: string | null, w: ScopeWorld): S
     ...NS_KEYS.flatMap((ns) => nsOptions(ns, open, w)),
   ];
 }
+interface OptionRun { group: string | null; at: number[]; ns: string }
+const nsOfOption = (o: ScopeOption): string => (o.scope.kind === "book" || o.scope.kind === "shelf" ? o.scope.ns : "");
+const runsOn = (run: OptionRun | undefined, o: ScopeOption): run is OptionRun => !!run && run.group === o.group && run.ns === nsOfOption(o);
 /* the dropdown's runs of options under one optgroup: a run breaks where
    its namespace does as well as its label, so a shelf named "Commonplaces" is not
    drawn among the commonplaces, and each run is keyed by where it starts (pin:
    searchModel.test › the dropdown's runs) */
 export function optionGroups(options: ScopeOption[]): { group: string | null; at: number[] }[] {
-  const nsOfOption = (o: ScopeOption): string => (o.scope.kind === "book" || o.scope.kind === "shelf" ? o.scope.ns : "");
-  const out: { group: string | null; at: number[]; ns: string }[] = [];
+  const out: OptionRun[] = [];
   options.forEach((o, i) => {
-    const last = out[out.length - 1], ns = nsOfOption(o);
-    if (last && last.group === o.group && last.ns === ns) last.at.push(i); else out.push({ group: o.group, at: [i], ns });
+    const last = out[out.length - 1];
+    if (runsOn(last, o)) last.at.push(i); else out.push({ group: o.group, at: [i], ns: nsOfOption(o) });
   });
   return out.map(({ group, at }) => ({ group, at }));
 }

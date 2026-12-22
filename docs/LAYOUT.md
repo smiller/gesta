@@ -188,7 +188,9 @@ tools' switches. `tools/claudeLayout.test.ts` fails on a module under
     (the page's hooks and playwright's types) and `heliumDom.d.ts` (a query
     answering with an element); `tsconfig.json` leaves them out.
   - The checkers: `comments.ts` with `commentRules.ts`, `testTitles.ts`
-    with `testTitlesRun.ts`, `codeHealth.ts` with `codeHealthRun.ts`,
+    with `testTitlesRun.ts`, `codeHealth.ts` with `codeHealthRun.ts` and
+    `bareSignatures.ts` (a file's text with its functions' signatures bare,
+    so the CLI sees every function),
     `vocabulary.ts` with `vocabularyRun.ts` (the retired words' rules, and
     `npm run vocabulary`, every line using one, run when a word is retired;
     not under `verify`), `claudeLayout.test.ts` (every src/ module named

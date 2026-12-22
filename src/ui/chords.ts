@@ -39,10 +39,11 @@ export const CHORDS: readonly Chord[] = [
   chord("h", "help", "this help", false),
 ];
 const BY_KEY = new Map(CHORDS.map((c) => [c.key, c]));
+const takenOn = (c: Chord, here: Here["kind"]): boolean => here !== "results" || c.entryless;
 /* a letter is matched in either case: Caps Lock leaves the chord a chord
    (pin: alerts and surfaces › ⌃⌘K with Caps Lock) */
 export function chordAct(key: string, reader: boolean, here: Here["kind"] = "entry"): Chord["act"] | null {
   const c = BY_KEY.get(key.toLowerCase());
-  if (!c || (here === "results" && !c.entryless)) return null;
+  if (!c || !takenOn(c, here)) return null;
   return reader && !c.inReader ? null : c.act;
 }

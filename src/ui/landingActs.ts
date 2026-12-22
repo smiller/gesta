@@ -76,7 +76,7 @@ export function landingActs(d: LandingDeps): Landing {
   };
   const answer = (words: Words, from: "toolbar" | "link"): boolean => {
     const view = htmlView(session.shown)!;
-    const a = ask(view.state.doc, conventions(), words, { pos: landingPos(view.state), asked: lineAsked }, from);
+    const a = ask({ doc: view.state.doc, c: conventions() }, words, { pos: landingPos(view.state), asked: lineAsked }, from);
     if ("pos" in a) { lineAsked = a.asked; landOn(view, a.pos); }
     if (a.said) raise(a.said);
     return "pos" in a;

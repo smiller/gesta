@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { changedFiles, inScope, refusals, scoreOf, findingLines, cacheKey } from "./codeHealth.ts";
+import { changedFiles, inScope, refusals, scoreOf, lower, findingLines, cacheKey } from "./codeHealth.ts";
 
 test("inScope: a TypeScript file under src/, its tests included, and a TypeScript or module script under tools/ or one-offs/; not a component, a declaration, a tool's output or another directory", () => {
   expect(["src/a.ts", "src/x/b.test.ts", "src/ui/alertLedger.svelte.ts", "tools/a.ts", "tools/a.test.ts", "tools/helium-steps.mjs", "tools/adapters/successor.mjs", "one-offs/a.ts", "one-offs/a.test.ts"].every(inScope)).toBe(true);
@@ -32,6 +32,12 @@ test("scoreOf: the CLI's score, and no scorable code reads as 10", () => {
   expect(scoreOf({ score: 8.09 })).toBe(8.09);
   expect(scoreOf({ score: null })).toBe(10);
   expect(scoreOf({})).toBe(10);
+});
+
+test("lower: of two readings of one file the lower score stands, with its own findings", () => {
+  const seen = { score: 10, findings: [] }, bare = { score: 8.75, findings: ["Complex Method · f · cc = 19"] };
+  expect(lower(seen, bare)).toBe(bare);
+  expect(lower(bare, seen)).toBe(bare);
 });
 
 test("findingLines: one line per smell per function, the file-wide smells without a function", () => {

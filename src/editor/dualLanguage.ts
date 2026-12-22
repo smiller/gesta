@@ -1,6 +1,6 @@
 import { Plugin, PluginKey, Selection, TextSelection } from "prosemirror-state";
 import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
-import type { Node } from "prosemirror-model";
+import type { Node, ResolvedPos } from "prosemirror-model";
 import { schema } from "../model/schema.ts";
 import { measurePass } from "./measurePass.ts";
 
@@ -169,14 +169,21 @@ function noteDecorations(doc: Node): DecorationSet {
    sentence's start going down, its end going up; a note's first or last
    text. Out of the block it goes on in the English of a dual-language block
    beside it, and anywhere else is the editor's own */
-function stopIn(doc: Node, block: Node, pos: number, i: number | "out", dir: "up" | "down"): Selection | null {
-  if (i === "out") {
-    const $at = doc.resolve(dir === "down" ? pos + block.nodeSize : pos);
-    const next = dir === "down" ? $at.nodeAfter : $at.nodeBefore;
-    if (next?.type !== N.verse || !next.attrs.dual) return dir === "down" ? Selection.findFrom($at, 1, true) : null;
-    const at = dir === "down" ? $at.pos : $at.pos - next.nodeSize;
-    return stopIn(doc, next, at, englishStop(englishStops(next), dir === "down" ? -1 : next.childCount, dir), dir);
-  }
+interface Stand { block: Node; pos: number }
+const isDual = (n: Node | null): n is Node => n?.type === N.verse && !!n.attrs.dual;
+function stopIn(doc: Node, at: Stand, i: number | "out", dir: "up" | "down"): Selection | null {
+  if (i !== "out") return stopAt(doc, at, i, dir);
+  return dir === "down" ? stopBelow(doc, at) : stopAbove(doc, at);
+}
+function stopBelow(doc: Node, { block, pos }: Stand): Selection | null {
+  const $at = doc.resolve(pos + block.nodeSize), next = $at.nodeAfter;
+  return isDual(next) ? stopIn(doc, { block: next, pos: $at.pos }, englishStop(englishStops(next), -1, "down"), "down") : Selection.findFrom($at, 1, true);
+}
+function stopAbove(doc: Node, { pos }: Stand): Selection | null {
+  const next = doc.resolve(pos).nodeBefore;
+  return isDual(next) ? stopIn(doc, { block: next, pos: pos - next.nodeSize }, englishStop(englishStops(next), next.childCount, "up"), "up") : null;
+}
+function stopAt(doc: Node, { block, pos }: Stand, i: number, dir: "up" | "down"): Selection | null {
   let row = pos + 1;
   for (let k = 0; k < i; k++) row += block.child(k).nodeSize;
   const node = block.child(i);
@@ -193,6 +200,13 @@ function englishStops(block: Node): boolean[] {
   return stops;
 }
 
+function englishAt($head: ResolvedPos): (Stand & { row: number }) | null {
+  const cell = $head.depth;
+  if (cell < 3 || $head.node(cell - 1).type !== N.pair) return null;
+  const block = $head.node(cell - 2);
+  if ($head.index(cell - 1) !== 1 || !isDual(block)) return null;
+  return { block, pos: $head.before(cell - 2), row: $head.index(cell - 2) };
+}
 /* ArrowDown on an English sentence's last line goes to what stands below it
    in the English column, and ArrowUp on its first line to what stands above:
    the next cell in the document is the next row's Latin, which stands above
@@ -201,11 +215,9 @@ function englishStops(block: Node): boolean[] {
    sentence) */
 function englishCaret(view: EditorView, dir: "up" | "down"): boolean {
   const { $head, empty } = view.state.selection;
-  if (!empty || $head.depth < 3) return false;
-  const pair = $head.node($head.depth - 1), block = $head.node($head.depth - 2);
-  if (pair.type !== N.pair || block.type !== N.verse || !block.attrs.dual || $head.index($head.depth - 1) !== 1) return false;
-  if (!view.endOfTextblock(dir)) return false;
-  const to = stopIn(view.state.doc, block, $head.before($head.depth - 2), englishStop(englishStops(block), $head.index($head.depth - 2), dir), dir);
+  const at = empty ? englishAt($head) : null;
+  if (!at || !view.endOfTextblock(dir)) return false;
+  const to = stopIn(view.state.doc, at, englishStop(englishStops(at.block), at.row, dir), dir);
   if (!to) return false;
   view.dispatch(view.state.tr.setSelection(to).scrollIntoView());
   return true;

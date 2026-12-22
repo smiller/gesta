@@ -383,16 +383,17 @@ test("sameQuoted: couplets each beside its translation, one after another in the
   const out = sameQuoted(md, all, (r) => (referenceOf(index, r) as { passage: string }).passage, index);
   expect(out.map(({ run, as }) => [run.start, run.end, as.from, as.to])).toEqual([[0, 10, 3, 6]]);
 });
+const oneLine = (start: number, end: number) => ({ start, end, key: "k", first: 0, last: 0, from: 1, to: 1 });
+type OneLine = ReturnType<typeof oneLine>;
+const joinedBy = (md: string, runs: OneLine[], passage: (r: OneLine) => string) => sameQuoted(md, runs, passage).map(({ run, as }) => [run.start, run.end, as.start]);
 test("sameQuoted: a quotation and its translation a blank line apart are one reference, the passage that holds the other's", () => {
   const md = "> La gloria di colui che tutto move\n\n> The glory of Him who moves all things\n\nAnd then.\n\n> La gloria di colui che tutto move\n";
-  const run = (start: number, end: number) => ({ start, end, key: "k", first: 0, last: 0, from: 1, to: 1 });
-  const joined = (md: string, runs: ReturnType<typeof run>[], passage: (r: ReturnType<typeof run>) => string) => sameQuoted(md, runs, passage).map(({ run, as }) => [run.start, run.end, as.start]);
-  expect(joined(md, [run(0, 0), run(2, 2), run(6, 6)], () => "> ::: verse\n> La gloria | The glory\n> :::")).toEqual([[0, 2, 0], [6, 6, 6]]);
-  expect(joined(md, [run(0, 0), run(2, 2)], (r) => r.start ? "> other" : "> one")).toEqual([[0, 0, 0], [2, 2, 2]]);
+  expect(joinedBy(md, [oneLine(0, 0), oneLine(2, 2), oneLine(6, 6)], () => "> ::: verse\n> La gloria | The glory\n> :::")).toEqual([[0, 2, 0], [6, 6, 6]]);
+  expect(joinedBy(md, [oneLine(0, 0), oneLine(2, 2)], (r) => r.start ? "> other" : "> one")).toEqual([[0, 0, 0], [2, 2, 2]]);
   const thrice = "> one\n\n> two\n\n> three\n";
   const part = new Map([[0, "> a | b\n> c | d"], [2, "> a | b"], [4, "> e | f\n> a | b\n> c | d"]]);
-  expect(joined(thrice, [run(0, 0), run(2, 2)], (r) => part.get(r.start)!)).toEqual([[0, 2, 0]]);
-  expect(joined(thrice, [run(2, 2), run(4, 4)], (r) => part.get(r.start)!)).toEqual([[2, 4, 4]]);
+  expect(joinedBy(thrice, [oneLine(0, 0), oneLine(2, 2)], (r) => part.get(r.start)!)).toEqual([[0, 2, 0]]);
+  expect(joinedBy(thrice, [oneLine(2, 2), oneLine(4, 4)], (r) => part.get(r.start)!)).toEqual([[2, 4, 4]]);
 });
 test("quotedPassages: a quotation as short as a verse run too common to count, a phrase in anyone's mouth, is no reference", () => {
   const book = shelfIndex({

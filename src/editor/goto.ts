@@ -275,6 +275,7 @@ function boxesOf(doc: Node | null, c: Asked): ToolbarLabels {
 export function toolbarFor(doc: Node | null, c: Asked): ToolbarLabels & { none: Said; inMarkdown: Said } {
   return { ...boxesOf(doc, c), none: wordsFor(c).none, inMarkdown: said("switchToGo", { what: wordsFor(c).askedFor }) };
 }
+interface Entry { doc: Node; c: Asked }
 export interface Standing { pos: number | null; asked: number | string }
 export type Answer = { pos: number; asked: number | string; said: Said | null } | { said: Said };
 const refused = (s: Said): Answer => ({ said: s });
@@ -328,29 +329,30 @@ function boxesAnswer(doc: Node, stanza: string, line: string, standing: Standing
 }
 /* a link's landing says only an omitted line's word; the cycle goes on only
    where the same number is asked again */
-function numberAnswer(doc: Node, c: Asked, n: number | string, standing: Standing, from: "toolbar" | "link"): Answer {
+function numberAnswer({ doc, c }: Entry, n: number | string, standing: Standing, from: "toolbar" | "link"): Answer {
   if (typeof n === "number" && c.byBookChapterAndParagraph) return placed(paragraphHit(doc, n), standing);
   /* the toolbar's Verse Line box counts verse alone; a link to a line still counts the prose's sentences, as it always has */
   const found = lineHits(doc, n, c.proseByParagraphVerseByLine && from === "toolbar"), noun = c.byChapterAndVerse ? "verse" : undefined;
   if (!found.hits.length) return refused(lineRefusal(found.blocks, n, noun));
   const hit = nextHit(found.hits, standing.pos, n === standing.asked);
-  const word = landingWord(hit, found, n, noun);
-  return { pos: hit.pos, asked: n, said: word && (from === "toolbar" || hit.skipped) ? word : null };
+  const tells = from === "toolbar" || hit.skipped;
+  return { pos: hit.pos, asked: n, said: tells ? landingWord(hit, found, n, noun) : null };
 }
-function lineAnswer(doc: Node, c: Asked, typed: string, standing: Standing, from: "toolbar" | "link"): Answer {
-  const label = askedLabel(doc, typed);
-  if (label) return numberAnswer(doc, c, label, standing, from);
-  const why = askCheck(typed, "line", lineLabel(c).toLowerCase());
-  return why ? refused(why) : numberAnswer(doc, c, parseInt(typed.trim(), 10), standing, from);
+function lineAnswer(at: Entry, typed: string, standing: Standing, from: "toolbar" | "link"): Answer {
+  const label = askedLabel(at.doc, typed);
+  if (label) return numberAnswer(at, label, standing, from);
+  const why = askCheck(typed, "line", lineLabel(at.c).toLowerCase());
+  return why ? refused(why) : numberAnswer(at, parseInt(typed.trim(), 10), standing, from);
 }
 /* what a box's words name on this page, typed or followed from a link (pin:
    a link to a line › a link to a stanza, and line) */
 export type Words = { line: string } | { page: string } | { stanza: string; line: string };
-export function ask(doc: Node, c: Asked, words: Words, standing: Standing, from: "toolbar" | "link"): Answer {
+export function ask(at: Entry, words: Words, standing: Standing, from: "toolbar" | "link"): Answer {
+  const { doc, c } = at;
   const finds = findsOf(doc, c);
   const alone = "page" in words ? aloneOf(doc) : null;
   if (alone && "page" in words) return ALONE_ANSWERS[alone.kind](doc, words.page, standing);
   if ("page" in words) return finds.page === "paragraph" ? paragraphAnswer(doc, words.page, standing) : pageAnswer(doc, c, words.page, standing);
   if ("stanza" in words) return boxesAnswer(doc, words.stanza, words.line, standing);
-  return finds.line === "stanza" ? stanzaAnswer(doc, words.line, standing) : lineAnswer(doc, c, words.line, standing, from);
+  return finds.line === "stanza" ? stanzaAnswer(doc, words.line, standing) : lineAnswer(at, words.line, standing, from);
 }

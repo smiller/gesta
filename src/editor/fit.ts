@@ -280,6 +280,16 @@ function proseNeed(host: HTMLElement): number {
   return need;
 }
 
+type Doc = EditorView["state"]["doc"];
+function holdsNote(block: Doc): boolean {
+  let notes = false;
+  block.forEach((c) => { if (c.type.name === "note") notes = true; });
+  return notes;
+}
+function inCardOrNote(doc: Doc, pos: number): boolean {
+  const $pos = doc.resolve(pos);
+  return Array.from({ length: $pos.depth }, (_, d) => $pos.node(d + 1).type.name).some((t) => t === "card" || t === "note");
+}
 /* a card's and a note's paired blocks, each measured in its own box. The
    split is a node decoration, the editor's own: a style written straight
    onto the block was drawn away by the editor's next pass over it. The
@@ -289,34 +299,32 @@ function insetBlocks(view: EditorView): { pos: number; dom: HTMLElement }[] {
   view.state.doc.descendants((n, pos) => {
     if (n.isTextblock) return false;
     if (n.type.name !== "verse" && n.type.name !== "prose") return true;
-    let notes = false;
-    n.forEach((c) => { if (c.type.name === "note") notes = true; });
-    const $pos = view.state.doc.resolve(pos);
-    for (let d = $pos.depth; d > 0; d--) {
-      const t = $pos.node(d).type.name;
-      if (t !== "card" && t !== "note") continue;
-      const dom = view.nodeDOM(pos);
-      if (dom instanceof HTMLElement && dom.querySelector(":scope > .vpair")) out.push({ pos, dom });
-      break;
-    }
-    return notes;
+    const dom = inCardOrNote(view.state.doc, pos) ? view.nodeDOM(pos) : null;
+    if (dom instanceof HTMLElement && dom.querySelector(":scope > .vpair")) out.push({ pos, dom });
+    return holdsNote(n);
   });
   return out;
+}
+const firstPair = (block: HTMLElement): HTMLElement => block.querySelector<HTMLElement>(":scope > .vpair")!;
+const gapOf = (row: HTMLElement): number => parseFloat(getComputedStyle(row).columnGap) || 0;
+/* the page's own text, not a reference quoted in it: a quotation's padding
+   and rule set its English apart from the page's */
+function pageEnglishCell(root: HTMLElement): HTMLElement | null {
+  const page = pairedBlocksIn(root, "div.verse.dual-language").find((b) => !b.closest("blockquote"));
+  return page?.querySelector<HTMLElement>(":scope > .vpair > .vcell + .vcell") ?? null;
 }
 export function measureInsets(view: EditorView): { pos: number; col: number }[] {
   const blocks = insetBlocks(view);
   if (!blocks.length) return [];
   const rooms = blocks.map(({ dom }) => {
-    const r = dom.querySelector<HTMLElement>(":scope > .vpair")!;
-    return r.getBoundingClientRect().width - (parseFloat(getComputedStyle(r).columnGap) || 0);
+    const r = firstPair(dom);
+    return r.getBoundingClientRect().width - gapOf(r);
   });
-  /* the page's own text, not a reference quoted in it: a quotation's padding
-     and rule set its English apart from the page's */
-  const pageEnglish = pairedBlocksIn(view.dom, "div.verse.dual-language").find((b) => !b.closest("blockquote"))?.querySelector<HTMLElement>(":scope > .vpair > .vcell + .vcell");
+  const pageEnglish = pageEnglishCell(view.dom);
   const edges = blocks.map(({ dom }) => {
     if (!pageEnglish || !dom.classList.contains("dual-language")) return null;
-    const r = dom.querySelector<HTMLElement>(":scope > .vpair")!;
-    return pageEnglish.getBoundingClientRect().left - r.getBoundingClientRect().left - (parseFloat(getComputedStyle(r).columnGap) || 0);
+    const r = firstPair(dom);
+    return pageEnglish.getBoundingClientRect().left - r.getBoundingClientRect().left - gapOf(r);
   });
   const widths = measuring(view.dom, "fitting-insets", () => blocks.map(({ dom }) => { const c = blockColumns(dom, Infinity); return [c.c1, c.c2]; }));
   return blocks.flatMap((b, i) => {

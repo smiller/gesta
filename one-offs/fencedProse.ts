@@ -201,34 +201,41 @@ function quotation(body: string[], shape?: Shape): string {
 export interface Fence { line: number; kind: FenceKind; body: string[]; quoted?: string }
 /* `leave`: a fence's first line, named to keep it as it stands; `asked`:
    one named to be a quotation whatever it reads as, and its shape */
-export function quoteFencedProse(md: string, leave: (line: number) => boolean = () => false,
-  asked: (line: number) => Shape | undefined = () => undefined): { md: string; fences: Fence[] } {
+interface Named { leave: (line: number) => boolean; asked: (line: number) => Shape | undefined }
+const NONE_LEFT: Named["leave"] = () => false;
+const NONE_ASKED: Named["asked"] = () => undefined;
+
+/* a quotation that would read as other words than the fence held, or whose
+   marks run over a line break, keeps the fence (pin: fencedProse.test ›
+   quoteFencedProse: a quotation that would change the words) (pin:
+   fencedProse.test › quoteFencedProse: marks the quotation would pair) */
+function keepsWords(quoted: string, body: string[]): boolean {
+  const read = parseMarkdown(quoted);
+  let paired = false;
+  read.descendants((n) => { if (n.type.name === "hard_break" && n.marks.some((m) => m.type.name !== "code")) paired = true; });
+  return !paired && letters(body.map(plain).join("\n")) === letters(read.textContent);
+}
+function fenceOf(at: { line: number; info: string; body: string[] }, named: Named): Fence {
+  const { line, body } = at, shape = named.asked(line);
+  const kind = shape ? "prose" : fenceKind(at.info, body);
+  if (kind !== "prose") return { line, kind, body };
+  if (named.leave(line)) return { line, kind: "left", body };
+  const quoted = quotation(body, shape);
+  return keepsWords(quoted, body) ? { line, kind, body, quoted } : { line, kind: "unsafe", body };
+}
+function closingLine(src: string[], open: number, mark: string): number {
+  const close = new RegExp("^" + mark + "\\s*$");
+  return src.findIndex((l, j) => j > open && close.test(l));
+}
+export function quoteFencedProse(md: string, leave = NONE_LEFT, asked = NONE_ASKED): { md: string; fences: Fence[] } {
   const src = md.split("\n"), out: string[] = [], fences: Fence[] = [];
   for (let i = 0; i < src.length; i++) {
     const open = /^(```|~~~)\s*(\S*).*$/.exec(src[i]);
     if (!open) { out.push(src[i]); continue; }
-    let j = i + 1;
-    while (j < src.length && !new RegExp("^" + open[1] + "\\s*$").test(src[j])) j++;
-    if (j >= src.length) { out.push(...src.slice(i)); break; }
-    const body = src.slice(i + 1, j);
-    const fence: Fence = { line: i + 1, kind: fenceKind(open[2].replace(/`/g, ""), body), body };
-    const shape = asked(fence.line);
-    if (shape) fence.kind = "prose";
-    if (fence.kind === "prose" && leave(fence.line)) fence.kind = "left";
-    if (fence.kind === "prose") {
-      fence.quoted = quotation(body, shape);
-      /* a quotation that would read as other words than the fence held,
-         or whose marks run over a line break, keeps the fence (pin:
-         fencedProse.test › quoteFencedProse: a quotation that would change
-         the words) (pin: fencedProse.test › quoteFencedProse: marks the
-         quotation would pair) */
-      const read = parseMarkdown(fence.quoted);
-      let paired = false;
-      read.descendants((n) => { if (n.type.name === "hard_break" && n.marks.some((m) => m.type.name !== "code")) paired = true; });
-      if (paired || letters(body.map(plain).join("\n")) !== letters(read.textContent)) { fence.kind = "unsafe"; delete fence.quoted; }
-    }
-    if (fence.quoted) out.push(fence.quoted);
-    else out.push(...src.slice(i, j + 1));
+    const j = closingLine(src, i, open[1]);
+    if (j < 0) { out.push(...src.slice(i)); break; }
+    const fence = fenceOf({ line: i + 1, info: open[2].replace(/`/g, ""), body: src.slice(i + 1, j) }, { leave, asked });
+    out.push(...(fence.quoted ? [fence.quoted] : src.slice(i, j + 1)));
     fences.push(fence);
     i = j;
   }

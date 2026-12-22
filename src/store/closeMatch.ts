@@ -98,14 +98,14 @@ function runsIn(q: Word[], toks: Tok[]): Run[] {
 }
 /* the query words a run adds past an earlier one, two runs sharing a word counting it once */
 const added = (y: Run, x: Run): number => x.qi + x.qlen - Math.max(x.qi, y.qi + y.qlen);
-const follows = (y: Run, x: Run): boolean => x.qi > y.qi && y.tj + y.len <= x.tj && x.tj - (y.tj + y.len) <= SKIP;
+const follows = (y: Run, x: Run): boolean => x.qi > y.qi && added(y, x) > 0 && y.tj + y.len <= x.tj && x.tj - (y.tj + y.len) <= SKIP;
 /* the best chain of runs ending at each: the query and the text both moving on */
 function chained(runs: Run[]): { cover: number; prev: number }[] {
   const best = runs.map((r) => ({ cover: r.qlen, prev: -1 }));
   for (let x = 0; x < runs.length; x++) {
     for (let y = 0; y < x; y++) {
-      const more = added(runs[y], runs[x]);
-      if (more > 0 && follows(runs[y], runs[x]) && best[y].cover + more > best[x].cover) best[x] = { cover: best[y].cover + more, prev: y };
+      const cover = best[y].cover + added(runs[y], runs[x]);
+      if (cover > best[x].cover && follows(runs[y], runs[x])) best[x] = { cover, prev: y };
     }
   }
   return best;
@@ -146,13 +146,15 @@ function hitOf(w: Window, runs: Run[], chain: number[]): Omit<CloseHit, "page"> 
   const at = [...marks].sort((a, b) => a - b);
   return { at: w.toks[at[0]].at, end: w.toks[at[at.length - 1]].end, cover, marks: at.map((j) => [w.toks[j].at, w.toks[j].end]) };
 }
+type Stretch = Pick<CloseHit, "at" | "end">;
+const overlap = (a: Stretch, b: Stretch): boolean => a.at < b.end && a.end > b.at;
 /* every chain covering enough, the best first, one to a stretch of text */
 function hitsIn(w: Window): Omit<CloseHit, "page">[] {
   const runs = runsIn(w.q, w.toks), best = chained(runs), out: Omit<CloseHit, "page">[] = [];
   const ends = best.map((b, x) => ({ cover: b.cover, x })).sort((a, b) => b.cover - a.cover);
   for (const e of ends) {
     const h = hitOf(w, runs, chainOf(best, e.x));
-    if (h && !out.some((o) => h.at < o.end && h.end > o.at)) out.push(h);
+    if (h && !out.some((o) => overlap(h, o))) out.push(h);
   }
   return out.sort((a, b) => a.at - b.at);
 }

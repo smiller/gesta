@@ -56,15 +56,17 @@ export function destinationRows(w: GotoWorld, date: string, tag: string | null):
   const open = nsOf(date) && tag ? tagParts(tag).name : null;
   return [{ v: "", label: "Journal" }, ...NS_KEYS.flatMap((key) => nsDestinations(w, key, date === key ? open : null))];
 }
+interface RowGroup { group: string | null; at: number; rows: Row[] }
+const runsOn = (run: RowGroup | undefined, r: Row): run is RowGroup => !!run && run.group === (r.group || null) && run.rows[0].ns === r.ns;
 /* a select's runs of rows under one optgroup: a run breaks where its
    namespace does as well as its label, so a shelf named "Commonplaces" is not
    drawn among the commonplaces, and each run is keyed by where it starts (pin:
    gotoRowModel.test › a select's runs) */
-export function rowGroups(rows: Row[]): { group: string | null; at: number; rows: Row[] }[] {
-  const out: { group: string | null; at: number; rows: Row[] }[] = [];
+export function rowGroups(rows: Row[]): RowGroup[] {
+  const out: RowGroup[] = [];
   rows.forEach((r, i) => {
-    const g = r.group || null, last = out[out.length - 1];
-    if (last && last.group === g && last.rows[0].ns === r.ns) last.rows.push(r); else out.push({ group: g, at: i, rows: [r] });
+    const last = out[out.length - 1];
+    if (runsOn(last, r)) last.rows.push(r); else out.push({ group: r.group || null, at: i, rows: [r] });
   });
   return out;
 }

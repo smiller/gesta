@@ -2,12 +2,12 @@ import { execFile, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { cacheKey, changedFiles, findingLines, refusals, scoreOf, type Changed, type Scored } from "./codeHealth.ts";
+import { bareSignatures } from "./bareSignatures.ts";
+import { cacheKey, changedFiles, findingLines, lower, refusals, scoreOf, type Changed, type Result, type Scored } from "./codeHealth.ts";
 
 const CACHE = "tools/out/code-health-cache.json";
 const RULES = ".codescene/code-health-rules.json";
 const WARN_UNMEASURED = process.argv.includes("--warn-unmeasured");
-interface Result { score: number; findings: string[] }
 
 function findCli(): string | null {
   if (process.env.CS_CLI) return process.env.CS_CLI;
@@ -52,10 +52,14 @@ function review(text: string, path: string): Promise<Result> {
   });
 }
 
-async function scored(text: string, path: string): Promise<Result> {
+async function reviewed(text: string, path: string): Promise<Result> {
   const key = cacheKey(text, path, rules, version);
   cache[key] ??= await review(text, path);
   return cache[key];
+}
+async function scored(text: string, path: string): Promise<Result> {
+  const [asWritten, bare] = await Promise.all([reviewed(text, path), reviewed(bareSignatures(text), path)]);
+  return lower(asWritten, bare);
 }
 
 async function measure(c: Changed): Promise<Scored> {

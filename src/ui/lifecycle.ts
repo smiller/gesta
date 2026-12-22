@@ -174,7 +174,7 @@ export function lifecycle(deps: LifecycleDeps): Lifecycle {
          under them keeps its text, the new entry standing
          (pin: lifecycle.test › places no link when the text moved) */
       if (view !== htmlView(deps.shown()) || view.state.doc.textBetween(from, to, " ", " ") !== cutText) { ui.raise("textMoved"); return; }
-      view.dispatch(replaceWithLink(view.state, from, to, spec.href, label));
+      view.dispatch(replaceWithLink(view.state, { from, to }, spec.href, label));
       ui.hideBar();
       return session.save.now().then(() => { ui.redraw(); session.goto(spec.href); });
     });
