@@ -159,3 +159,5 @@
 {"at":"2026-12-21T20:17","ev":"add","id":"U100.1","list":"U","title":"The 18 files the health gate did not see, to 10","parent":"U100","detail":"Asked: 'Fix all 18, starting with src/', 2026-12-21. Why: with signatures bare 13 files under src/ and 5 under one-offs/ score below 10. Done when: every file scores 10 with its signatures bare, behaviour unchanged."}
 {"at":"2026-12-21T20:17","ev":"start","id":"U100.1"}
 {"at":"2026-12-21T20:29","ev":"start","id":"F14","note":"woken by a Helium run: order: section read otherwise — search results page"}
+{"at":"2026-12-21T20:34","ev":"done","id":"U100.1","commits":["e818a2f"]}
+{"at":"2026-12-21T20:34","ev":"done","id":"U100","commits":["e818a2f"]}
