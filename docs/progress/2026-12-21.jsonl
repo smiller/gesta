@@ -181,3 +181,5 @@
 {"at":"2026-12-21T22:18","ev":"done","id":"U107"}
 {"at":"2026-12-21T22:18","ev":"done","id":"U101"}
 {"at":"2026-12-21T22:19","ev":"add","id":"U108","list":"U","title":"2023-03-01: Marlowe and Dickens as reference links","detail":"Asked: 'God will strengthen me' is Doctor Faustus, 'Waste forces within him' is A Tale of Two Cities; 'they should be reference links'. Why: both are on the bookshelf. Done when: gesta-2023-03-01 is imported and the backup's day matches it."}
+{"at":"2026-12-21T22:21","ev":"add","id":"U109","list":"U","title":"Dickens and Marlowe quoted on 20 days, as reference links","detail":"Asked: 'Yes, build the folder for those 20 days', after 2023-03-01's two (U108). Why: A Tale of Two Cities and Doctor Faustus are on the bookshelf. Done when: gesta-dickens-marlowe is imported and the backup's 20 days match it."}
+{"at":"2026-12-21T22:21","ev":"detail","id":"U109","text":"Asked: 'Yes, build the folder for those 20 days', after 2023-03-01's two (U108). Why: A Tale of Two Cities and Doctor Faustus are on the bookshelf. Done when: gesta-marlowe-dickens is imported and the backup's 20 days match it."}
