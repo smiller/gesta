@@ -95,3 +95,5 @@
 {"at":"2026-12-22T16:30","ev":"done","id":"U131","commits":["e818a2f"],"note":"the badge read 10.0 at 16:30: the 9.99 was the analysis before e818a2f, first pushed at 16:15"}
 {"at":"2026-12-22T16:30","ev":"start","id":"S53"}
 {"at":"2026-12-22T16:41","ev":"done","id":"S53","commits":["00560f3"]}
+{"at":"2026-12-22T16:54","ev":"add","id":"U132","list":"U","title":"Four quotations not joined: Horace, Dante, Ovid","detail":"Asked: do the few left unjoined now. Why: Horace 2013-06-16 and 2014-02-16, Purgatorio 19 2018-11-11 and Ovid 2026-11-24 were set aside when neighbouring quotations were joined. Done when: each is one reference where its lines run on, previewed, imported and matched."}
+{"at":"2026-12-22T17:00","ev":"done","id":"U132","note":"three joined, imported, 3 of 3 match; the Ovid repeat is deliberate and stays"}
