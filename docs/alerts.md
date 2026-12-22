@@ -115,6 +115,7 @@ Amber. Why an act just tried did nothing. It fades after ten seconds, or goes wh
 | `no markdown mode here` | ⌃⌘M in the reader. |
 | `picture not pasted — one at a time; paste it again` | A picture pasted while the last one is still being read. |
 | `place your cursor in the entry` | A shortcut, or a bookmark’s link, chosen with no cursor in the entry. |
+| `shortcuts could not be read — reload` | Edit in the shortcuts panel while the browser’s storage cannot be read. |
 | `no shortcut to insert` | Enter in the shortcuts panel with no row matching. |
 | `already bookmarked` | A in the bookmarks panel on an entry already there. |
 | `bookmarks full — delete one, or give one its own key` | A with nine numbered bookmarks. |

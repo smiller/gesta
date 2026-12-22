@@ -153,6 +153,10 @@ m typed: {"value":["mdmarkdown"],"cursor":"on input","screen":"commonplace/Expan
 Enter: {"panel":null,"text":"markdown","cursor":"at the end","screen":"commonplace/Expanded · sel none · toolbar off · opened none · rows none · html · corner [whatever stood]"}
 ⌃⌘S after another tab's save: {"rows":["sigSean Miller","mdmarkdown","hthypertext"],"editor":false,"focused":"search-input","cursor":"on input","screen":"commonplace/Expanded · sel none · toolbar off · opened shortcuts · rows none · html · corner [whatever stood]"}
 ht typed and Enter: {"panel":null,"text":"markdownhypertext","cursor":"at the end","screen":"commonplace/Expanded · sel none · toolbar off · opened none · rows none · html · corner [whatever stood]"}
+⌃⌘S with localStorage refused since: {"rows":["sigSean Miller","mdmarkdown","hthypertext"],"editor":false,"focused":"search-input","cursor":"on input","screen":"commonplace/Expanded · sel none · toolbar off · opened shortcuts · rows none · html · corner [whatever stood]"}
+Edit with localStorage refused: {"rows":["sigSean Miller","mdmarkdown","hthypertext"],"editor":false,"focused":"toolbtn","corner":"shortcuts could not be read — reload","cursor":"on button","screen":"commonplace/Expanded · sel none · toolbar off · opened shortcuts · rows none · html · corner [whatever stood]"}
+Edit, localStorage back: {"draft":"sig: Sean Miller\nmd: markdown\nht: hypertext","cursor":"on button","screen":"commonplace/Expanded · sel none · toolbar off · opened shortcuts · rows none · html · corner [whatever stood]"}
+⌃⌘S in a tab localStorage was always refused: {"blocked":{"rows":["Shortcuts could not be read — reload."],"editor":false,"focused":"search-input"},"cursor":"at the end","screen":"commonplace/Expanded · sel none · toolbar off · opened none · rows none · html · corner [whatever stood]"}
 == bookmarks
 bookmarks: arrived at 2026-09-06: {"cursor":"at a line's start"}
 ⌃⌘B on a day: {"rows":["No bookmarks yet."],"foot":"Press A to add bookmark for 2026-09-06","focused":"helppanel","cursor":"on section","screen":"2026-09-06 · sel none · toolbar off · opened bookmarks · rows none · html · corner [whatever stood]"}

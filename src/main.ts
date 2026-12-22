@@ -362,16 +362,36 @@ acts.goto = goRow;
 const SHORTCUTS_KEY = NS + "shortcuts";
 const sc = screen.shortcuts;
 let shortcuts: Shortcut[] = [];
+let shortcutsUnread = false;
+/* a table that cannot be read is not an empty one: what was listed stays
+   (pin: shortcuts › ⌃⌘S with localStorage refused since) */
+const readShortcuts = (): void => {
+  const kept = readRaw(SHORTCUTS_KEY);
+  shortcutsUnread = kept === undefined;
+  if (kept !== undefined) shortcuts = parseShortcuts(kept ?? "");
+};
+const noShortcuts = (): void => {
+  sc.rows = [];
+  sc.active = 0;
+  sc.empty = shortcutsUnread ? "Shortcuts could not be read — reload." : "No shortcuts yet — add some below.";
+  if (!shortcutsUnread && !sc.editing) showEditor(true);
+};
 const shortcutsError = alerts.owner();
 const renderShortcuts = (): void => {
-  if (!shortcuts.length) { sc.rows = []; sc.empty = "No shortcuts yet — add some below."; sc.active = 0; if (!sc.editing) showEditor(true); return; }
+  if (!shortcuts.length) { noShortcuts(); return; }
   sc.rows = filterShortcuts(shortcuts, sc.query);
   sc.empty = sc.rows.length ? "" : "No matches.";
   sc.active = 0;
 };
 const editorIdle = (): boolean => !sc.editing && !sc.dirty;
 const showEditor = (on: boolean): void => {
-  if (on && editorIdle()) sc.draft = readRaw(SHORTCUTS_KEY) || "";
+  if (on && editorIdle()) {
+    const kept = readRaw(SHORTCUTS_KEY);
+    /* an empty box here, saved, would replace the table that could not be
+       read (pin: shortcuts › Edit with localStorage refused) */
+    if (kept === undefined) { raise("shortcutsUnread"); return; }
+    sc.draft = kept ?? "";
+  }
   sc.editing = on;
 };
 /* WHERE THE KEYS WERE when a card opened or an act began: the window's
@@ -386,7 +406,7 @@ const openShortcuts = (): void => {
   overlay.open("shortcuts");
   /* read at each opening: another tab may have saved since (pin: shortcuts ›
      ⌃⌘S after another tab's save) */
-  shortcuts = parseShortcuts(readRaw(SHORTCUTS_KEY) || "");
+  readShortcuts();
   sc.query = "";
   sc.editing = false;
   renderShortcuts();
@@ -408,6 +428,7 @@ acts.shortcuts.save = () => {
   catch (e) { shortcutsError.raise("shortcutsNotSaved", { caught: e }); return; }
   shortcutsError.resolve();
   shortcuts = parseShortcuts(sc.draft);
+  shortcutsUnread = false;
   sc.dirty = false;
   renderShortcuts();
   raise("shortcutsSaved");

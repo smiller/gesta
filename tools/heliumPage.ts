@@ -24,6 +24,7 @@ declare global {
     __muts: { t: number; type: string; attr: string; on: string }[];
     __persistAsked: boolean;
     __clip: [Clipboard["write"], Clipboard["writeText"], Document["execCommand"]];
+    __storage?: PropertyDescriptor;
     __idb: [IDBObjectStore["put"], IDBObjectStore["add"]];
     showDirectoryPicker: (opts?: { mode?: "read" | "readwrite" }) => Promise<unknown>;
   }

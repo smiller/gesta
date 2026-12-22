@@ -103,3 +103,15 @@ links left in place.
   tab saves lists the new table at its next opening; and lines typed and not
   saved are kept over a reopening, so saving them replaces what the other tab
   saved.
+- 19:08 — The review, /code-review high a1ba8c4..HEAD: 127,975 tokens (2 input, 11,204 cache creation, 115,170 cache read, 1,599 output), one finding,
+  confirmed by reading and not yet fixed: at ⌃⌘S a storage that cannot be
+  read is taken for an empty table, dropping the shortcuts this tab had
+  listed. To do: only a table that was read replaces them, and the edit box
+  does not open by itself on one that was not. Whether Helium can refuse
+  storage to a page already open is not known.
+- 19:11 — The finding fixed (asked: yes), played failing first. A table that
+  cannot be read leaves the listed shortcuts standing; a tab that never read
+  one says "Shortcuts could not be read — reload."; the edit box opens on
+  neither, Edit saying so in an alert, and opens on the stored lines once
+  storage answers. Storage was refused by the step; whether Helium itself
+  does so to an open page is still not known.

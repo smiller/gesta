@@ -1,4 +1,4 @@
-import { section, page, A, R, S, log, go, wheelTo, setAnswer, rest, settled, saidText, keep, seed } from "./kit.ts";
+import { section, page, ctx, A, R, S, log, go, wheelTo, setAnswer, rest, settled, saidText, keep, seed } from "./kit.ts";
 
 section("shortcuts", async () => {
   /* shortcuts: ⌃⌘S with an empty table opens the editor; a table saved; a code typed and Enter inserts at the caret */
@@ -37,7 +37,33 @@ section("shortcuts", async () => {
   await page.keyboard.press("Enter");
   await rest(page);
   await log("ht typed and Enter", { panel: await R.shortcuts(page), text: await R.editorTextHead(page) });
+  await shortcutsUnread();
 });
+async function shortcutsUnread(): Promise<void> {
+  /* localStorage refused in a tab that has listed its shortcuts: they stay, and Edit opens no empty box; a tab that never read them says so, and opens none */
+  const refuse = (): void => { Object.defineProperty(window, "localStorage", { configurable: true, get(): never { throw new DOMException("site data blocked", "SecurityError"); } }); };
+  await page.evaluate(() => { window.__storage = Object.getOwnPropertyDescriptor(window, "localStorage"); });
+  await page.evaluate(refuse);
+  await page.keyboard.press("Control+Meta+s");
+  await rest(page);
+  await log("⌃⌘S with localStorage refused since", await R.shortcuts(page));
+  await page.click(S.shortcutsEdit);
+  await rest(page);
+  await log("Edit with localStorage refused", { ...(await R.shortcuts(page)), corner: await saidText() });
+  await page.evaluate(() => { Object.defineProperty(window, "localStorage", window.__storage!); });
+  await page.click(S.shortcutsEdit);
+  await rest(page);
+  await log("Edit, localStorage back", { draft: await page.inputValue(S.shortcutsEditor, { timeout: 1000 }) });
+  await page.keyboard.press("Escape");
+  const blocked = await ctx.newPage();
+  await blocked.addInitScript(refuse);
+  await blocked.goto(A.url("commonplace/Expanded"));
+  await A.waitEntry(blocked, "commonplace/Expanded", 8000);
+  await blocked.keyboard.press("Control+Meta+s");
+  await rest(blocked);
+  await log("⌃⌘S in a tab localStorage was always refused", { blocked: await R.shortcuts(blocked) });
+  await blocked.close();
+}
 section("bookmarks", async () => {
   /* bookmarks: ⌃⌘B on a day, A adds it, 1 jumps to it from elsewhere, a key given and typed, × deletes */
   await go("2026-09-06");

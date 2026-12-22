@@ -166,6 +166,7 @@ export const ALERTS = {
   noMarkdownMode: warning("no markdown mode here", "⌃⌘M in the reader."),
   pictureOneAtATime: warning("picture not pasted — one at a time; paste it again", "A picture pasted while the last one is still being read."),
   placeCursor: warning("place your cursor in the entry", "A shortcut, or a bookmark’s link, chosen with no cursor in the entry."),
+  shortcutsUnread: warning("shortcuts could not be read — reload", "Edit in the shortcuts panel while the browser’s storage cannot be read."),
   noShortcut: warning("no shortcut to insert", "Enter in the shortcuts panel with no row matching."),
   alreadyBookmarked: warning("already bookmarked", "A in the bookmarks panel on an entry already there."),
   bookmarksFull: warning("bookmarks full — delete one, or give one its own key", "A with nine numbered bookmarks."),
