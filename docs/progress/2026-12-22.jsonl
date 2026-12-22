@@ -45,3 +45,5 @@
 {"at":"2026-12-22T12:37","ev":"done","id":"U123","commits":["94ba3f8"]}
 {"at":"2026-12-22T12:37","ev":"done","id":"U124","commits":["94ba3f8"]}
 {"at":"2026-12-22T12:37","ev":"done","id":"U125","commits":["94ba3f8"]}
+{"at":"2026-12-22T12:51","ev":"done","id":"U126","commits":["84517ac"]}
+{"at":"2026-12-22T13:07","ev":"add","id":"S51","list":"S","title":"Journal links to Boethius no longer find their words","detail":"Asked: not asked; found by the link check over the whole backup on 2026-12-22. Why: most of the journal's links that open the page without lighting the quotation go to Boethius's Consolation, whose text changed in U68 on 2026-12-06. Done when: every such link lights its words, or the user says to leave them."}
