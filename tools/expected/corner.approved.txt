@@ -688,6 +688,10 @@ an entry opening on a grid: {"below":0,"cursor":"at a line's start","screen":"co
 the entry's top: arrived at commonplace/Para: {"cursor":"at a line's start"}
 markdown mode: {"below":0,"cursor":"at a line's start","screen":"commonplace/Para · sel none · toolbar off · opened none · rows none · markdown · corner [whatever stood]"}
 the Go to row open: {"below":0,"cursor":"on select","screen":"commonplace/Para · sel none · toolbar off · opened none · rows goto · html · corner [whatever stood]"}
+== choices that cannot be kept
+choices that cannot be kept: arrived at commonplace/Horace: {"cursor":"at a line's start"}
+Line numbering that cannot be kept: {"full":"line numbers not saved — storage full","refused":"line numbers not saved","kept":null,"cursor":"on select","screen":"commonplace/Horace · sel none · toolbar off · opened none · rows lines · html · corner [whatever stood]"}
+shortcuts that cannot be saved: {"full":"shortcuts not saved — storage full","refused":"shortcuts not saved","kept":null,"cursor":"on button","screen":"commonplace/Horace · sel none · toolbar off · opened shortcuts · rows none · html · corner [whatever stood]"}
 == a work in stanzas
 ⌃⌘R on three lines of a stanza: {"seeded":true,"lines":["[*Hávamál*, 76.1-3](…):","","> ::: stanza 76","> Deyr fé | Cattle die,","> deyja frændr | kinsmen die,","> deyr sjálfr it sama | the self dies likewise;","> :::"],"cursor":"selected 65","screen":"bookshelf/Havamal · sel 65 chars · toolbar on · opened none · rows none · html · corner [whatever stood]"}
 ⌃⌘R across two stanzas: {"lines":["[*Hávamál*, 76.4–77.4](…):","","> ::: verse 4","> en orðstírr | but the renown","> deyr aldregi | for the one who gets good fame","> hveim er sér góðan getr | dies never.","> :::","> ","> ::: stanza 77","> Deyr fé | Cattle die,","> deyja frændr | kinsmen die,","> deyr sjálfr it sama | the self dies likewise;","> ek veit einn | I know one thing","> :::"],"cursor":"selected 206","screen":"bookshelf/Havamal · sel 206 chars · toolbar on · opened none · rows none · html · corner [whatever stood]"}
@@ -918,3 +922,7 @@ error: two files here are the same entry (commonplace/Trip--Log.md and commonpla
 error: picture not saved r
 error: Couldn’t copy the link [*Links*](#commonplace/Links)
 error: cannot render commonplace/Undrawn a grid holds only cards; "loose" is not a card
+error: line numbers not saved — storage full QuotaExceededError: not kept
+error: line numbers not saved SecurityError: not kept
+error: shortcuts not saved — storage full QuotaExceededError: not kept
+error: shortcuts not saved SecurityError: not kept

@@ -9,6 +9,7 @@ import { parseMarkdown } from "../model/parse.ts";
 import { entryKey } from "./keys.ts";
 import { importTarget } from "./names.ts";
 import { entryDocs, filePath, type DocFile, type ImportFile, type UnreadDoc } from "./files.ts";
+import { isQuota } from "./local.ts";
 
 export interface ImportSink {
   setEntry(ekey: string, md: string): Promise<boolean>;
@@ -17,10 +18,6 @@ export interface ImportSink {
   writeError?(ekey: string): unknown;
 }
 class StorageFull extends Error {}
-const isQuota = (err: unknown): boolean => {
-  const e = err as { name?: string; inner?: { name?: string } } | null;
-  return e?.name === "QuotaExceededError" || e?.inner?.name === "QuotaExceededError";
-};
 export type Sidecars = Record<string, Uint8Array | null>;
 export type Outcome = "imported" | "skipped" | "failed";
 /* the sidecars one entry's text names: matched by the sidecar NAMES this

@@ -27,8 +27,10 @@ Red. Something went wrong; it stays until what caused it is resolved or it is cl
 | `picture not saved` | A pasted picture could not be stored, for another reason; a click copies the error. |
 | `the picture had nowhere to land — paste it again` | Another entry or the other view was opened, or the entry locked, while a pasted picture was being read or stored; or it could not be put in, and a click copies the error. |
 | `that picture couldn’t be read — try copying it as a PNG` | A pasted picture’s data could not be decoded. |
-| `line numbers not saved — storage full` | The choice in the Line numbering row (⌃⌘L opens it) could not be kept. |
-| `shortcuts not saved — storage full` | Save in the shortcuts panel could not write. Resolved by the next save that works. |
+| `line numbers not saved — storage full` | The choice in the Line numbering row (⌃⌘L opens it) could not be kept: the browser’s storage is full. Resolved by the next choice kept. |
+| `line numbers not saved` | The choice in the Line numbering row could not be kept, for another reason; a click copies the error. Resolved by the next choice kept. |
+| `shortcuts not saved — storage full` | Save in the shortcuts panel could not write: the browser’s storage is full. Resolved by the next save that works. |
+| `shortcuts not saved` | Save in the shortcuts panel could not write, for another reason; a click copies the error. Resolved by the next save that works. |
 | `bookmarks not saved` | A bookmark change could not be written: storage full, or the list kept is damaged. Resolved by the next write that lands. |
 | `Copy failed` | The copy button over a block: the block went, or the clipboard refused. |
 | `copy failed — see console` | A click on an alert whose words the clipboard refused. A click on it only closes it. |

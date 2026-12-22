@@ -133,3 +133,9 @@ links left in place.
     #bookspanel, none drawn by the app, found by listing every selector the
     steps ask for that nothing in src/ holds.
   - The whole Helium run reads as the approved copy, nothing approved.
+- 19:39 — S44 and S45 (asked), played failing first.
+  - S44: "storage full" is said only where the browser says so; any other
+    failed write of the shortcuts or the Line numbering choice reads
+    "shortcuts not saved", "line numbers not saved", as a picture's does.
+  - S45: the Line numbering error goes at the next choice kept. The choice's
+    storage is src/store/lineInterval.ts, out of main.ts.

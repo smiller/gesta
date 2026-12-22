@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { stored, readRaw, writeRaw } from "./local.ts";
+import { stored, readRaw, writeRaw, isQuota } from "./local.ts";
 
 const parse = (raw: string | null): string[] => { try { const v = JSON.parse(raw || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
 
@@ -27,6 +27,10 @@ test("readRaw: an absent key is null, a storage that throws is undefined — unr
   expect(readRaw("absent", mem)).toBe(null);
   const broken = () => { throw new Error("SecurityError"); };
   expect(readRaw("k", broken)).toBe(undefined);
+});
+test("isQuota: a full storage, bare or one in, and no other failure", () => {
+  const full = new DOMException("full", "QuotaExceededError");
+  expect([full, { name: "AbortError", inner: full }, new DOMException("blocked", "SecurityError"), new Error("QuotaExceededError"), null].map(isQuota)).toEqual([true, true, false, false, false]);
 });
 test("writeRaw: a value set, null removes, a storage that throws reports false without throwing", () => {
   const box: Record<string, string> = {};

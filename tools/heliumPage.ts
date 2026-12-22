@@ -25,6 +25,7 @@ declare global {
     __persistAsked: boolean;
     __clip: [Clipboard["write"], Clipboard["writeText"], Document["execCommand"]];
     __storage?: PropertyDescriptor;
+    __setItem?: Storage["setItem"];
     __idb: [IDBObjectStore["put"], IDBObjectStore["add"]];
     showDirectoryPicker: (opts?: { mode?: "read" | "readwrite" }) => Promise<unknown>;
   }

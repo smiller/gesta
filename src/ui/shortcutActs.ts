@@ -2,7 +2,7 @@ import type { Session } from "../session.ts";
 import type { Screen } from "./screen.svelte.ts";
 import type { ErrorOwner, Raise } from "../model/alertText.ts";
 import { parseShortcuts, filterShortcuts, type Shortcut } from "../store/shortcuts.ts";
-import { readRaw } from "../store/local.ts";
+import { isQuota, readRaw } from "../store/local.ts";
 import { NS } from "../store/keys.ts";
 import { stepped } from "./pickKeys.ts";
 
@@ -80,7 +80,7 @@ export function shortcutActs(d: ShortcutPanelDeps): ShortcutPanel {
     draft(v) { sc.draft = v; sc.dirty = true; },
     save() {
       try { storage().setItem(KEY, sc.draft); }
-      catch (e) { error.raise("shortcutsNotSaved", { caught: e }); return; }
+      catch (e) { error.raise(isQuota(e) ? "shortcutsNotSavedFull" : "shortcutsNotSaved", { caught: e }); return; }
       error.resolve();
       table = parseShortcuts(sc.draft);
       unread = false;

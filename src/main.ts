@@ -11,7 +11,8 @@ import type { Dir } from "./store/fsa.ts";
 import { failWhy, errText } from "./store/files.ts";
 import { said } from "./model/alertText.ts";
 import { startSession } from "./session.ts";
-import { readRaw, writeRaw, stored } from "./store/local.ts";
+import { stored } from "./store/local.ts";
+import { lineInterval } from "./store/lineInterval.ts";
 import { alertLog, carryLog, chordName, clickName, parseLog, type AlertEntry } from "./ui/alertLog.ts";
 import { placeArea } from "./ui/alertArea.ts";
 import { landingActs, windowPage, windowHand } from "./ui/landingActs.ts";
@@ -92,12 +93,8 @@ document.addEventListener("click", (e) => { lastAction = clickName(e.target inst
 const alerts = alertLedger(copyText, (kind, text) => logged.add({ page: current("entry") ?? "", action: lastAction, kind, text }));
 (window as unknown as { gesta: object }).gesta = { alerts: (): AlertEntry[] => { const log = logged.entries(); console.table(log); return log; } };
 const raise = alerts.raise;
-/* the Line numbering choice is kept in this browser, out of the entries, so
-   no backup carries it (pin: alerts and surfaces ›
-   Line numbering kept across a reload) */
-const LINES_KEY = NS + "lineinterval";
-const keptInterval = parseInt(readRaw(LINES_KEY) ?? "", 10);
-const screen = screenState(q.get("interval") !== null ? +q.get("interval")! : isNaN(keptInterval) || keptInterval < 0 ? 5 : keptInterval);
+const lines = lineInterval({ error: alerts.owner() });
+const screen = screenState(q.get("interval") !== null ? +q.get("interval")! : lines.kept());
 type WalkDir = "prev" | "next";
 function keepPicked(file: File): void {
   const p = alerts.progress("keepingBackup");
@@ -138,7 +135,7 @@ const masthead = mount(Masthead, { target: document.body, anchor: document.query
   /* the choice takes effect whether or not it could be kept: a failed
      write says so, and the select and the gutter agree */
   onInterval: (n: number) => {
-    if (!writeRaw(LINES_KEY, String(n))) raise("lineNumbersNotSaved", { caught: null });
+    lines.keep(n);
     screen.interval = n; acts.interval(n);
   },
   /* the row closed by its own label hands the keys back as ⌃⌘L does

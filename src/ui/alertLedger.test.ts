@@ -131,7 +131,7 @@ describe("an error", () => {
     const bookmarks = n.owner(), shortcuts = n.owner();
     bookmarks.raise("bookmarksNotSaved");
     shortcuts.raise("shortcutsNotSaved");
-    expect(n.state.error.text).toBe("shortcuts not saved — storage full");
+    expect(n.state.error.text).toBe("shortcuts not saved");
     shortcuts.resolve();
     expect(n.state.error).toMatchObject({ text: "bookmarks not saved", shown: true });
     shortcuts.raise("shortcutsNotSaved");
@@ -151,7 +151,7 @@ describe("an error", () => {
     fence.resolve();
     expect(n.state.error.text).toBe("bookmarks not saved");
     other.resolve();
-    expect(n.state.error).toMatchObject({ text: "shortcuts not saved — storage full", shown: true });
+    expect(n.state.error).toMatchObject({ text: "shortcuts not saved", shown: true });
   });
   it("an error with no owner goes only when closed; raised again in the same words it moves to the top, one of it", () => {
     const owned = n.owner();

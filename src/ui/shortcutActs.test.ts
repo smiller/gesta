@@ -11,10 +11,10 @@ const TABLE = "sig: Sean Miller\nmd: markdown";
 /* one browser's storage under any number of tabs */
 function browser(text: string | null) {
   const b = {
-    text, unreadable: false, full: false,
+    text, unreadable: false, failing: null as Error | null,
     storage: () => {
       if (b.unreadable) throw new Error("refused");
-      return { getItem: () => b.text, setItem: (_: string, v: string) => { if (b.full) throw new Error("full"); b.text = v; } };
+      return { getItem: () => b.text, setItem: (_: string, v: string) => { if (b.failing) throw b.failing; b.text = v; } };
     },
   };
   return b;
@@ -74,13 +74,15 @@ test("lines typed and not saved stand over a closing and an opening; saved, the 
   panel.edit();
   expect(sc.draft).toBe(TABLE);
 });
-test("a save lists what it stored and ends the last one's error; one that fails says so and keeps the lines and the list", () => {
+test("a save lists what it stored and ends the last one's error; one that fails says so, the storage full only when it is, and keeps the lines and the list", () => {
   const b = browser(TABLE), { sc, panel, said, codes } = tab(b);
   panel.open(); panel.edit(); panel.draft("new: one");
-  b.full = true;
-  panel.save();
-  expect([said.splice(0), codes(), sc.draft, b.text]).toEqual([["shortcutsNotSaved"], ["sig", "md"], "new: one", TABLE]);
-  b.full = false;
+  for (const [failing, id] of [[new DOMException("full", "QuotaExceededError"), "shortcutsNotSavedFull"], [new DOMException("blocked", "SecurityError"), "shortcutsNotSaved"]] as const) {
+    b.failing = failing;
+    panel.save();
+    expect([said.splice(0), codes(), sc.draft, b.text]).toEqual([[id], ["sig", "md"], "new: one", TABLE]);
+  }
+  b.failing = null;
   panel.save();
   expect([said, codes(), b.text]).toEqual([["resolved", "shortcutsSaved"], ["new"], "new: one"]);
 });

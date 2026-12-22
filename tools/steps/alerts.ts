@@ -434,3 +434,32 @@ const barAgainstAlerts = async () => { await settled(page); return page.evaluate
   const moved = parseFloat((document.querySelector("#editor") as HTMLElement).style.paddingTop) || 0;
   return toolbar && sel ? { selected: getSelection()!.toString(), clearOfAlerts: toolbar.top >= foot, overSelection: toolbar.bottom <= sel.top, textMoved: moved > 0 } : { shown: false };
 }); };
+section("choices that cannot be kept", async () => {
+  /* a Line numbering choice and a shortcuts save, the storage full and then refused: each says which, and the next kept takes its error down */
+  const failing = (name: string | null) => page.evaluate((name) => {
+    window.__setItem ??= Storage.prototype.setItem;
+    Storage.prototype.setItem = name === null ? window.__setItem : () => { throw new DOMException("not kept", name); };
+  }, name);
+  const standing = async () => (await R.standingText(page)) ?? null;
+  const choose = async (v: string) => { await setLines(v); await rest(page); return standing(); };
+  const save = async () => { await page.click(S.shortcutsSave); await rest(page); return standing(); };
+  await go("commonplace/Horace");
+  await page.keyboard.press("Control+Meta+l");
+  await rest(page);
+  await failing("QuotaExceededError");
+  const full = await choose("10");
+  await failing("SecurityError");
+  const refused = await choose("1");
+  await failing(null);
+  await log("Line numbering that cannot be kept", { full, refused, kept: await choose("5") });
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+Meta+s");
+  await rest(page);
+  await page.fill(S.shortcutsEditor, "sig: Sean Miller");
+  await failing("QuotaExceededError");
+  const fullSave = await save();
+  await failing("SecurityError");
+  const refusedSave = await save();
+  await failing(null);
+  await log("shortcuts that cannot be saved", { full: fullSave, refused: refusedSave, kept: await save() });
+});

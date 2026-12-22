@@ -7,11 +7,18 @@ const browser = (): Storage_ => localStorage;
 export function readRaw(key: string, storage: () => Pick<Storage, "getItem"> = browser): string | null | undefined {
   try { return storage().getItem(key); } catch { return undefined; }
 }
-/* false when it could not be written: reaching localStorage throws where
+/* a full storage, told from every other failure; a failed transaction holds
+   it one in (pin: local.test › isQuota) */
+export const isQuota = (err: unknown): boolean => {
+  const e = err as { name?: string; inner?: { name?: string } } | null;
+  return e?.name === "QuotaExceededError" || e?.inner?.name === "QuotaExceededError";
+};
+/* why it could not be written, or null: reaching localStorage throws where
    site data is blocked (pin: local.test › writeRaw: a value set) */
-export function writeRaw(key: string, value: string | null, storage: () => Storage_ = browser): boolean {
-  try { const s = storage(); if (value === null) s.removeItem(key); else s.setItem(key, value); return true; } catch { return false; }
+export function writeFailure(key: string, value: string | null, storage: () => Storage_ = browser): { caught: unknown } | null {
+  try { const s = storage(); if (value === null) s.removeItem(key); else s.setItem(key, value); return null; } catch (caught) { return { caught }; }
 }
+export const writeRaw = (key: string, value: string | null, storage?: () => Storage_): boolean => writeFailure(key, value, storage) === null;
 /* a per-browser convenience lost is not a failure
    (pin: local.test › stored: a storage that throws) */
 export function stored<T>(key: string, parse: (raw: string | null) => T, storage: () => Pick<Storage, "getItem" | "setItem"> = browser): { read(): T; write(next: (s: T) => T): void } {
