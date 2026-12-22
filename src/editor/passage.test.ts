@@ -46,7 +46,7 @@ const verse = parseMarkdown("# Book 1\n\n::: verse\n**SPEAKER**\nOf man's first 
 
 test("a single-column passage quotes whole rows as its own fence numbered from the first quoted line, the stanza gap kept, apparatus and prose left out of the count", () => {
   const [a, b] = span(verse, "Of that forbidden", "and all our woe,");
-  expect(quote(verse, a, b)).toBe("> ::: verse 2\n> Of that forbidden tree, whose mortal taste\n> \n> Brought death into the World, and all our woe,\n> :::");
+  expect(quote(verse, a, b)).toBe("> ::: verse 2\n> **SPEAKER**\n> Of that forbidden tree, whose mortal taste\n> \n> Brought death into the World, and all our woe,\n> :::");
 });
 
 test("a passage quoted from a dual-language block is a dual-language fence numbered from its first line, each quoted row keeping its sentence", () => {
@@ -271,3 +271,25 @@ test("Ref (all) is not offered where ⌃⌘R refuses: a selection inside a margi
   expect(offered(doc, a, b)).toBe(false);
 });
 
+const SCENE = parseMarkdown("::: verse 60\n**BANQUO**\nThe harvest is your own.\n\n**DUNCAN**\n⟨…⟩My plenteous joys,\n*Aside*\nWanton in fulness, seek to hide themselves\nIn drops of sorrow.\n*Exit*\n\n**1**\nSavage I was sitting\nin my house.\n:::");
+test("a passage begun inside a speech opens with its speaker's row, uncounted; one that takes in a speaker before its first line gains none", () => {
+  const from = (needle: string, end?: string): string => quote(SCENE, ...span(SCENE, needle, end));
+  expect(from("seek to hide", "drops")).toBe("> ::: verse 61\n> **DUNCAN**\n> seek to hide themselves\n> In drops\n> :::");
+  expect(from("My plenteous", "joys")).toBe("> ::: verse 60\n> **DUNCAN**\n> ⟨…⟩My plenteous joys\n> :::");
+  // a direction inside the speech stays under its speaker
+  expect(from("Aside", "fulness")).toBe("> ::: verse 61\n> **DUNCAN**\n> *Aside*\n> Wanton in fulness\n> :::");
+  // two speeches: the first's speaker is added, the second's is its own
+  expect(from("harvest", "plenteous joys")).toBe("> ::: verse 60\n> **BANQUO**\n> harvest is your own.\n> \n> **DUNCAN**\n> ⟨…⟩My plenteous joys\n> :::");
+  expect(from("DUNCAN", "plenteous")).toBe("> ::: verse 60\n> **DUNCAN**\n> ⟨…⟩My plenteous\n> :::");
+  expect(from("Exit")).not.toContain("DUNCAN");
+});
+test("a bold number over verse names no speaker, nor does the speaker above it reach past it", () => {
+  expect(quote(SCENE, ...span(SCENE, "in my", "house"))).toBe("> ::: verse 64\n> in my house\n> :::");
+});
+test("a passage begun inside a speech of a paired play names the speaker in both columns, and its translation alone in the translation's", () => {
+  const play = "**Ros.** | **Rosina.**\nUna voce poco fa | A voice just now\nqui nel cor mi risuonò | echoed in my heart\n:::";
+  const dual = parseMarkdown("::: dual-language\n" + play), facing = parseMarkdown("::: verse 1 1\n" + play);
+  expect(quote(dual, ...span(dual, "qui nel", "risuonò"))).toBe("> ::: dual-language 2\n> **Ros.** | **Rosina.**\n> qui nel cor mi risuonò | echoed in my heart\n> :::");
+  const p = passageAt(facing, ...span(facing, "echoed", "heart"));
+  expect("refused" in p ? p : quotation(p, {})).toEqual({ text: "> ::: verse 2\n> **Rosina.**\n> echoed in my heart\n> :::" });
+});

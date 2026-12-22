@@ -252,9 +252,9 @@ test("referencePayload: the link line with the range and the highlight, the pass
   const out = referencePayload(state(verse, a, b), { date: "bookshelf", tag: "Milton, John/Paradise Lost/Book 1" }, journal);
   expect(out).toMatchObject({ text:
     "[Milton, *Paradise Lost*, 1.2-3](#bookshelf/Milton%2C%20John/Paradise%20Lost/Book%201?h=forbidden%20tree%2C%20whose%20mortal%20taste%20Brought%20death):\n\n" +
-    "> ::: verse 2\n> forbidden tree, whose mortal taste\n> \n> Brought death\n> :::" });
+    "> ::: verse 2\n> **SPEAKER**\n> forbidden tree, whose mortal taste\n> \n> Brought death\n> :::" });
   /* the parts the rich flavour is built from ride beside the text */
-  expect(out).toMatchObject({ label: "Milton, *Paradise Lost*, 1.2-3", url: "#bookshelf/Milton%2C%20John/Paradise%20Lost/Book%201?h=forbidden%20tree%2C%20whose%20mortal%20taste%20Brought%20death", passage: "> ::: verse 2\n> forbidden tree, whose mortal taste\n> \n> Brought death\n> :::" });
+  expect(out).toMatchObject({ label: "Milton, *Paradise Lost*, 1.2-3", url: "#bookshelf/Milton%2C%20John/Paradise%20Lost/Book%201?h=forbidden%20tree%2C%20whose%20mortal%20taste%20Brought%20death", passage: "> ::: verse 2\n> **SPEAKER**\n> forbidden tree, whose mortal taste\n> \n> Brought death\n> :::" });
   expect(referencePayload(state(verse, a, a), { date: "bookshelf", tag: "x" }, journal)).toEqual({ refused: "select" });
   /* the highlight carries the words the passage quotes */
   const [c, d] = span(verse, "orbidden", "Brought de");

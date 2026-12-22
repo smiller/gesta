@@ -462,13 +462,23 @@ function lineQuote(row: Node): string {
 }
 /* a stanza's own count is its stanza's, so a run from inside one quotes as lines */
 const quotesAsFence = (c: BlockRun): boolean => c.paired || (c.block.type === N.verse && c.block.attrs.stanza == null);
+/* the speaker of a passage begun inside a speech: the bold row last above
+   its first line. A bold number is a section's, and names no one (pin:
+   passage.test › a bold number over verse) */
+function speakerAbove(doc: Node, covered: Unit[]): Node | null {
+  const first = covered.find((u) => u.kind !== "stage");
+  if (first?.kind !== "line") return null;
+  const row = blockUnits(doc.nodeAt(first.blockPos)!, first.blockPos, 0).filter((u) => u.kind === "speaker" && u.pos < first.pos).pop()?.node;
+  return row && /\p{L}/u.test(row.textContent) ? row.copy(dropPageLabels(row.content)) : null;
+}
 interface KeptRun { c: BlockRun; kept: Node[]; first: number }
 function keptRun(p: Quoting, units: Unit[]): KeptRun {
   const blockPos = units[0].blockPos, block = p.doc.nodeAt(blockPos)!, rows = rowsAt(block, blockPos);
   const c: BlockRun = { p, units, block, blockPos, rows, paired: units.some((u) => u.node.type === N.pair) };
   const first = widened(c, rows.findIndex((r) => r.pos === units[0].pos), -1);
   const last = widened(c, rows.findIndex((r) => r.pos === units[units.length - 1].pos), 1);
-  const run: Node[] = [];
+  const speaker = speakerAbove(p.doc, units);
+  const run: Node[] = speaker ? [speaker] : [];
   for (let i = first; i <= last; i++) {
     const row = runRow(c, i);
     if (row) run.push(row);
@@ -565,7 +575,9 @@ function translationPassage({ doc, from, to, lines }: Passage, blocks: Block[]):
   if (!units.length) return null;
   const c: TranslationRun = { doc, from, to, units, rows: [], lastLine: 0 };
   for (const block of blocks) translationRows(c, block);
-  return quoted([N.verse.create({ start: units[0].line }, c.rows)]);
+  const speaker = speakerAbove(doc, units);
+  const rows = speaker?.type === N.pair ? [N.line.create(null, speaker.child(1).content), ...c.rows] : c.rows;
+  return quoted([N.verse.create({ start: units[0].line }, rows)]);
 }
 function refusalOver(p: Passage): Refusal | null {
   const { doc, from, to } = p;

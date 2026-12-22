@@ -107,15 +107,10 @@ export function referenceAt(index: ShelfIndex, key: string, range: { from: numbe
 const holds = (s: Shelved, first: number, last: number): boolean => first >= 0 && last >= first && last < s.units.length;
 /* a passage named by its entry and its first and last rows by place, a
    speaker's row among them */
-export function referenceOf(index: ShelfIndex, run: { key: string; first: number; last: number; speaker?: number } & Cut): Referred | { why: string } {
+export function referenceOf(index: ShelfIndex, run: { key: string; first: number; last: number } & Cut): Referred | { why: string } {
   const s = index.entries.find((e) => e.key === run.key);
   if (!s || !holds(s, run.first, run.last)) return { why: `${run.key} has no rows ${run.first}-${run.last}` };
-  const m = minted(index, s, run);
-  if (!("passage" in m) || run.speaker === undefined) return m;
-  /* the speaker's row heading a passage taken from inside the speech, as a row of it */
-  const [fence, ...rest] = m.passage.split("\n");
-  const passage = [fence, "> **" + s.units[run.speaker].node.textContent + "**", ...rest].join("\n");
-  return { ...m, text: m.text.replace(m.passage, passage), passage };
+  return minted(index, s, run);
 }
 /* `except`: the entry the lines stand in, never a quotation of itself */
 export function quotedFrom(index: ShelfIndex, lines: Quoted[], except?: string): Referred | { why: string } | null {
