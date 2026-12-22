@@ -133,3 +133,4 @@
 {"at":"2026-12-21T19:06","ev":"add","id":"A52","list":"A","title":"The batch review: /code-review at HIGH over a1ba8c4..HEAD","detail":"Asked: /code-review high a1ba8c4..HEAD, typed at 19:06. Why: CLAUDE.md's batch review, owed when a batch touches a DOM seam or closes a phase. Done when: its findings land in one fix commit and its cost is recorded in the plan."}
 {"at":"2026-12-21T19:06","ev":"start","id":"A52"}
 {"at":"2026-12-21T19:09","ev":"start","id":"A52"}
+{"at":"2026-12-21T19:16","ev":"done","id":"A52","commits":["8396c72"],"note":"one finding, fixed; 127,975 tokens"}
