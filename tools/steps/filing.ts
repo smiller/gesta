@@ -1,4 +1,4 @@
-import { section, page, A, R, S, log, go, cursor, winY, saidText, setAnswer, prompts, landed, rest, waitForSaid } from "./kit.ts";
+import { section, page, A, R, S, log, go, writeAll, cursor, winY, saidText, setAnswer, prompts, landed, rest, waitForSaid } from "./kit.ts";
 import { waitShown, waitState } from "../adapters/waits.ts";
 import { said, markSaid } from "../adapters/said.ts";
 
@@ -200,6 +200,7 @@ section("losing nothing", async () => {
   await typedIntoEntryImport();
   await storeThatNeverAnswers();
   await addressesAsTheLoadFails();
+  await dayBeforeTheLoadEnds();
 });
 async function fenceWordsBothViews(): Promise<void> {
   await go("commonplace/Kept");
@@ -315,4 +316,32 @@ async function addressesAsTheLoadFails(): Promise<void> {
   await rest(failing);
   await log("launched at a tag with no row, the load failing", await shown());
   await failing.close();
+}
+/* a day holding text, followed to while the whole read is held: shown, left
+   untouched, and typed into */
+async function dayBeforeTheLoadEnds(): Promise<void> {
+  const DAY = "2026-08-30", text = "A day already written.";
+  const followed = async (): Promise<void> => {
+    await writeAll({ [DAY]: text + "\n" });
+    await page.goto("about:blank");
+    await page.goto(A.url("commonplace/Horace", "warm=slow"));
+    await A.waitEntry(page, "commonplace/Horace", 5000);
+    await page.evaluate((d) => { location.hash = "#" + d; }, DAY);
+    await A.waitEntry(page, DAY, 5000);
+  };
+  const leftThenStored = async (): Promise<string | null> => {
+    await page.goto("about:blank");
+    await go("commonplace/Horace");
+    return A.stored(page, DAY);
+  };
+  await followed();
+  const shown = await page.evaluate(textStart, S.editor);
+  await A.waitWarm(page);
+  await log("a day followed before the load ends", { shown, left: await leftThenStored() });
+  await followed();
+  await R.caretAfter(page, text, text.length);
+  await page.keyboard.type(" More.");
+  await A.waitWarm(page);
+  await landed(page, 1500);
+  await log("typed into a day followed before the load ends", { stored: await leftThenStored() });
 }

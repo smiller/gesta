@@ -505,7 +505,7 @@ if (READER) wrote.then(loadWatch.start); else loadWatch.start();
 primed.then(held).then(() => layer.warm()).then(() => loadWatch.landed(layer)).then(afterLoad({ layer, pictures: pictureMoves(images), kept: [(moved) => kept.relocate({ moved })], readOnly: READER }))
   /* what is typed as an address waits is written before it opens (pin:
      entries left and renamed › typed as an address waits for the warm) */
-  .then((migrated) => session.save.flush().then(() => migrated)).then((migrated) => {
+  .then(() => session.save.flush()).then(() => {
   const unanswered = !opened || session.hashDeferred;
   if (layer.storeReadFailed) {
     stage("fail"); publish("store", "failed: " + layer.storeReadError);
@@ -521,8 +521,9 @@ primed.then(held).then(() => layer.warm()).then(() => loadWatch.landed(layer)).t
      changes it: the masthead lists, and whether a contents page folds (pin:
      places › the warm landed) */
   if (unanswered) session.openHash(); else { refreshMasthead(); session.refreshFolds(); }
-  /* an entry opened before the migration shows the links it rewrote */
-  if (migrated) session.refresh();
+  /* an entry opened before the migration shows the links it rewrote, and one
+     whose row came in with the load what it holds */
+  session.refresh();
   reanswerOpen();
   landing.replayOwed();
   index.build();

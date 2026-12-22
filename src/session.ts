@@ -275,7 +275,9 @@ export function startSession(opts: SessionOptions): Session {
     const asked = location.hash;
     const still = (): boolean => hashDeferred && location.hash === asked;
     const then = (): void => { if (still()) save.leave(() => { if (still()) openAddress(true); }); };
-    layer.primeEntry(want).then(then, then);
+    /* a read refused while the whole is being read proves no row absent: the
+       load's end answers the address */
+    layer.primeEntry(want).then(then, () => { if (loadState(layer) !== "loading") then(); });
   }
   const primedOrWarm = (want: string): boolean => layer.warmed || want in layer.cache;
   function primeBeforeWarm(want: string): void {
@@ -297,7 +299,6 @@ export function startSession(opts: SessionOptions): Session {
     history.replaceState(null, "", entryHash(current.date, current.tag));
     if (!surface.current) open(current.date, current.tag);
   }
-  const unreadOnceLoaded = (want: string): boolean => loadState(layer) !== "loading" && !(want in layer.cache);
   function takeStandingAddress(): void {
     const there = standingAddress(Object.keys(layer.cache), asAddress(location.hash));
     if (there) history.replaceState(null, "", there);
@@ -306,9 +307,11 @@ export function startSession(opts: SessionOptions): Session {
      blank: its own row is primed, and failing that the warm answers
      (pin: places › a contents link clicked before the warm)
      (pin: entries left and renamed › a tagged entry's address in other capitals, before the warm) */
-  const awaitsWarm = (h: ReturnType<typeof hashParts>, want: string): boolean => !!h.tag && loadState(layer) === "loading" && !(want in layer.cache);
-  /* ONCE THE LOAD HAS ENDED an address the cache lacks is read from the store
-     first: another window may have written it since, or the load failed
+  const awaitsWarm = (h: ReturnType<typeof hashParts>): boolean => !!h.tag && loadState(layer) === "loading";
+  /* A DAY, OR ANY ADDRESS ONCE THE LOAD HAS ENDED, that the cache lacks is read
+     from the store first: a day drawn blank before its row was in was saved
+     blank over it (pin: losing nothing › a day followed before the load ends),
+     another window may have written an entry since the load, or the load failed
      (pin: losing nothing › a link followed once the load failed)
      (pin: bookmarks from another window › its row's commonplace opened from the first).
      A read answers only while its own address is still the one asked
@@ -317,10 +320,10 @@ export function startSession(opts: SessionOptions): Session {
      before the open (pin: entrySave.test › leaving writes the waiting
      edit before it goes on) */
   function readFirst(h: ReturnType<typeof hashParts>, want: string, primed: boolean): boolean {
-    if (awaitsWarm(h, want)) { primeBeforeWarm(want); return true; }
-    if (primed || !unreadOnceLoaded(want)) return false;
-    readThenOpen(want);
-    return true;
+    if (want in layer.cache) return false;
+    if (awaitsWarm(h)) { primeBeforeWarm(want); return true; }
+    if (!primed) readThenOpen(want);
+    return !primed;
   }
   function openAddress(primed: boolean): void {
     hashDeferred = false;
