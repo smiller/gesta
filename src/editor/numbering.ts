@@ -60,7 +60,7 @@ export function whollyIn(row: Node, mark: MarkType): boolean {
 /* bold first: a row bold and italic both is a speaker (pin: numbering.test
    › a wholly bold-italic row is a speaker) */
 const declaredLine = (row: Node): boolean => row.attrs.kind === "line" || row.attrs.kind === "cont" || !!row.attrs.label;
-function rowKind(row: Node): UnitKind {
+export function rowKind(row: Node): UnitKind {
   if (declaredLine(row)) return "line";
   if (whollyIn(row, schema.marks.strong)) return "speaker";
   if (whollyIn(row, schema.marks.em)) return "stage";

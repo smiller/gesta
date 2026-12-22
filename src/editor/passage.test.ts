@@ -89,6 +89,23 @@ test("a passage begun on an opening mark that ends its line starts on the next l
   const doc = parseMarkdown("::: verse\nAnd then he cried, “\nO soul, still in\n:::");
   expect(words(doc, span(doc, "cried,")[1], span(doc, "O soul")[1])).toBe("O soul");
 });
+test("a passage begun on a « set off by a space keeps it, as one begun on the word after it does; a « that closes is no part of the next word", () => {
+  const doc = parseMarkdown("::: verse\n« Ballade du duel »\nIl dit : « Bonjour\n«\u00a0Non\u00a0»\n»Hallo« sagte er\n:::");
+  expect(words(doc, ...span(doc, "« Ballade", "duel"))).toBe("« Ballade du duel");
+  expect(words(doc, ...span(doc, "Ballade", "duel"))).toBe("« Ballade du duel");
+  expect(words(doc, ...span(doc, "Bonjour"))).toBe("« Bonjour");
+  expect(words(doc, ...span(doc, "Non"))).toBe("«\u00a0Non");
+  expect(words(doc, ...span(doc, "sagte", "er"))).toBe("sagte er");
+});
+test("a line quoted by its italic or bold words alone is still a line; a direction and a speaker stay what they are", () => {
+  const doc = parseMarkdown("::: verse 7\n**KEATS**\n“*In the wide sea there lives*\nShe *sang* **aloud**\n*Exit singing*\n:::");
+  expect(quote(doc, ...span(doc, "the wide", "lives"))).toBe("> ::: verse 7\n> **KEATS**\n> ⟨line⟩*the wide sea there lives*\n> :::");
+  expect(quote(doc, ...span(doc, "aloud"))).toBe("> ::: verse 8\n> **KEATS**\n> ⟨line⟩**aloud**\n> :::");
+  expect(quote(doc, ...span(doc, "singing"))).toBe("> ::: verse 9\n> *singing*\n> :::");
+  expect(quote(doc, ...span(doc, "“", "lives"))).toBe("> ::: verse 7\n> **KEATS**\n> “*In the wide sea there lives*\n> :::");
+  const mixed = parseMarkdown("::: verse\n“*In the wide sea*\n:::\n\nAnd prose");
+  expect(quote(mixed, ...span(mixed, "wide", "prose"))).toContain("⟨line⟩*wide sea*");
+});
 test("a paired block copies as its own fence inside the quotation, numbered from the first quoted line", () => {
   const doc = parseMarkdown("::: verse\nMaecenas atavis | Maecenas, descended\nedite regibus | of kings\no et praesidium | my bulwark\n:::");
   const [a, b] = span(doc, "regibus", "bulwark");

@@ -1,8 +1,8 @@
-import { Fragment, type Node, type ResolvedPos } from "prosemirror-model";
+import { Fragment, Slice, type Node, type ResolvedPos } from "prosemirror-model";
 import { Selection } from "prosemirror-state";
 import { schema } from "../model/schema.ts";
 import { serializeMarkdown } from "../model/serialize.ts";
-import { blockUnits, fenceAt, paragraphOf, drawsInk, whollyIn, renumbered, type Unit, type Side } from "./numbering.ts";
+import { blockUnits, fenceAt, paragraphOf, drawsInk, whollyIn, rowKind, renumbered, type Unit, type Side } from "./numbering.ts";
 import { quotePrefix } from "../model/grammar.ts";
 import { dropPageLabels } from "./copy.ts";
 
@@ -360,12 +360,16 @@ const inWord = (ch: string): boolean => /[\p{L}\p{N}’'-]/u.test(ch);
 const opening = (ch: string): boolean => /[“‘«(\[]/.test(ch);
 const textOf = (n: Node): string => n.textBetween(0, n.content.size, undefined, "￼");
 const midWord = (t: string, i: number): boolean => i > 0 && i < t.length && inWord(t[i - 1]) && inWord(t[i]);
-const opensWord = (t: string, i: number): boolean => opening(t[i]) && inWord(t[i + 1] ?? "");
+/* French sets a « off by a space. The same mark after a letter or a stop
+   closes, as in German (pin: passage.test › a passage begun on a « set off) */
+const spacedMark = (t: string, i: number): boolean => t[i] === "«" && /^\s[\p{L}\p{N}]/u.test(t.slice(i + 1, i + 3)) && !/\S/.test(t[i - 1] ?? "");
+const opensWord = (t: string, i: number): boolean => (opening(t[i]) && inWord(t[i + 1] ?? "")) || spacedMark(t, i);
 const passedAtStart = (t: string, i: number): boolean => i < t.length && !inWord(t[i]) && !opensWord(t, i);
 const markBefore = (t: string, i: number): boolean => i > 0 && i < t.length && opening(t[i - 1]) && inWord(t[i]);
 function startIndex(t: string, i: number): number {
   while (midWord(t, i)) i--;
   while (passedAtStart(t, i)) i++;
+  if (spacedMark(t, i - 2)) return i - 2;
   return markBefore(t, i) ? i - 1 : i;
 }
 const passedAtEnd = (ch: string): boolean => /\s/.test(ch) || opening(ch);
@@ -625,13 +629,26 @@ function passageOver(doc: Node, from: number, to: number): Passage {
   const blocks = (): Block[] => (held ??= blocksOf(doc, lines));
   return { doc, from, to, facing: facingRun(doc, from, to), lines, blocks, halves: (u) => halvesInked(u, from, to) };
 }
+/* a counted line the passage starts or ends inside, its words quoted all
+   italic or bold, is declared a line: they read as a direction or a speaker,
+   and it lost its number (pin: passage.test › a line quoted by its italic) */
+const countedByItsWords = ($at: ResolvedPos): boolean =>
+  $at.parent.type === N.line && $at.node(-1).type === N.verse && $at.node(-1).attrs.stanza == null && !$at.parent.attrs.kind && rowKind($at.parent) === "line";
+function declaredAt(doc: Node, at: number, from: number, to: number): Node {
+  const $at = doc.resolve(at), row = $at.parent;
+  if (!countedByItsWords($at)) return doc;
+  const pos = $at.before();
+  if (rowKind(row.copy(partOf(row, pos, from, to))) === "line") return doc;
+  return doc.replace(pos, pos + row.nodeSize, new Slice(Fragment.from(N.line.create({ ...row.attrs, kind: "line" }, row.content)), 0, 0));
+}
 /* the selection widened to the Latin a sentence stands beside, then to whole
    words: punctuation alone puts no row in (pin: pairMarks.test › punctuation
    alone puts no row in); the refusals read those words, not the selection as
    made (pin: reference.test › a passage begun at the end of one verse block's) */
 export function passageAt(doc: Node, from: number, to: number): Passage | { refused: Refusal } {
   if (from >= to) return { refused: "select" };
-  const p = passageOver(doc, ...wordEdges(doc, ...sentenceRange(doc, from, to)));
+  const [a, b] = wordEdges(doc, ...sentenceRange(doc, from, to));
+  const p = passageOver(declaredAt(declaredAt(doc, a, a, b), b, a, b), a, b);
   const refused = refusalOver(p);
   return refused ? { refused } : p;
 }
