@@ -148,7 +148,7 @@ async function letteredLineGutter(): Promise<void> {
   await log("⌃⌘R on a lettered line", { lines: await R.clipboardLines(page) });
   await open();
 }
-const LINES = ".page-lines select, #pagelines select";
+const LINES = ".page-lines select";
 const setLines = (v: string) => page.evaluate(([s, v]) => { const e = document.querySelector(s); if (!e) return false; e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); return true; }, [LINES, v]);
 async function linkLetteredLine(): Promise<void> {
   await page.locator("#editor a", { hasText: "To the letter" }).first().click();

@@ -310,8 +310,8 @@ async function enterListItemS(): Promise<void> {
   await write("commonplace/Quoted Table", "> quoted text\n>\n> | a | b |\n> | - | - |\n> | 1 | 2 |\n");
   await caretAt("1", 1);
 }
-const numbers = () => page.evaluate(() => [...document.querySelectorAll("#editor .ln.shown, #page .ln.shown")].filter((r) => getComputedStyle(r, "::before").content.replace(/"/g, "") !== "none").map((r) => r.dataset.line + ":" + r.textContent.trim().slice(0, 10)).join(" "));
-const listNumbers = () => page.evaluate(() => [...document.querySelectorAll("#editor ol li, #page ol li")].map((li) => li.getAttribute("value") ?? "·").join(" ") + " (start " + (document.querySelector("#editor ol, #page ol")?.getAttribute("start") ?? "1") + (document.querySelector("#editor ol, #page ol")?.reversed ? ", reversed" : "") + ")");
+const numbers = () => page.evaluate(() => [...document.querySelectorAll("#editor .ln.shown")].filter((r) => getComputedStyle(r, "::before").content.replace(/"/g, "") !== "none").map((r) => r.dataset.line + ":" + r.textContent.trim().slice(0, 10)).join(" "));
+const listNumbers = () => page.evaluate(() => [...document.querySelectorAll("#editor ol li")].map((li) => li.getAttribute("value") ?? "·").join(" ") + " (start " + (document.querySelector("#editor ol")?.getAttribute("start") ?? "1") + (document.querySelector("#editor ol")?.reversed ? ", reversed" : "") + ")");
 async function tabTableQuote(): Promise<void> {
   await page.keyboard.press("Tab");
   await rest(page);

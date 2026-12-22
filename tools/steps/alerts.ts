@@ -18,7 +18,7 @@ async function chordWithCapsLock(): Promise<void> {
   /* the key as Caps Lock spells it: a press with ⌘ held reaches the page lower-cased */
   await page.evaluate(() => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "K", code: "KeyK", ctrlKey: true, metaKey: true, bubbles: true, cancelable: true })));
   await rest(page);
-  await log("⌃⌘K with Caps Lock", { searchOpen: await page.evaluate(() => { const d = document.querySelector(".page-search, #pagesearch"); return !!d && (d.tagName === "DETAILS" ? d.open : !d.hidden); }) });
+  await log("⌃⌘K with Caps Lock", { searchOpen: await page.evaluate(() => { const d = document.querySelector(".page-search"); return !!d && (d.tagName === "DETAILS" ? d.open : !d.hidden); }) });
   await page.keyboard.press("Escape");
   await page.goto(A.url("").replace(/#$/, ""));
   await waitState(page, { name: "entry", ms: 2000 }, () => location.hash.length > 1);
@@ -40,7 +40,7 @@ async function lineNumberingKeptAcross(): Promise<void> {
   await rest(page);
   await setLines("5");
 }
-const LINES = ".page-lines select, #pagelines select";
+const LINES = ".page-lines select";
 const setLines = (v: string) => page.evaluate(([s, v]) => { const e = document.querySelector(s); if (!e) return; e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); }, [LINES, v]);
 async function importRefusedFilesOnly(): Promise<void> {
   await rest(page);
@@ -168,7 +168,7 @@ async function shortcutWithNoCursor(before: string): Promise<void> {
   await A.waitWarm(page);
   await go("commonplace/Horace");
   await view(false);
-  await page.click(".page-title, #pagetitle, .site-head, header", { timeout: 1000 }).catch(() => {});
+  await page.click(".site-head", { timeout: 1000 }).catch(() => {});
   await page.evaluate(() => { const h = document.querySelector(".site-head, header"); if (h) { const r = document.createRange(); r.selectNodeContents(h); r.collapse(true); const s = document.getSelection(); s.removeAllRanges(); s.addRange(r); } });
   await page.keyboard.press("Control+Meta+s");
   await rest(page);
@@ -228,20 +228,20 @@ async function bookmarkLinkInMarkdownMode(): Promise<void> {
   await warmed(slow);
   await log("Search opened before the warm", { loading, rows: await slow.evaluate((s) => document.querySelectorAll(s + ".hit, " + s + ":not(.empty)").length > 0, S.searchRows) });
   /* the Go to row and the bookshelf, each opened on a fresh slow launch with the keys left in it */
-  const options = () => slow.evaluate(() => [...document.querySelectorAll(".page-goto select, #pagegoto select")].reduce((n, s) => n + s.options.length, 0));
+  const options = () => slow.evaluate(() => [...document.querySelectorAll(".page-goto select")].reduce((n, s) => n + s.options.length, 0));
   await slow.goto(A.url("commonplace/Horace", "warm=slow&again=1"));
   await rest(slow);
   await openGotoRow(slow);
   await rest(slow);
   const gotoBefore = await options();
   await warmed(slow);
-  await log("Go to opened before the warm", { more: (await options()) > gotoBefore, focusInRow: await slow.evaluate(() => !!document.activeElement?.closest(".page-goto, #pagegoto")) });
-  const shelf = () => slow.evaluate(() => { const p = document.querySelector(".menu, #bookspanel"); return p ? p.querySelectorAll("a").length : -1; });
+  await log("Go to opened before the warm", { more: (await options()) > gotoBefore, focusInRow: await slow.evaluate(() => !!document.activeElement?.closest(".page-goto")) });
+  const shelf = () => slow.evaluate(() => { const p = document.querySelector(".menu"); return p ? p.querySelectorAll("a").length : -1; });
   await slow.goto(A.url("commonplace/Horace", "warm=slow&again=2"));
   await rest(slow);
   await slow.click(S.bookshelfOpener, { timeout: 2000 }).catch(() => {});
   await rest(slow);
-  await slow.evaluate(() => document.querySelector(".menu .menu-act, #bookspanel .menu-act")?.focus());
+  await slow.evaluate(() => document.querySelector(".menu .menu-act")?.focus());
   await slow.mouse.move(5, 700);
   const shelfBefore = await shelf();
   await warmed(slow);

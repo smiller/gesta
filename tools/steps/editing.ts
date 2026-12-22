@@ -89,7 +89,7 @@ async function quoteMarkOnLaterLine(): Promise<void> {
   await caretAt("see ", 4);
   await R.pasteText(page, "https://example.org/x");
   await rest(page);
-  await log("a bare URL pasted", { md: await stored(), links: await page.evaluate(() => document.querySelectorAll("#editor a, #page a").length) });
+  await log("a bare URL pasted", { md: await stored(), links: await page.evaluate(() => document.querySelectorAll("#editor a").length) });
   /* a bookmark to press: Links, added from its own card */
   await go("commonplace/Links");
   await page.keyboard.press("Control+Meta+b");
@@ -133,14 +133,14 @@ async function bookmarkLinkInCode(): Promise<void> {
 }
 async function whollyBoldItalicRow(): Promise<void> {
   await log("a wholly bold-italic row", await page.evaluate(() => {
-    const colour = (t: string) => { const w = document.createTreeWalker(document.querySelector("#editor .ProseMirror") || document.getElementById("page"), NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (n.data === t) return getComputedStyle(n.parentElement).color; return null; };
+    const colour = (t: string) => { const w = document.createTreeWalker(document.querySelector("#editor .ProseMirror"), NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (n.data === t) return getComputedStyle(n.parentElement).color; return null; };
     const king = colour("KING JOHN");
     return { king: king === colour("SPEAKER") ? "as the speaker" : king === colour("Stage direction") ? "as the stage direction" : king };
   }));
 }
 async function quotationInsideNote(): Promise<void> {
   await write("commonplace/Note Quote", "::: note\n> quoted in a note\n:::\n");
-  await log("a quotation inside a note", await page.evaluate(() => { const q = document.querySelector("#editor .note blockquote, #page .note blockquote"); if (!q) return { quote: null as string | null }; const cs = getComputedStyle(q); return { fill: cs.backgroundColor !== "rgba(0, 0, 0, 0)", rule: parseFloat(cs.borderLeftWidth) > 0 || getComputedStyle(q, "::before").content !== "none" }; }));
+  await log("a quotation inside a note", await page.evaluate(() => { const q = document.querySelector("#editor .note blockquote"); if (!q) return { quote: null as string | null }; const cs = getComputedStyle(q); return { fill: cs.backgroundColor !== "rgba(0, 0, 0, 0)", rule: parseFloat(cs.borderLeftWidth) > 0 || getComputedStyle(q, "::before").content !== "none" }; }));
   const box = "data:image/svg+xml;base64," + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="120"><rect width="300" height="120" fill="#ccc"/></svg>').toString("base64");
   await write("commonplace/Spacing", `early light:\n\n![](${box})\n\n~ ~\n\nA paragraph.\n\n> ::: verse 265\n> ye Elves of Hilles,\n> :::\n\n> ::: verse 197 265\n> auraeque | Ye Ayres\n> :::\n\n> A quoted paragraph.\n`);
   await waitState(page, { name: "picture", ms: 2000 }, () => [...document.querySelectorAll("#editor img:not(.ProseMirror-separator)")].every((i) => i.complete));
@@ -162,7 +162,7 @@ async function pictureGapsAndQuotation(): Promise<void> {
 }
 async function referenceBlockClicked(): Promise<void> {
   await write("commonplace/Reference Block", "::: reference\nby book, chapter, and paragraph\n:::\n\nafter\n");
-  await page.click("#editor .reference, #page .reference", { timeout: 2000 }).catch(() => {});
+  await page.click("#editor .reference", { timeout: 2000 }).catch(() => {});
   await rest(page);
   await page.keyboard.type("Q");
   await rest(page);
@@ -184,15 +184,13 @@ function pageWordBox(root: Element, m: Element): DOMRect | null {
   const i = t.data.search(/\S/), r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + 1);
   return r.getBoundingClientRect();
 }
-/* the middle of a marker's label: its gutter row's, or its own drop below the marker */
+/* the middle of a marker's label, dropped below the marker */
 function pageLabelMid(m: Element, word: DOMRect): number {
-  const gutter = [...document.querySelectorAll("#pagegutter > *")].find((l) => l.textContent.trim() === "p. " + m.getAttribute("data-page"));
-  if (gutter) { const g = gutter.getBoundingClientRect(); return g.top + g.height / 2; }
   const b = m.getBoundingClientRect();
   return b.top + (parseFloat(getComputedStyle(m, "::after").marginTop) || 0) + word.height / 2;
 }
 function labelsOffLeaf(): { markers: number; off: number } {
-  const root = document.querySelector("#editor .ProseMirror") || document.getElementById("page");
+  const root = document.querySelector("#editor .ProseMirror");
   const markers = [...root.querySelectorAll("[data-page]")];
   let off = 0;
   for (const m of markers) {
@@ -206,7 +204,7 @@ async function nearMissEntryLink(): Promise<void> {
   await caretAt("x", 1);
   await R.pasteText(page, " [near](#pagex)");
   await rest(page);
-  await log("a near-miss entry link pasted", { md: await stored(), links: await page.evaluate(() => document.querySelectorAll("#editor a, #page a").length) });
+  await log("a near-miss entry link pasted", { md: await stored(), links: await page.evaluate(() => document.querySelectorAll("#editor a").length) });
 }
 const between = async (a: string, b: string) => { await R.selectBetween(page, a, b); await rest(page); };
 const button = async (title: string) => { await page.evaluate((t) => document.querySelector(".fmt button[title='" + t + "']")?.click(), title); await rest(page); };

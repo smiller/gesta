@@ -209,8 +209,8 @@ section("sub-entries", async () => {
   setAnswer("Ideas");
   await A.act.create(page);
   await A.waitEntry(page, "2026-09-06/Ideas", 5000);
-  const onLeaf = await A.act.createOnLeaf(page);
-  await log("⌃⌘N on the tagged entry", onLeaf || { text: await saidText() });
+  await A.act.createOnLeaf(page);
+  await log("⌃⌘N on the tagged entry", { text: await saidText() });
   await log("⌃⌘N, Ideas typed", { entry: await A.entry(page), crumb: await R.crumb(page), tools: await R.tools(page) });
   await go("2026-09-06", 5000);
   await log("the day's body ends with the link, its tag bar lists it", { link: await R.lastLink(page), tags: await R.tags(page) });

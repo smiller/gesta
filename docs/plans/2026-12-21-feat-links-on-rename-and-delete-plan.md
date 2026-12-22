@@ -115,3 +115,21 @@ links left in place.
   neither, Edit saying so in an alert, and opens on the stored lines once
   storage answers. Storage was refused by the step; whether Helium itself
   does so to an open page is still not known.
+- 19:20 — The architecture run over S43's and A52's five files: 170,713 tokens
+  (2 input, 3,497 cache creation, 163,618 cache read, 3,596 output), three
+  candidates, none decided yet: 1 the shortcuts panel's acts and table as a
+  module beside the bookmarks' (Strong; set aside twice before, S43 and A52
+  having since added to the block), 2 one way for a step to refuse storage
+  or the clipboard, 3 the steps' leftovers of a second adapter (both Worth
+  exploring). Two bugs on the side list: S44, S45.
+- 19:30 — Candidates 1 and 3 built (asked: "fix 1 with 3 alongside"); 2 set
+  aside.
+  - 1: src/ui/shortcutActs.ts holds the panel's acts and its table, given its
+    storage, the session and the panel, as the bookmarks' acts are; one
+    module, the table having one caller. main.ts 604 lines to 533. Nine node
+    tests; S43's fault and A52's, each put back, fail the test named for it.
+  - 3: the steps' leftovers went, more than the run named: #page,
+    #pagesearch, #pagelines, #pagegoto, #pagetitle, #pagegutter and
+    #bookspanel, none drawn by the app, found by listing every selector the
+    steps ask for that nothing in src/ holds.
+  - The whole Helium run reads as the approved copy, nothing approved.
