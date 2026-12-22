@@ -4,7 +4,7 @@ import { journalOf } from "./headings.ts";
 import { NS_BOOK, NS_COMMONPLACE } from "./keys.ts";
 import help from "../ui/help.html?raw";
 
-const NONE: Conventions = { byInnermostTitleAlone: false, byTitleAlone: false, byChapterAndVerse: false, partTitlesInRoman: false, proseByParagraphVerseByLine: false, byBookChapterAndParagraph: false, byHalfLine: false, byThisTitleAndThePart: false };
+const NONE: Conventions = { byInnermostTitleAlone: false, byTitleAlone: false, byChapterAndVerse: false, partTitlesInRoman: false, proseByParagraphVerseByLine: false, byBookChapterAndParagraph: false, byHalfLine: false, speakersInTheLine: false, byThisTitleAndThePart: false };
 const block = (...lines: string[]): string => "# W\n\n::: reference\n" + lines.join("\n") + "\n:::\n";
 const under = (root: string, work: string, tag = "A/W/1"): Conventions =>
   conventionsOf(NS_BOOK.key, tag, journalOf({ "bookshelf/A": root, "bookshelf/A/W": work }));
@@ -29,12 +29,19 @@ test("by half-line holds from the page that says it down, its own page included"
   expect(under("# A", block("by half-line"), "A/W/1").byHalfLine).toBe(true);
   expect(under("# A", block("by half-line"), "A").byHalfLine).toBe(false);
 });
+test("speakers in the line holds from the page that says it down, its own page included", () => {
+  const said = block("speakers in the line");
+  for (const tag of ["A", "A/W", "A/W/1"]) expect(under(said, "# W", tag).speakersInTheLine).toBe(true);
+  expect(under("# A", said).speakersInTheLine).toBe(true);
+  expect(under("# A", said, "A").speakersInTheLine).toBe(false);
+  expect(directiveTrouble("bookshelf", "A", ["speakers in the line"], journalOf({}))).toEqual([]);
+});
 test("a directive on the wrong level is not read: a work's on the root, a root's on the work", () => {
   expect(under(block("prose by paragraph, verse by line", "by book, chapter, and paragraph", "part titles in roman", "by this title and the part's"), "# W")).toEqual(NONE);
   expect(under("# A", block("by chapter and verse", "by title alone", "by innermost title alone"))).toEqual(NONE);
 });
 test("nothing is read outside the namespaces that title their roots", () => {
-  const all = block("by chapter and verse", "by title alone", "by innermost title alone", "by half-line");
+  const all = block("by chapter and verse", "by title alone", "by innermost title alone", "by half-line", "speakers in the line");
   expect(conventionsOf(NS_COMMONPLACE.key, "A/W/1", journalOf({ "commonplace/A": all }))).toEqual(NONE);
   expect(conventionsOf("2026-09-22", null, journalOf({ "2026-09-22": all }))).toEqual(NONE);
   expect(conventionsOf(NS_BOOK.key, null, journalOf({ bookshelf: all }))).toEqual(NONE);

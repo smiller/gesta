@@ -219,7 +219,7 @@ function payloadOver(p: Passage, at: EntryAt, journal: Journal, all: boolean): P
   const hl = selectionLink(p.doc, p.from, p.to);
   if (!hl) return { refused: "select" };
   const said = conventionsOf(at.date, at.tag, journal);
-  const quoted = quotation(p, { halves: said.byHalfLine, paragraphs: said.byBookChapterAndParagraph || said.proseByParagraphVerseByLine, all });
+  const quoted = quotation(p, { halves: said.byHalfLine, paragraphs: said.byBookChapterAndParagraph || said.proseByParagraphVerseByLine, inLine: said.speakersInTheLine, all });
   if ("refused" in quoted) return quoted;
   const page = numbersOver(p) ?? pageRange(p);
   const label = referenceLabel(at.date, at.tag, { place: rangeOver(p, said), page, facing: facingRange(p) }, journal);

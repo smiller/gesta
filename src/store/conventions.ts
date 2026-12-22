@@ -12,6 +12,7 @@ export interface Conventions {
   proseByParagraphVerseByLine: boolean;
   byBookChapterAndParagraph: boolean;
   byHalfLine: boolean;
+  speakersInTheLine: boolean;
   byThisTitleAndThePart: boolean;
 }
 export interface Directives {
@@ -60,6 +61,7 @@ const DIRECTIVES: Directive[] = [
   { key: "proseByParagraphVerseByLine", said: line("prose by paragraph, verse by line"), level: work },
   { key: "byBookChapterAndParagraph", said: line("by book, chapter, and paragraph"), level: work },
   { key: "byHalfLine", said: line("by half-line"), level: ownOrAbove },
+  { key: "speakersInTheLine", said: line("speakers in the line"), level: ownOrAbove },
   { key: "byThisTitleAndThePart", said: line("by this title and the part’s"), level: work, under: "byInnermostTitleAlone" },
 ];
 

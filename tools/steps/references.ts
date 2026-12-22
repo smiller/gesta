@@ -1,5 +1,5 @@
 import { appendFileSync, mkdirSync } from "node:fs";
-import { section, laid, storedWith, page, A, R, S, log, go, saidText, landed, rest, settled, write, caretAt, view, writeAll, jump, closeCorner, waitForSaid, holdDecodes } from "./kit.ts";
+import { section, seededIn, laid, storedWith, page, A, R, S, log, go, saidText, landed, rest, settled, write, caretAt, view, writeAll, jump, closeCorner, waitForSaid, holdDecodes } from "./kit.ts";
 import { inPage } from "../adapters/inPage.ts";
 import { waitState } from "../adapters/waits.ts";
 
@@ -384,6 +384,21 @@ async function copiedBy(act: () => Promise<unknown>): Promise<{ said: string | f
   await waitState(page, { name: "clipboard", ms: 2000, polling: 25 }, async () => !!(await navigator.clipboard.readText()));
   return { said, lines: await R.clipboardLines(page) };
 }
+section("a script's speaker", async () => {
+  /* a script under `speakers in the line`: words from inside a line copied with the name the line opens with */
+  await A.foreignWrite(page, "bookshelf/Scripts", "# Scripts\n\n::: reference\nby title alone\nspeakers in the line\n:::");
+  await A.foreignWrite(page, "bookshelf/Scripts/Louvre", "# Louvre\n\n**Eiffel Tower**\n\nDOCTOR [OC]: Mmm. It was the only one that wasn’t damaged.\n\nDUGGAN: But it’s a fake!");
+  await seededIn("bookshelf/Scripts/Louvre");
+  await page.goto(A.url("bookshelf/Scripts/Louvre"));
+  await A.waitEntry(page, "bookshelf/Scripts/Louvre", 5000);
+  await R.settle(page);
+  await R.selectBetween(page, "the only one", "damaged.");
+  await R.waitToolbar(page);
+  await log("⌃⌘R inside a script's line", await copiedBy(() => page.keyboard.press("Control+Meta+r")));
+  await R.selectBetween(page, "damaged.", "a fake!");
+  await R.waitToolbar(page);
+  await log("⌃⌘R from one speaker's line into the next", await copiedBy(() => page.keyboard.press("Control+Meta+r")));
+});
 section("references across blocks of each kind", async () => {
   /* the run on each row kind it lands on: dual-language blocks with a heading between; blocks numbered on both sides, the second opening with the rest of the translation's last line, by Ref and by Ref (all) */
   await write("commonplace/Dual", "# Dual\n\n::: dual-language 1\nArma virumque | Arms and the man\ncano.\n:::\n\n## Between\n\n::: dual-language 3\nTroiae qui | who from Troy\n:::");

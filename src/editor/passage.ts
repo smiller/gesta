@@ -306,7 +306,17 @@ function dropTurns(frag: Fragment): Fragment {
   });
   return Fragment.from(out);
 }
-interface Quoting extends Passage { byHalves: boolean; paragraphs: boolean }
+interface Quoting extends Passage { byHalves: boolean; paragraphs: boolean; inLine: boolean }
+/* capitals and a colon, a bracket between them: `DOCTOR [on screen]: ` */
+const NAME = /^(?=[^:]*\p{Lu})[\p{Lu}\d][^:\p{Ll}[({]*(?:[[({][^:\])}]*[\])}[]?\s*)?:+\s+/u;
+function withName(p: Quoting, blocks: Node[]): Node[] {
+  const $from = p.doc.resolve(p.from), line = $from.parent, [first, ...rest] = blocks;
+  if (line.type !== N.paragraph || first?.type !== N.paragraph) return blocks;
+  const name = NAME.exec(textOf(line))?.[0].length ?? 0;
+  /* a passage begun inside the name lacks only the part before it */
+  const before = dropPageLabels(line.content.cut(0, Math.min(name, $from.parentOffset)));
+  return [first.copy(before.append(first.content)), ...rest];
+}
 function loosePassage(p: Quoting): string {
   const [a, b] = wholeRows(p.doc, p.from, p.to);
   const cut = p.doc.cut(a, b);
@@ -314,7 +324,8 @@ function loosePassage(p: Quoting): string {
      landed on the wrong block once a truncated remainder had been
      dropped, and on the outer block of a verse inside a note inside a
      verse (pin: passage.test › the number on the right block at every depth) */
-  return quoted(unquoted(renumbered(p.doc, a, cut.copy(dropPageLabels(dropTurns(cut.content))), p.paragraphs)));
+  const blocks = unquoted(renumbered(p.doc, a, cut.copy(dropPageLabels(dropTurns(cut.content))), p.paragraphs));
+  return quoted(p.inLine ? withName(p, blocks) : blocks);
 }
 function byBlock(units: Unit[]): Unit[][] {
   const groups: Unit[][] = [];
@@ -325,9 +336,8 @@ function byBlock(units: Unit[]): Unit[][] {
   }
   return groups;
 }
-/* `paragraphs`: a prose fence that counts paragraphs */
-function passageMd(passage: Passage, byHalves: boolean, paragraphs: boolean): string {
-  const p: Quoting = { ...passage, byHalves, paragraphs };
+function passageMd(passage: Passage, how: How): string {
+  const p: Quoting = { ...passage, byHalves: !!how.halves, paragraphs: !!how.paragraphs, inLine: !!how.inLine };
   const units = p.lines();
   const run = runOf(p);
   if (run) return coversProse(p, run) ? loosePassage(p) : joinedPassage(p, run);
@@ -628,9 +638,11 @@ export function passageAt(doc: Node, from: number, to: number): Passage | { refu
 /* what Ref quotes, and with `all` what Ref (all) quotes: a passage in a
    block numbered on both sides is quoted by its translation column alone,
    refused where it inks none of it, unless both columns are asked for;
-   `paragraphs`: a prose fence that counts paragraphs */
-export function quotation(p: Passage, how: { halves?: boolean; paragraphs?: boolean; all?: boolean }): { text: string } | { refused: "no-translation" } {
-  if (how.all || !p.facing) return { text: passageMd(p, !!how.halves, !!how.paragraphs) };
+   `paragraphs`: a prose fence that counts paragraphs; `inLine`: a paragraph
+   opens with its speaker's name */
+interface How { halves?: boolean; paragraphs?: boolean; inLine?: boolean; all?: boolean }
+export function quotation(p: Passage, how: How): { text: string } | { refused: "no-translation" } {
+  if (how.all || !p.facing) return { text: passageMd(p, how) };
   const alone = translationPassage(p, p.facing);
   return alone ? { text: alone } : { refused: "no-translation" };
 }

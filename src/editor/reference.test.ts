@@ -637,3 +637,22 @@ test("prose under a heading of verses refers by them, a run through two by one r
   expect(lancelotLabel("Under a chapter")).toBe("Chrétien de Troyes, *Lancelot*");
   expect(lancelotLabel("next part", "Under a chapter")).toBe("Chrétien de Troyes, *Lancelot*");
 });
+
+const LOUVRE = parseMarkdown("# City of Death\n\n**Eiffel Tower**\n\nDOCTOR [OC]: Mmm. It was *the only one* that wasn’t damaged.\n\nDUGGAN: But it’s a fake: you can’t hang it.\n\nMore of the same: he goes on.\n\n*Duggan looks up: a fire.*");
+test("under `speakers in the line`, on the entry's page or any above it, a passage begun inside a line opens with the name in capitals the line opens with", () => {
+  const said = "::: reference\nspeakers in the line\n:::";
+  const copied = (directive: string, needle: string, end?: string): string => {
+    const out = referencePayload(state(LOUVRE, ...span(LOUVRE, needle, end)), { date: "bookshelf", tag: "Doctor Who/Fourth Doctor/City of Death" }, journalOf({ "bookshelf/Doctor Who": "# Doctor Who\n\n" + directive }));
+    return "refused" in out ? out.refused : out.passage;
+  };
+  expect(copied("", "you can’t", "hang it.")).toBe("> you can’t hang it.");
+  expect(copied(said, "you can’t", "hang it.")).toBe("> DUGGAN: you can’t hang it.");
+  // the name as the line has it, its bracket and the words' italics kept, the next speaker's own after it
+  expect(copied(said, "only one", "a fake")).toBe("> DOCTOR [OC]: *only one* that wasn’t damaged.\n> \n> DUGGAN: But it’s a fake");
+  // a name selected, whole or in part, is there once
+  expect(copied(said, "DUGGAN", "a fake")).toBe("> DUGGAN: But it’s a fake");
+  expect(copied(said, "OC", "It was")).toBe("> DOCTOR [OC]: Mmm. It was");
+  // words before a colon that are not a name in capitals name no one
+  expect(copied(said, "goes on")).toBe("> goes on");
+  expect(copied(said, "a fire")).toBe("> *a fire*");
+});
