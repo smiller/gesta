@@ -52,3 +52,6 @@
 {"at":"2026-12-22T13:41","ev":"done","id":"S51","commits":["eb041f8"]}
 {"at":"2026-12-22T13:44","ev":"done","id":"U127","commits":["d8af5f5"]}
 {"at":"2026-12-22T14:05","ev":"add","id":"U128","list":"U","title":"Ars Amatoria and Remedia Amoris back on one page a Book; contents links to the headings","detail":"Asked (2026-12-22): 'yes, switch back, and point Metamorphoses and Fasti at the headings too'. Why: with a page per part, ⌃⌘G reaches only the lines of the part. Done when: the Books are back, the 73 part pages gone from Gesta, the 45 links back, every contents link in the five works on its heading, and the part titles left out directive removed."}
+{"at":"2026-12-22T14:05","ev":"done","id":"U128","commits":["aef6f7b"]}
+{"at":"2026-12-22T14:11","ev":"start","id":"S50"}
+{"at":"2026-12-22T14:16","ev":"done","id":"S50","note":"imported, 9 of 9 match; the 2005-01-14 Dante link mended with them"}
